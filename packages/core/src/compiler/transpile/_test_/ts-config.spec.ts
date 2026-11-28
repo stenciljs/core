@@ -35,6 +35,22 @@ describe('ts-config.ts', () => {
       const tsOptions = getTsOptionsToExtend(config);
       expect(tsOptions.moduleResolution).toBe(ts.ModuleResolutionKind.Bundler);
     });
+
+    it('defaults rootDir to the Stencil root dir when the user tsconfig does not set it', () => {
+      const config = mockValidatedConfig({ rootDir: '/some/package' });
+      const tsOptions = getTsOptionsToExtend(config);
+      expect(tsOptions.rootDir).toBe('/some/package');
+    });
+
+    it('respects an explicit rootDir in the user tsconfig', () => {
+      const config = mockValidatedConfig({
+        rootDir: '/some/repo/packages/web-components',
+        tsCompilerOptions: { rootDir: '/some/repo' },
+      });
+      const tsOptions = getTsOptionsToExtend(config);
+      expect(tsOptions.rootDir).toBe('/some/repo');
+    });
+
     it('defaults skipLibCheck to true when the user tsconfig does not set it', () => {
       const config = mockValidatedConfig();
       const tsOptions = getTsOptionsToExtend(config);
