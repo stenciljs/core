@@ -2,7 +2,8 @@ import { dirname } from 'path';
 import ts from 'typescript';
 import type * as d from '@stencil/core';
 
-import { normalizePath, relative } from '../../utils';
+import { join, normalizePath, relative } from '../../utils';
+import { getOutputRelativePath, isInOutputLayout } from '../output-targets/output-paths';
 import { retrieveTsModifiers } from './transform-utils';
 
 /**
@@ -71,10 +72,11 @@ export const mapImportsToPathAliases = (
 
               // In order to make sure the relative path works when the destination depth is different than the source
               // file structure depth, we need to determine where the resolved file exists relative to the destination directory
-              const resolvePathInDestination = module.resolvedModule.resolvedFileName.replace(
-                config.srcDir,
-                outputTarget.dir!,
-              );
+              // modules outside the output layout aren't emitted, so keep pointing at the source
+              const { resolvedFileName } = module.resolvedModule;
+              const resolvePathInDestination = isInOutputLayout(config, resolvedFileName)
+                ? join(outputTarget.dir!, getOutputRelativePath(config, resolvedFileName))
+                : resolvedFileName;
 
               importPath = normalizePath(
                 relative(dirname(destinationFilePath), resolvePathInDestination).replace(

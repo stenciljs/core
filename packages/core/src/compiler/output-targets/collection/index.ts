@@ -11,13 +11,14 @@ import {
   isOutputTargetServerRenderer,
   join,
   normalizePath,
-  relative,
   shouldExcludeComponent,
   sortBy,
 } from '../../../utils';
 import { version, versions } from '../../../version';
 import { getBuildFeatures } from '../../app-core/app-data';
 import { mapImportsToPathAliases } from '../../transformers/map-imports-to-path-aliases';
+import { getOutputRelativePath, rewriteExternalImports } from '../output-paths';
+import { rewriteCollectionPaths } from './rewrite-collection-paths';
 
 /**
  * Main output target function for `collection`.
@@ -64,7 +65,7 @@ export const outputCollection = async (
 
         await Promise.all(
           outputTargets.map(async (target) => {
-            const relPath = relative(config.srcDir, mod.jsFilePath);
+            const relPath = getOutputRelativePath(config, mod.jsFilePath);
             const filePath = join(target.dir, relPath);
 
             // Transpile the already transpiled modules to apply
@@ -72,20 +73,25 @@ export const outputCollection = async (
             // We run this even if the transformer will perform no action
             // to avoid race conditions between multiple output targets that
             // may be writing to the same location
-            const { outputText } = ts.transpileModule(code, {
+            const { outputText: aliasedText } = ts.transpileModule(code, {
               fileName: mod.sourceFilePath,
               compilerOptions: {
                 target: ts.ScriptTarget.Latest,
               },
               transformers: {
-                after: [mapImportsToPathAliases(config, filePath, target)],
+                after: [
+                  mapImportsToPathAliases(config, filePath, target),
+                  rewriteCollectionPaths(config, mod.sourceFilePath),
+                ],
               },
             });
+
+            const outputText = rewriteExternalImports(config, mod.sourceFilePath, aliasedText);
 
             await compilerCtx.fs.writeFile(filePath, outputText, { outputTargetType: target.type });
 
             if (mod.sourceMapPath) {
-              const relativeSourceMapPath = relative(config.srcDir, mod.sourceMapPath);
+              const relativeSourceMapPath = getOutputRelativePath(config, mod.sourceMapPath);
               const sourceMapOutputFilePath = join(target.dir, relativeSourceMapPath);
               await compilerCtx.fs.writeFile(sourceMapOutputFilePath, mapCode, {
                 outputTargetType: target.type,
@@ -202,14 +208,14 @@ const serializeCollectionManifest = (
           (config.devMode ||
             !mod.cmps.some((cmp) => shouldExcludeComponent(cmp.tagName, config.excludeComponents))),
       )
-      .map((mod) => relative(config.srcDir, mod.jsFilePath)),
+      .map((mod) => getOutputRelativePath(config, mod.jsFilePath)),
     // Include mixin/abstract class modules that can be extended by consuming projects
     // These are modules with Stencil static members but no @Component decorator
     mixins: buildCtx.moduleFiles
       .filter(
         (mod) => !mod.isCollectionDependency && mod.hasExportableMixins && mod.cmps.length === 0,
       )
-      .map((mod) => relative(config.srcDir, mod.jsFilePath)),
+      .map((mod) => getOutputRelativePath(config, mod.jsFilePath)),
     compiler: {
       name: '@stencil/core',
       version,
@@ -224,7 +230,7 @@ const serializeCollectionManifest = (
   if (config.globalScript) {
     const mod = compilerCtx.moduleMap.get(normalizePath(config.globalScript));
     if (mod) {
-      collectionManifest.global = relative(config.srcDir, mod.jsFilePath);
+      collectionManifest.global = getOutputRelativePath(config, mod.jsFilePath);
     }
   }
   return collectionManifest;

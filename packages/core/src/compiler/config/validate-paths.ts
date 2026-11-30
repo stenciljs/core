@@ -16,6 +16,7 @@ interface ConfigPaths {
   globalScript?: string;
   globalStyle?: string;
   buildLogFilePath?: string;
+  watchExternalDirs?: string[];
 }
 
 /**
@@ -68,6 +69,12 @@ export const validatePaths = (config: d.Config): ConfigPaths => {
 
   if (typeof config.globalStyle === 'string' && !isAbsolute(config.globalStyle)) {
     validatedPaths.globalStyle = join(rootDir, config.globalStyle);
+  }
+
+  if (Array.isArray(config.watchExternalDirs)) {
+    validatedPaths.watchExternalDirs = config.watchExternalDirs.map((dir) =>
+      isAbsolute(dir) ? normalizePath(dir) : join(rootDir, dir),
+    );
   }
 
   if (config.writeLog) {

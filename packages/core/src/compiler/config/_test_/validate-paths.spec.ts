@@ -34,6 +34,12 @@ describe('validatePaths', () => {
     expect(config.cacheDir).toBe(join(ROOT, 'some', 'custom', 'cache'));
   });
 
+  it('should resolve relative watchExternalDirs against rootDir', () => {
+    userConfig.watchExternalDirs = ['../../shared', path.join(ROOT, 'abs', 'tokens')];
+    const { config } = validateConfig(userConfig, mockLoadConfigInit());
+    expect(config.watchExternalDirs).toEqual([join(ROOT, 'shared'), join(ROOT, 'abs', 'tokens')]);
+  });
+
   it('should set relative cacheDir', () => {
     userConfig.cacheDir = 'custom-cache';
     const { config } = validateConfig(userConfig, mockLoadConfigInit());

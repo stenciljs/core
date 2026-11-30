@@ -194,6 +194,7 @@ describe('mapImportsToPathAliases', () => {
   // The resolved module is not part of the output directory
   it('generates the correct relative path when the resolved module is outside the transpiled project', () => {
     config.srcDir = '/test-dir';
+    config.rootDir = '/test-dir';
     resolveModuleNameSpy.mockReturnValue({
       resolvedModule: {
         isExternalLibraryImport: false,

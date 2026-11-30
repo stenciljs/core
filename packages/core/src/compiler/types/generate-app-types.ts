@@ -9,6 +9,7 @@ import {
   relative,
   resolve,
 } from '../../utils';
+import { rewriteExternalImports } from '../output-targets/output-paths';
 import { generateComponentTypes } from './generate-component-types';
 import { generateEventDetailTypes } from './generate-event-detail-types';
 import { updateStencilTypesImports } from './stencil-types';
@@ -56,6 +57,12 @@ export const generateAppTypes = async (
   let componentsDtsFilePath = getComponentsDtsSrcFilePath(config);
 
   if (!areTypesInternal) {
+    // import paths are generated relative to `srcDir`, where the internal copy lives
+    componentTypesFileContent = rewriteExternalImports(
+      config,
+      componentsDtsFilePath,
+      componentTypesFileContent,
+    );
     componentsDtsFilePath = resolve(destination, GENERATED_DTS);
     componentTypesFileContent = updateStencilTypesImports(
       destination,
