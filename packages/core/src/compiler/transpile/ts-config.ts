@@ -11,6 +11,7 @@ import { isOutputTargetTypes, join } from '../../utils';
  * the following are derived from the configuration object:
  *
  * - if one of the output targets requires type declaration output then we'll set `declaration: true`
+ * - the `rootDir` is the user's tsconfig `compilerOptions.rootDir` when set, otherwise {@link d.Config.rootDir}
  * - the `outDir` is set to the configured cache directory
  * - the `sourceMap` and `inlineSources` options are set based on the user's
  *   {@link d.Config.sourceMap} configuration
@@ -41,7 +42,10 @@ export const getTsOptionsToExtend = (config: d.ValidatedConfig): ts.CompilerOpti
     // Explicitly set rootDir so TypeScript doesn't have to infer it from the
     // LCA of source files - important when the tsconfig lives at a different
     // location from the source root (e.g. a shared test fixture).
-    rootDir: config.rootDir,
+    // An explicit `compilerOptions.rootDir` from the user's tsconfig wins, so
+    // sources outside the Stencil package (e.g. a shared monorepo directory)
+    // don't trigger TS6059.
+    rootDir: config.tsCompilerOptions?.rootDir ?? config.rootDir,
     outDir: cacheDir,
     sourceMap: config.sourceMap,
     inlineSources: config.sourceMap,
