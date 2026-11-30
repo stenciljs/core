@@ -7,8 +7,8 @@ import {
   join,
   mergeIntoWith,
   normalizeFsPath,
-  relative,
 } from '../../utils';
+import { getOutputRelativePath } from '../output-targets/output-paths';
 import { getScopeId } from '../style/scope-css';
 import { transformStylesheet } from '../style/transform-stylesheet';
 import { parseImportPath } from '../transformers/stencil-import-path';
@@ -151,7 +151,7 @@ export const extTransformsPlugin = (
 
           if (moduleFile) {
             const collectionDirs = config.outputTargets.filter(isOutputTargetCollection);
-            const relPath = relative(config.srcDir, cacheEntry.pluginTransformId);
+            const relPath = getOutputRelativePath(config, cacheEntry.pluginTransformId);
 
             // Write the transformed CSS file to any collection output target dirs.
             // This uses cached data so it only does I/O, no re-computation.

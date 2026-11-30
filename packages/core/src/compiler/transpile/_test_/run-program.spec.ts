@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { mockValidatedConfig } from '../../../testing';
-import { getRelativeDts } from '../run-program';
+import { getRelativeDts, isTypeCheckedFile } from '../run-program';
 
 describe('run-program.ts', () => {
   describe('getRelativeDts', () => {
@@ -43,6 +43,29 @@ describe('run-program.ts', () => {
         'C:/Testuser/stencil-project/.stencil/components/index.d.ts',
       );
       expect(foo).toBe('./components/index.d.ts');
+    });
+  });
+
+  describe('isTypeCheckedFile', () => {
+    const config = mockValidatedConfig({ rootDir: '/repo/pkg', srcDir: '/repo/pkg/src' });
+
+    it('checks files in srcDir', () => {
+      expect(isTypeCheckedFile(config, '/repo/pkg/src/components/a.tsx')).toBe(true);
+    });
+
+    it('checks files outside the project root', () => {
+      expect(isTypeCheckedFile(config, '/repo/shared/format.ts')).toBe(true);
+      expect(isTypeCheckedFile(config, '/repo/pkg-other/x.ts')).toBe(true);
+    });
+
+    it('skips other files in the project root', () => {
+      expect(isTypeCheckedFile(config, '/repo/pkg/stencil.config.ts')).toBe(false);
+      expect(isTypeCheckedFile(config, '/repo/pkg/lib/util.ts')).toBe(false);
+    });
+
+    it('skips declarations and node_modules', () => {
+      expect(isTypeCheckedFile(config, '/repo/pkg/src/components.d.ts')).toBe(false);
+      expect(isTypeCheckedFile(config, '/repo/node_modules/x/index.ts')).toBe(false);
     });
   });
 });

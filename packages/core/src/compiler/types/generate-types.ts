@@ -7,6 +7,7 @@ import {
   join,
   relative,
 } from '../../utils';
+import { rewriteExternalImports } from '../output-targets/output-paths';
 import { generateStandaloneTypes } from '../output-targets/standalone/standalone-types';
 import { generateAppTypes } from './generate-app-types';
 import { copyStencilCoreDts, updateStencilTypesImports } from './stencil-types';
@@ -58,7 +59,7 @@ const generateTypesOutput = async (
       const distDtsContent = updateStencilTypesImports(
         outputTarget.dir!,
         distPath,
-        originalDtsContent,
+        rewriteExternalImports(config, srcDtsFile.absPath, originalDtsContent),
       );
 
       await compilerCtx.fs.writeFile(distPath, distDtsContent);

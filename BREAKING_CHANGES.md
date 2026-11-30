@@ -453,6 +453,10 @@ export type ItemBox = Box<Item[]>;
 
 Project types the alias names (`Box`, `Item`) are added to `typeLibrary` as their own entries. Tools that read `declaration` for an alias's shape should follow those entries.
 
+#### Source Outside `srcDir` Moves Under `_external/`
+
+In `collection` and `types` output, modules that live outside `srcDir` (e.g. shared monorepo source reached through the tsconfig `rootDir`) are written under `_external/<path relative to rootDir>`, and the imports, `styleUrls` and type references that point at them are rewritten. Previously they were written relative to `srcDir`, which put them outside the output directory (e.g. `dist/lib/` for `lib/`, or outside `dist/` altogether). Files under `srcDir` keep their existing layout.
+
 ### Configuration
 
 #### `buildDist` and `buildDocs` Removed

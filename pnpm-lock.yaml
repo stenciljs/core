@@ -466,6 +466,16 @@ importers:
         specifier: ^2.3.0
         version: 2.3.0
 
+  test/build/shared-root-dir/pkg:
+    dependencies:
+      '@stencil/core':
+        specifier: workspace:*
+        version: link:../../../../packages/core
+    devDependencies:
+      rimraf:
+        specifier: ^6.1.3
+        version: 6.1.3
+
   test/build/sourcemaps:
     dependencies:
       '@stencil/core':

@@ -1,4 +1,4 @@
-import { basename } from 'path';
+import { basename, dirname } from 'path';
 import ts from 'typescript';
 import type * as d from '@stencil/core';
 
@@ -9,10 +9,10 @@ import {
   join,
   loadTypeScriptDiagnostics,
   normalizePath,
-  relative,
 } from '../../utils';
 import { updateComponentBuildConditionals } from '../app-core/app-data';
 import { resolveComponentDependencies } from '../entries/resolve-component-dependencies';
+import { getOutputRelativePath, rewriteExternalImports } from '../output-targets/output-paths';
 import { performAutomaticKeyInsertion } from '../transformers/automatic-key-insertion';
 import { convertDecoratorsToStatic } from '../transformers/decorators-to-static/convert-decorators';
 import { rewriteAliasedDTSImportPaths } from '../transformers/rewrite-aliased-paths';
@@ -34,6 +34,21 @@ const applyDevModeRelaxation = (config: d.ValidatedConfig, diags: d.Diagnostic[]
       if (diag.code === '6133' || diag.code === '6192') diag.level = 'warn';
     });
   }
+};
+
+/**
+ * Whether to report semantic diagnostics for a file in the TS program: files in `srcDir`, plus
+ * files outside the project root (e.g. shared monorepo source reached via the tsconfig `rootDir`).
+ *
+ * @param config - the validated Stencil configuration
+ * @param fileName - the source file's path
+ * @returns `true` if the file's type errors should be reported
+ */
+export const isTypeCheckedFile = (config: d.ValidatedConfig, fileName: string): boolean => {
+  const file = normalizePath(fileName);
+  if (file.includes('node_modules') || file.endsWith('.d.ts')) return false;
+  const rootDir = normalizePath(config.rootDir).replace(/\/$/, '');
+  return file.startsWith(normalizePath(config.srcDir)) || !file.startsWith(`${rootDir}/`);
 };
 
 /**
@@ -77,12 +92,7 @@ export const runTsProgram = async (
     let affected = emitBuilder.getSemanticDiagnosticsOfNextAffectedFile?.();
     while (affected) {
       if ('fileName' in affected.affected) {
-        const fileName = normalizePath(affected.affected.fileName);
-        if (
-          !fileName.includes('node_modules') &&
-          !fileName.endsWith('.d.ts') &&
-          fileName.startsWith(normalizePath(config.srcDir))
-        ) {
+        if (isTypeCheckedFile(config, affected.affected.fileName)) {
           const tsSemantic = loadTypeScriptDiagnostics(affected.result);
           applyDevModeRelaxation(config, tsSemantic);
           buildCtx.diagnostics.push(...tsSemantic);
@@ -117,6 +127,7 @@ export const runTsProgram = async (
     } else if (emitFilePath.endsWith('.d.ts')) {
       const srcDtsPath = normalizePath(tsSourceFiles[0].fileName);
       const relativeEmitFilepath = getRelativeDts(config, srcDtsPath, emitFilePath);
+      data = rewriteExternalImports(config, srcDtsPath, data);
 
       emittedDts.push(srcDtsPath);
       typesOutputTarget.forEach((o) => {
@@ -199,8 +210,7 @@ export const runTsProgram = async (
   if (excludedComponents.length > 0 && typesOutputTarget.length > 0) {
     excludedComponents.forEach((cmp) => {
       const srcPath = normalizePath(cmp.sourceFilePath);
-      const relativeToSrc = relative(config.srcDir, srcPath);
-      const dtsRelativePath = relativeToSrc.replace(/\.tsx?$/, '.d.ts');
+      const dtsRelativePath = getOutputRelativePath(config, srcPath).replace(/\.tsx?$/, '.d.ts');
 
       typesOutputTarget.forEach((outputTarget) => {
         const outputDtsPath = join(outputTarget.dir!, dtsRelativePath);
@@ -263,14 +273,9 @@ export const validateTypesAfterGeneration = async (
   // Rebuilds are handled earlier in runTsProgram, before tsBuilder.emit() is called - see the
   // comment there for why the ordering matters.
   if (config.validateTypes && !buildCtx.isRebuild) {
-    const sourceFiles = tsProgram.getSourceFiles().filter((sf) => {
-      const fileName = normalizePath(sf.fileName);
-      return (
-        !fileName.includes('node_modules') &&
-        !fileName.endsWith('.d.ts') &&
-        fileName.startsWith(normalizePath(config.srcDir))
-      );
-    });
+    const sourceFiles = tsProgram
+      .getSourceFiles()
+      .filter((sf) => isTypeCheckedFile(config, sf.fileName));
     const semanticDiagnostics: d.Diagnostic[] = [];
     for (const sourceFile of sourceFiles) {
       const tsSemantic = loadTypeScriptDiagnostics(tsProgram.getSemanticDiagnostics(sourceFile));
@@ -301,11 +306,12 @@ export const validateTypesAfterGeneration = async (
       .map((s) => normalizePath(s))
       .filter((f) => !emittedDts.includes(f))
       .map((srcRootDtsFilePath) => {
-        const relativeEmitFilepath = relative(config.srcDir, srcRootDtsFilePath);
+        const relativeEmitFilepath = getOutputRelativePath(config, srcRootDtsFilePath);
         return Promise.all(
           typesOutputTarget.map(async (o) => {
             const distPath = join(o.dir!, relativeEmitFilepath);
             let dtsContent = await compilerCtx.fs.readFile(srcRootDtsFilePath);
+            dtsContent = rewriteExternalImports(config, srcRootDtsFilePath, dtsContent);
             dtsContent = updateStencilTypesImports(o.dir!, distPath, dtsContent);
             await compilerCtx.fs.writeFile(distPath, dtsContent);
           }),
@@ -319,25 +325,13 @@ export const validateTypesAfterGeneration = async (
 };
 
 /**
- * Calculate a relative path for a `.d.ts` file, giving the location within
- * the typedef output directory where we'd like to write it to disk.
- *
- * The correct relative path for a `.d.ts` file is basically given by the
- * relative location of the _source_ file associated with the `.d.ts` file
- * within the Stencil project's source directory.
- *
- * Thus, in order to calculate this, we take the path to the source file, the
- * emit path calculated by typescript (which is going to be right next to the
- * emit location for the JavaScript that the compiler emits for the source file)
- * and we do a pairwise walk up the two paths, assembling path components as
- * we go, until the source file path is equal to the configured source
- * directory. Then the path components from the `emitDtsPath` can be reversed
- * and re-assembled into a suitable relative path.
+ * Calculate a relative path for a `.d.ts` file within the typedef output directory: the
+ * output-relative location of its source file (see {@link getOutputRelativePath}), with the
+ * file name TypeScript chose for the declaration.
  *
  * @param config a Stencil configuration object
  * @param srcPath the path to the source file for the `.d.ts` file of interest
- * @param emitDtsPath the emit path for the `.d.ts` file calculated by
- * TypeScript
+ * @param emitDtsPath the emit path for the `.d.ts` file calculated by TypeScript
  * @returns a relative path to a suitable location where the typedef file can be
  * written
  */
@@ -345,17 +339,5 @@ export const getRelativeDts = (
   config: d.ValidatedConfig,
   srcPath: string,
   emitDtsPath: string,
-): string => {
-  const parts: string[] = [];
-  for (let i = 0; i < 30; i++) {
-    if (normalizePath(config.srcDir) === srcPath) {
-      break;
-    }
-    const b = basename(emitDtsPath);
-    parts.push(b);
-
-    emitDtsPath = normalizePath(join(emitDtsPath, '..'));
-    srcPath = normalizePath(join(normalizePath(srcPath), '..'));
-  }
-  return normalizePath(join(...parts.reverse()));
-};
+): string =>
+  normalizePath(join(dirname(getOutputRelativePath(config, srcPath)), basename(emitDtsPath)));

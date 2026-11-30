@@ -42,9 +42,7 @@ export const getTsOptionsToExtend = (config: d.ValidatedConfig): ts.CompilerOpti
     // Explicitly set rootDir so TypeScript doesn't have to infer it from the
     // LCA of source files - important when the tsconfig lives at a different
     // location from the source root (e.g. a shared test fixture).
-    // An explicit `compilerOptions.rootDir` from the user's tsconfig wins, so
-    // sources outside the Stencil package (e.g. a shared monorepo directory)
-    // don't trigger TS6059.
+    // Explicit `compilerOptions.rootDir` from the user's tsconfig wins
     rootDir: config.tsCompilerOptions?.rootDir ?? config.rootDir,
     outDir: cacheDir,
     sourceMap: config.sourceMap,
