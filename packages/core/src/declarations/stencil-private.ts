@@ -148,7 +148,6 @@ export interface BuildFeatures {
   svg: boolean;
 
   // decorators
-  element: boolean;
   event: boolean;
   hostListener: boolean;
   hostListenerTargetWindow: boolean;
@@ -608,7 +607,6 @@ interface ComponentCompilerFeatures {
   hasConnectedCallbackFn: boolean;
   hasDeserializer: boolean;
   hasDisconnectedCallbackFn: boolean;
-  hasElement: boolean;
   hasEvent: boolean;
   hasLifecycle: boolean;
   hasListener: boolean;

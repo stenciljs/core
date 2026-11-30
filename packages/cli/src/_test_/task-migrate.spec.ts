@@ -348,6 +348,21 @@ describe('task-migrate', () => {
       expect(sys.writeFile).not.toHaveBeenCalled();
     });
 
+    it('parses each file once for all rules', async () => {
+      const { config } = await setup({ fileContent: 'const x = 1;', detectMatches: [] });
+      const secondRule = { ...mockRules[0], id: 'second-rule', detect: vi.fn(() => []) };
+      mockRules.push(secondRule);
+      try {
+        await detectMigrations(mockCoreCompiler, config);
+      } finally {
+        mockRules.pop();
+      }
+
+      const [firstSourceFile] = mockRules[0].detect.mock.calls[0];
+      const [secondSourceFile] = secondRule.detect.mock.calls[0];
+      expect(secondSourceFile).toBe(firstSourceFile);
+    });
+
     it('should include rules in result', async () => {
       const { config } = await setup({
         fileContent: 'const x = 1;',

@@ -92,10 +92,6 @@
       "types": "./dist/runtime/server/index.d.mts",
       "import": "./dist/runtime/server/index.mjs"
     },
-    "./runtime/server/runner": {
-      "types": "./dist/runtime/server/runner.d.mts",
-      "import": "./dist/runtime/server/runner.mjs"
-    },
     "./sys/node": {
       "types": "./dist/sys/node/index.d.mts",
       "import": "./dist/sys/node/index.mjs"

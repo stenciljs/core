@@ -9,6 +9,7 @@
     "lib": ["ES2022", "DOM"],
     "jsx": "react-jsx",
     "jsxImportSource": "@stencil/core",
+    "stableTypeOrdering": true,
     "resolveJsonModule": true,
     "allowJs": true,
     "rootDir": "./"

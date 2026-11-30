@@ -558,7 +558,6 @@ function mockCmp(overrides: Partial<d.ComponentCompilerMeta>): d.ComponentCompil
     hasAttributeChangedCallbackFn: false,
     hasConnectedCallbackFn: false,
     hasDisconnectedCallbackFn: false,
-    hasElement: false,
     hasEvent: false,
     hasForcedUpdate: false,
     hasLifecycle: false,

@@ -173,7 +173,6 @@ export const parseStaticComponentMeta = (
     hasConnectedCallbackFn: false,
     hasDeserializer: false,
     hasDisconnectedCallbackFn: false,
-    hasElement: false,
     hasEvent: false,
     hasLifecycle: false,
     hasListener: false,

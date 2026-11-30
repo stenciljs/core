@@ -46,11 +46,7 @@ export const setComponentBuildConditionals = (cmpMeta: d.ComponentCompilerMeta) 
   }
 
   cmpMeta.hasMember =
-    cmpMeta.hasProp ||
-    cmpMeta.hasState ||
-    cmpMeta.hasElement ||
-    cmpMeta.hasMethod ||
-    cmpMeta.formAssociated;
+    cmpMeta.hasProp || cmpMeta.hasState || cmpMeta.hasMethod || cmpMeta.formAssociated;
 
   cmpMeta.isUpdateable = cmpMeta.hasProp || cmpMeta.hasState;
   if (cmpMeta.styles.length > 0) {
