@@ -24,7 +24,6 @@ import type { BuildConditionals } from '@stencil/core';
  */
 export const BUILD: BuildConditionals = {
   allRenderFn: false,
-  element: true,
   event: true,
   hasRenderFn: true,
   hostListener: true,

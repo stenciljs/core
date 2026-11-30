@@ -43,7 +43,6 @@ export const createCssOnlyComponentMeta = (def: CssOnlyComponentDef): d.Componen
   hasConnectedCallbackFn: false,
   hasDeserializer: false,
   hasDisconnectedCallbackFn: false,
-  hasElement: false,
   hasEvent: false,
   hasLifecycle: false,
   hasListener: false,

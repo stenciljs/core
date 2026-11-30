@@ -211,8 +211,9 @@ export const detectMigrations = async (
       continue;
     }
 
+    // parsed once per file: rules only read the AST
+    const sourceFile = ts.createSourceFile(filePath, content, ts.ScriptTarget.Latest, true);
     for (const rule of rules) {
-      const sourceFile = ts.createSourceFile(filePath, content, ts.ScriptTarget.Latest, true);
       const matches = rule.detect(sourceFile);
 
       if (matches.length > 0) {

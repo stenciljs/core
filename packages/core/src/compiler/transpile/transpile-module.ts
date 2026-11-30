@@ -98,10 +98,6 @@ export const transpileModule = (
     tsCompilerOptions.jsxFragmentFactory = 'Fragment';
   }
 
-  if (tsCompilerOptions.paths && !isString(tsCompilerOptions.baseUrl)) {
-    tsCompilerOptions.baseUrl = '.';
-  }
-
   const sourceFile = ts.createSourceFile(sourceFilePath, input, tsCompilerOptions.target);
 
   // `resolveVar()` reads its value off the type checker, so with a `resolveImport` callback let
@@ -163,14 +159,14 @@ export const transpileModule = (
     readFile: () => '',
     directoryExists: () => true,
     getDirectories: () => [],
-    ...(resolveImport
-      ? {
-          resolveModuleNameLiterals: (moduleLiterals, containingFile) =>
-            moduleLiterals.map((literal) => ({
-              resolvedModule: resolveViaCallback(literal.text, containingFile),
-            })),
-        }
-      : {}),
+    // Without a callback nothing can resolve (the host has only this file), so skip TypeScript's
+    // resolver: with `directoryExists: () => true` it probes every ancestor's `node_modules`.
+    resolveModuleNameLiterals: (moduleLiterals, containingFile) =>
+      moduleLiterals.map((literal) => ({
+        resolvedModule: resolveImport
+          ? resolveViaCallback(literal.text, containingFile)
+          : undefined,
+      })),
   };
 
   const program = ts.createProgram([sourceFilePath], tsCompilerOptions, compilerHost);

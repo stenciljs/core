@@ -47,7 +47,7 @@ console.log(result.html);
 
 ## Public API
 
-Exported from `server/runner/index.ts`, exposed via `@stencil/core/runtime/server`:
+Exported from `server/runner/index.ts`. The compiler bundles it with the app's component factory (the virtual `@stencil/core/runtime/server/ssr-factory` module) to produce the `ssr` output; it isn't importable from `@stencil/core` directly. Consumers import these from the generated output (e.g. `my-lib/ssr`):
 
 - `renderToString()` - render to an HTML string
 - `streamToString()` - render to a web-standard `ReadableStream<string>` (works in Node 22+, Cloudflare Workers, Deno, Bun, and other WinterCG runtimes)

@@ -1,7 +1,7 @@
 import { dirname, isAbsolute, join } from 'path';
 import type { Plugin } from 'rolldown';
 
-import { isDtsFile, normalizeFsPath } from '../../utils';
+import { isDtsFile, normalizeFsPath, normalizePath } from '../../utils';
 import { InMemoryFileSystem } from '../sys/in-memory-fs';
 
 // Extensions tried in order when resolving extension-less imports
@@ -26,7 +26,9 @@ export const fileLoadPlugin = (fs: InMemoryFileSystem): Plugin => {
         const base = normalizeFsPath(idBase);
         candidates.push(base, ...RESOLVE_EXTENSIONS.map((ext) => base + ext));
       } else if (idBase.startsWith('.') && importer) {
-        const base = join(dirname(normalizeFsPath(importer)), idBase);
+        // normalized like the absolute branch, or one file gets two module ids on Windows
+        // (`path.join` gives `C:\a\b.ts`, an absolute import `C:/a/b.ts`) and is bundled twice
+        const base = normalizePath(join(dirname(normalizeFsPath(importer)), idBase));
         candidates.push(base, ...RESOLVE_EXTENSIONS.map((ext) => base + ext));
       }
 
