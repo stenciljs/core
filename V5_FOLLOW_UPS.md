@@ -8,6 +8,7 @@ Open work left over from v5. User-facing changes are recorded in [BREAKING_CHANG
 - **Mixed Stencil runtimes.** A host upgraded by a runtime whose `registerHost` overwrites `s-p`/`s-rc` would drop a queued child render. Decide whether older runtimes matter.
 - **`signalBacking` default.** Flip to `true` once there's adoption feedback.
 - **Islands / streaming SSR.** `streamToString` (`server/runner/render.ts`) renders the whole page then enqueues it once. Proposal pending sign-off.
+- **Real `<slot>` elements for non-shadow components (#6726, closed).** Simplifies the slot polyfill, but its fallback CSS needs `:has()` (Chrome/Edge 105, Firefox 121), above v5's Chrome/Edge 94 / Firefox 93 floor; also changes every SSR / spec snapshot. Separate piece of work if revived.
 
 ## Clean-up
 
@@ -15,6 +16,7 @@ Open work left over from v5. User-facing changes are recorded in [BREAKING_CHANG
 - `lazyRequire` only covers `workbox-build` now; replace with a plain dynamic import.
 - `src/utils/index.ts` barrel (~280 importers). Not currently leaking into runtime/server bundles, but direct imports would stop that regressing.
 - `*.sys.` patterns in ~40 files: assess whether moving to TypeScript incremental APIs is still worth it.
+- `test-perf-ssr.yml` pins `runs-on: ubuntu-24.04` because CodSpeed's runner (action v5.0.3) rejects Ubuntu 26.04. Drop the pin when bumping the action to a release that supports 26.04 (v5.8.0+ looks likely; unconfirmed).
 
 ## Features
 
@@ -32,6 +34,7 @@ Open work left over from v5. User-facing changes are recorded in [BREAKING_CHANG
 
 ## Docs gaps (stencil-site)
 
+- Hydrate app memory: Node's young generation grows to 128 MB under SSR load. `--max-semi-space-size=16` cut peak RSS ~47% on the SSR benchmark (median +6-12%, p95 -9-15%)
 - Hydrate app: `module.enableCompileCache()` and a warm-up render before serving (cold first render 55 ms -> 10 ms on a small page)
 - `config.modes`
 - `docs-readme` `customColumns`
