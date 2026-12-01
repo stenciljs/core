@@ -391,7 +391,9 @@ test.describe('client hydration', () => {
         };
         await parent.componentOnReady();
         const child = (id: string) =>
-          parent.shadowRoot?.querySelector(id) as HTMLElement & { initialDisabled?: boolean };
+          parent.shadowRoot?.querySelector(id) as HTMLElement & {
+            initialDisabled?: boolean;
+          };
         const sorted = (id: string) => Array.from(child(id)?.classList ?? []).sort();
         return {
           initialDisabled: [
@@ -527,7 +529,12 @@ test.describe('client hydration', () => {
         }, text);
         await expect
           .poll(() => slotted(page))
-          .toEqual({ scoped: text, scopedChildren: 1, plain: text, plainParagraphs: 1 });
+          .toEqual({
+            scoped: text,
+            scopedChildren: 1,
+            plain: text,
+            plainParagraphs: 1,
+          });
       }
     });
 
@@ -588,6 +595,96 @@ test.describe('client hydration', () => {
         plain: 'deep',
         plainParagraphs: 1,
       });
+    });
+  });
+
+  test.describe('adopting server text nodes', () => {
+    for (const encapsulation of ['shadow', 'scoped']) {
+      test(`keeps the server text node on first render (${encapsulation})`, async ({ page }) => {
+        const tag = `hydrate-text-${encapsulation}-cmp`;
+        const { html } = await renderToString(`<${tag} label="First name"></${tag}>`, {
+          fullDocument: true,
+          serializeShadowRoot: 'declarative-shadow-dom',
+        });
+
+        const body = (html || '').replace(
+          '</body>',
+          `<script type="module">
+            import { defineCustomElement } from '/standalone/${tag}.js';
+            const host = document.querySelector('${tag}');
+            const label = (host.shadowRoot || host).querySelector('.text');
+            window.serverText = Array.from(label.childNodes).find((n) => n.nodeType === 3);
+            window.mutations = [];
+            new MutationObserver((records) => {
+              for (const r of records) {
+                // the \`<!--t.-->\` hydration comment is expected to be removed
+                const nodes = [r.target, ...r.addedNodes, ...r.removedNodes];
+                if (nodes.some((n) => n.nodeType === 3)) window.mutations.push(r);
+              }
+            }).observe(label, {
+              childList: true,
+              characterData: true,
+              subtree: true,
+            });
+            defineCustomElement();
+          </script></body>`,
+        );
+        await page.route(`**/${tag}-hydration`, (route) =>
+          route.fulfill({ status: 200, contentType: 'text/html', body }),
+        );
+        await page.goto(`/${tag}-hydration`);
+
+        const result = await page.evaluate(async (tag) => {
+          const host = document.querySelector(tag) as HTMLElement & {
+            componentOnReady(): Promise<unknown>;
+          };
+          await customElements.whenDefined(tag);
+          await host.componentOnReady();
+          await new Promise((r) => setTimeout(r));
+          const w = window as unknown as {
+            serverText: Text;
+            mutations: MutationRecord[];
+          };
+          const label = (host.shadowRoot || host).querySelector('.text')!;
+          return {
+            hadServerText: !!w.serverText,
+            kept: label.contains(w.serverText),
+            text: label.textContent,
+            textMutations: w.mutations.length,
+          };
+        }, tag);
+
+        expect(result).toEqual({
+          hadServerText: true,
+          kept: true,
+          text: 'First name',
+          textMutations: 0,
+        });
+      });
+    }
+
+    test('keeps untracked server content when the client adds children to a hydrated element', async ({
+      page,
+    }) => {
+      const { html } = await renderToString('<hydrate-untracked-cmp></hydrate-untracked-cmp>', {
+        fullDocument: true,
+        serializeShadowRoot: 'declarative-shadow-dom',
+      });
+      const body = (html || '').replace(
+        '</body>',
+        `<script type="module">
+          import { defineCustomElement } from '/standalone/hydrate-untracked-cmp.js';
+          defineCustomElement();
+        </script></body>`,
+      );
+      await page.route('**/hydrate-untracked', (route) =>
+        route.fulfill({ status: 200, contentType: 'text/html', body }),
+      );
+      await page.goto('/hydrate-untracked');
+
+      const box = page.locator('hydrate-untracked-cmp').locator('.box');
+      await expect(box.locator('span')).toHaveText('client');
+      await expect(box.locator('i')).toHaveText('untracked');
     });
   });
 });
