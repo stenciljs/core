@@ -67,6 +67,20 @@ export namespace Components {
     }
     interface DsdListenCmp {
     }
+    interface HydrateTextScopedCmp {
+        /**
+          * @default ''
+         */
+        "label": string;
+    }
+    interface HydrateTextShadowCmp {
+        /**
+          * @default ''
+         */
+        "label": string;
+    }
+    interface HydrateUntrackedCmp {
+    }
     interface HydratedSiblingAccessors {
     }
     interface HydratedSlotchange {
@@ -431,6 +445,24 @@ declare global {
         prototype: HTMLDsdListenCmpElement;
         new (): HTMLDsdListenCmpElement;
     };
+    interface HTMLHydrateTextScopedCmpElement extends Components.HydrateTextScopedCmp, HTMLStencilElement {
+    }
+    var HTMLHydrateTextScopedCmpElement: {
+        prototype: HTMLHydrateTextScopedCmpElement;
+        new (): HTMLHydrateTextScopedCmpElement;
+    };
+    interface HTMLHydrateTextShadowCmpElement extends Components.HydrateTextShadowCmp, HTMLStencilElement {
+    }
+    var HTMLHydrateTextShadowCmpElement: {
+        prototype: HTMLHydrateTextShadowCmpElement;
+        new (): HTMLHydrateTextShadowCmpElement;
+    };
+    interface HTMLHydrateUntrackedCmpElement extends Components.HydrateUntrackedCmp, HTMLStencilElement {
+    }
+    var HTMLHydrateUntrackedCmpElement: {
+        prototype: HTMLHydrateUntrackedCmpElement;
+        new (): HTMLHydrateUntrackedCmpElement;
+    };
     interface HTMLHydratedSiblingAccessorsElement extends Components.HydratedSiblingAccessors, HTMLStencilElement {
     }
     var HTMLHydratedSiblingAccessorsElement: {
@@ -794,6 +826,9 @@ declare global {
         "cmp-with-slot": HTMLCmpWithSlotElement;
         "complex-properties": HTMLComplexPropertiesElement;
         "dsd-listen-cmp": HTMLDsdListenCmpElement;
+        "hydrate-text-scoped-cmp": HTMLHydrateTextScopedCmpElement;
+        "hydrate-text-shadow-cmp": HTMLHydrateTextShadowCmpElement;
+        "hydrate-untracked-cmp": HTMLHydrateUntrackedCmpElement;
         "hydrated-sibling-accessors": HTMLHydratedSiblingAccessorsElement;
         "hydrated-slotchange": HTMLHydratedSlotchangeElement;
         "light-slot-page-cmp": HTMLLightSlotPageCmpElement;
@@ -906,6 +941,20 @@ declare namespace LocalJSX {
         "waldo"?: null;
     }
     interface DsdListenCmp {
+    }
+    interface HydrateTextScopedCmp {
+        /**
+          * @default ''
+         */
+        "label"?: string;
+    }
+    interface HydrateTextShadowCmp {
+        /**
+          * @default ''
+         */
+        "label"?: string;
+    }
+    interface HydrateUntrackedCmp {
     }
     interface HydratedSiblingAccessors {
     }
@@ -1191,6 +1240,12 @@ declare namespace LocalJSX {
         "waldo": string;
         "kidsNames": string;
     }
+    interface HydrateTextScopedCmpAttributes {
+        "label": string;
+    }
+    interface HydrateTextShadowCmpAttributes {
+        "label": string;
+    }
     interface MyCmpAttributes {
         "fooProp": string;
         "barProp": string;
@@ -1269,6 +1324,9 @@ declare namespace LocalJSX {
         "cmp-with-slot": CmpWithSlot;
         "complex-properties": Omit<ComplexProperties, keyof ComplexPropertiesAttributes> & { [K in keyof ComplexProperties & keyof ComplexPropertiesAttributes]?: ComplexProperties[K] } & { [K in keyof ComplexProperties & keyof ComplexPropertiesAttributes as `attr:${K}`]?: ComplexPropertiesAttributes[K] } & { [K in keyof ComplexProperties & keyof ComplexPropertiesAttributes as `prop:${K}`]?: ComplexProperties[K] };
         "dsd-listen-cmp": DsdListenCmp;
+        "hydrate-text-scoped-cmp": Omit<HydrateTextScopedCmp, keyof HydrateTextScopedCmpAttributes> & { [K in keyof HydrateTextScopedCmp & keyof HydrateTextScopedCmpAttributes]?: HydrateTextScopedCmp[K] } & { [K in keyof HydrateTextScopedCmp & keyof HydrateTextScopedCmpAttributes as `attr:${K}`]?: HydrateTextScopedCmpAttributes[K] } & { [K in keyof HydrateTextScopedCmp & keyof HydrateTextScopedCmpAttributes as `prop:${K}`]?: HydrateTextScopedCmp[K] };
+        "hydrate-text-shadow-cmp": Omit<HydrateTextShadowCmp, keyof HydrateTextShadowCmpAttributes> & { [K in keyof HydrateTextShadowCmp & keyof HydrateTextShadowCmpAttributes]?: HydrateTextShadowCmp[K] } & { [K in keyof HydrateTextShadowCmp & keyof HydrateTextShadowCmpAttributes as `attr:${K}`]?: HydrateTextShadowCmpAttributes[K] } & { [K in keyof HydrateTextShadowCmp & keyof HydrateTextShadowCmpAttributes as `prop:${K}`]?: HydrateTextShadowCmp[K] };
+        "hydrate-untracked-cmp": HydrateUntrackedCmp;
         "hydrated-sibling-accessors": HydratedSiblingAccessors;
         "hydrated-slotchange": HydratedSlotchange;
         "light-slot-page-cmp": LightSlotPageCmp;
@@ -1339,6 +1397,9 @@ declare module "@stencil/core" {
             "cmp-with-slot": LocalJSX.IntrinsicElements["cmp-with-slot"] & JSXBase.HTMLAttributes<HTMLCmpWithSlotElement>;
             "complex-properties": LocalJSX.IntrinsicElements["complex-properties"] & JSXBase.HTMLAttributes<HTMLComplexPropertiesElement>;
             "dsd-listen-cmp": LocalJSX.IntrinsicElements["dsd-listen-cmp"] & JSXBase.HTMLAttributes<HTMLDsdListenCmpElement>;
+            "hydrate-text-scoped-cmp": LocalJSX.IntrinsicElements["hydrate-text-scoped-cmp"] & JSXBase.HTMLAttributes<HTMLHydrateTextScopedCmpElement>;
+            "hydrate-text-shadow-cmp": LocalJSX.IntrinsicElements["hydrate-text-shadow-cmp"] & JSXBase.HTMLAttributes<HTMLHydrateTextShadowCmpElement>;
+            "hydrate-untracked-cmp": LocalJSX.IntrinsicElements["hydrate-untracked-cmp"] & JSXBase.HTMLAttributes<HTMLHydrateUntrackedCmpElement>;
             "hydrated-sibling-accessors": LocalJSX.IntrinsicElements["hydrated-sibling-accessors"] & JSXBase.HTMLAttributes<HTMLHydratedSiblingAccessorsElement>;
             "hydrated-slotchange": LocalJSX.IntrinsicElements["hydrated-slotchange"] & JSXBase.HTMLAttributes<HTMLHydratedSlotchangeElement>;
             /**

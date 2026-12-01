@@ -608,7 +608,19 @@ const initializeDocumentHydrate = (
  * @returns an complete vnode
  */
 const createSimpleVNode = (vnode: Partial<RenderNodeData>): RenderNodeData =>
-  ({ $flags$: 0, $index$: '0', $children$: null, ...vnode }) as RenderNodeData;
+  // vdom-render compares these strictly against `null`; leaving them `undefined` makes
+  // hydrated nodes mismatch their rendered counterparts and get replaced
+  ({
+    $flags$: 0,
+    $index$: '0',
+    $tag$: null,
+    $text$: null,
+    $key$: null,
+    $name$: null,
+    $attrs$: null,
+    $children$: null,
+    ...vnode,
+  }) as RenderNodeData;
 
 function addSlot(
   slotName: string,
