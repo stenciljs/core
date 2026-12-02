@@ -667,12 +667,11 @@ export class MockElement extends MockNode {
   }
 
   getElementsByClassName(classNames: string) {
-    const classes = classNames
-      .trim()
-      .split(' ')
-      .filter((c) => c.length > 0);
+    const classes = classNames.split(/[ \t\n\f\r]+/).filter((c) => c.length > 0);
     const results: MockElement[] = [];
-    getElementsByClassName(this, classes, results);
+    if (classes.length > 0) {
+      getElementsByClassName(this, classes, results);
+    }
     return results;
   }
 
@@ -1127,10 +1126,8 @@ function getElementsByClassName(elm: MockElement, classNames: string[], foundElm
   const children = elm.children;
   for (let i = 0, ii = children.length; i < ii; i++) {
     const childElm = children[i];
-    for (let j = 0, jj = classNames.length; j < jj; j++) {
-      if (childElm.classList.contains(classNames[j])) {
-        foundElms.push(childElm);
-      }
+    if (classNames.every((className) => childElm.classList.contains(className))) {
+      foundElms.push(childElm);
     }
     getElementsByClassName(childElm, classNames, foundElms);
   }
