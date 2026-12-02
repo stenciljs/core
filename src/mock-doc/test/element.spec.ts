@@ -477,6 +477,68 @@ describe('element', () => {
     });
   });
 
+  describe('getElementsByClassName', () => {
+    let root: MockHTMLElement;
+    const ids = (elms: MockElement[]) => elms.map((elm) => elm.id);
+
+    beforeEach(() => {
+      root = doc.createElement('div') as MockHTMLElement;
+      root.innerHTML = `
+        <div id="a" class="x">
+          <div id="b" class="x y">
+            <span id="c" class="z y x"></span>
+          </div>
+        </div>
+        <div id="d" class="y"></div>
+      `;
+    });
+
+    it('returns descendants with the class in document order', () => {
+      expect(ids(root.getElementsByClassName('x'))).toEqual(['a', 'b', 'c']);
+    });
+
+    it('only returns elements that have every class', () => {
+      expect(ids(root.getElementsByClassName('x y'))).toEqual(['b', 'c']);
+      expect(ids(root.getElementsByClassName('x nope'))).toEqual([]);
+    });
+
+    it('returns an element once however many of the classes it has', () => {
+      expect(ids(root.getElementsByClassName('x y z'))).toEqual(['c']);
+      expect(ids(root.getElementsByClassName('x x'))).toEqual(['a', 'b', 'c']);
+    });
+
+    it('ignores the order of the class names', () => {
+      expect(ids(root.getElementsByClassName('y x'))).toEqual(['b', 'c']);
+    });
+
+    it('splits class names on any ASCII whitespace', () => {
+      expect(ids(root.getElementsByClassName('x\ty'))).toEqual(['b', 'c']);
+      expect(ids(root.getElementsByClassName('x\ny'))).toEqual(['b', 'c']);
+      expect(ids(root.getElementsByClassName('  x   y  '))).toEqual(['b', 'c']);
+    });
+
+    it('returns nothing for an empty or blank argument', () => {
+      expect(root.getElementsByClassName('')).toEqual([]);
+      expect(root.getElementsByClassName('   ')).toEqual([]);
+    });
+
+    it('does not include the element it is called on', () => {
+      const a = root.querySelector('#a');
+      expect(ids(a.getElementsByClassName('x'))).toEqual(['b', 'c']);
+    });
+
+    it('matches class names case sensitively', () => {
+      root.innerHTML = '<div id="e" class="Foo"></div>';
+      expect(ids(root.getElementsByClassName('foo'))).toEqual([]);
+      expect(ids(root.getElementsByClassName('Foo'))).toEqual(['e']);
+    });
+
+    it('works from the document', () => {
+      doc.body.appendChild(root);
+      expect(ids(doc.getElementsByClassName('x y'))).toEqual(['b', 'c']);
+    });
+  });
+
   describe('parentElement', () => {
     it('returns `null` for when accessing the parent element of an html node', () => {
       const element = new MockHTMLElement(doc, 'myElement');
