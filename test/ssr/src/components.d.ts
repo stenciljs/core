@@ -186,6 +186,17 @@ export namespace Components {
          */
         "mode"?: any;
     }
+    interface RenderOkCmp {
+        /**
+          * @default ''
+         */
+        "label": string;
+    }
+    interface RenderRejectCmp {
+    }
+    interface RenderThrowCmp {
+        "item"?: { name: string };
+    }
     interface RuntimeDecorators {
         /**
           * @default 'basicProp'
@@ -593,6 +604,24 @@ declare global {
         prototype: HTMLPropCmpElement;
         new (): HTMLPropCmpElement;
     };
+    interface HTMLRenderOkCmpElement extends Components.RenderOkCmp, HTMLStencilElement {
+    }
+    var HTMLRenderOkCmpElement: {
+        prototype: HTMLRenderOkCmpElement;
+        new (): HTMLRenderOkCmpElement;
+    };
+    interface HTMLRenderRejectCmpElement extends Components.RenderRejectCmp, HTMLStencilElement {
+    }
+    var HTMLRenderRejectCmpElement: {
+        prototype: HTMLRenderRejectCmpElement;
+        new (): HTMLRenderRejectCmpElement;
+    };
+    interface HTMLRenderThrowCmpElement extends Components.RenderThrowCmp, HTMLStencilElement {
+    }
+    var HTMLRenderThrowCmpElement: {
+        prototype: HTMLRenderThrowCmpElement;
+        new (): HTMLRenderThrowCmpElement;
+    };
     interface HTMLRuntimeDecoratorsElement extends Components.RuntimeDecorators, HTMLStencilElement {
     }
     var HTMLRuntimeDecoratorsElement: {
@@ -848,6 +877,9 @@ declare global {
         "plain-slot-cmp": HTMLPlainSlotCmpElement;
         "prerender-cmp": HTMLPrerenderCmpElement;
         "prop-cmp": HTMLPropCmpElement;
+        "render-ok-cmp": HTMLRenderOkCmpElement;
+        "render-reject-cmp": HTMLRenderRejectCmpElement;
+        "render-throw-cmp": HTMLRenderThrowCmpElement;
         "runtime-decorators": HTMLRuntimeDecoratorsElement;
         "scoped-car-detail": HTMLScopedCarDetailElement;
         "scoped-car-list": HTMLScopedCarListElement;
@@ -1061,6 +1093,17 @@ declare namespace LocalJSX {
          */
         "mode"?: any;
     }
+    interface RenderOkCmp {
+        /**
+          * @default ''
+         */
+        "label"?: string;
+    }
+    interface RenderRejectCmp {
+    }
+    interface RenderThrowCmp {
+        "item"?: { name: string };
+    }
     interface RuntimeDecorators {
         /**
           * @default 'basicProp'
@@ -1266,6 +1309,9 @@ declare namespace LocalJSX {
         "fullName": string;
         "clothes": string;
     }
+    interface RenderOkCmpAttributes {
+        "label": string;
+    }
     interface RuntimeDecoratorsAttributes {
         "basicProp": string;
         "decoratedProp": number;
@@ -1346,6 +1392,9 @@ declare namespace LocalJSX {
         "plain-slot-cmp": PlainSlotCmp;
         "prerender-cmp": PrerenderCmp;
         "prop-cmp": Omit<PropCmp, keyof PropCmpAttributes> & { [K in keyof PropCmp & keyof PropCmpAttributes]?: PropCmp[K] } & { [K in keyof PropCmp & keyof PropCmpAttributes as `attr:${K}`]?: PropCmpAttributes[K] } & { [K in keyof PropCmp & keyof PropCmpAttributes as `prop:${K}`]?: PropCmp[K] };
+        "render-ok-cmp": Omit<RenderOkCmp, keyof RenderOkCmpAttributes> & { [K in keyof RenderOkCmp & keyof RenderOkCmpAttributes]?: RenderOkCmp[K] } & { [K in keyof RenderOkCmp & keyof RenderOkCmpAttributes as `attr:${K}`]?: RenderOkCmpAttributes[K] } & { [K in keyof RenderOkCmp & keyof RenderOkCmpAttributes as `prop:${K}`]?: RenderOkCmp[K] };
+        "render-reject-cmp": RenderRejectCmp;
+        "render-throw-cmp": RenderThrowCmp;
         "runtime-decorators": Omit<RuntimeDecorators, keyof RuntimeDecoratorsAttributes> & { [K in keyof RuntimeDecorators & keyof RuntimeDecoratorsAttributes]?: RuntimeDecorators[K] } & { [K in keyof RuntimeDecorators & keyof RuntimeDecoratorsAttributes as `attr:${K}`]?: RuntimeDecoratorsAttributes[K] } & { [K in keyof RuntimeDecorators & keyof RuntimeDecoratorsAttributes as `prop:${K}`]?: RuntimeDecorators[K] };
         "scoped-car-detail": Omit<ScopedCarDetail, keyof ScopedCarDetailAttributes> & { [K in keyof ScopedCarDetail & keyof ScopedCarDetailAttributes]?: ScopedCarDetail[K] } & { [K in keyof ScopedCarDetail & keyof ScopedCarDetailAttributes as `attr:${K}`]?: ScopedCarDetailAttributes[K] } & { [K in keyof ScopedCarDetail & keyof ScopedCarDetailAttributes as `prop:${K}`]?: ScopedCarDetail[K] };
         "scoped-car-list": Omit<ScopedCarList, keyof ScopedCarListAttributes> & { [K in keyof ScopedCarList & keyof ScopedCarListAttributes]?: ScopedCarList[K] } & { [K in keyof ScopedCarList & keyof ScopedCarListAttributes as `attr:${K}`]?: ScopedCarListAttributes[K] } & { [K in keyof ScopedCarList & keyof ScopedCarListAttributes as `prop:${K}`]?: ScopedCarList[K] };
@@ -1435,6 +1484,9 @@ declare module "@stencil/core" {
             "plain-slot-cmp": LocalJSX.IntrinsicElements["plain-slot-cmp"] & JSXBase.HTMLAttributes<HTMLPlainSlotCmpElement>;
             "prerender-cmp": LocalJSX.IntrinsicElements["prerender-cmp"] & JSXBase.HTMLAttributes<HTMLPrerenderCmpElement>;
             "prop-cmp": LocalJSX.IntrinsicElements["prop-cmp"] & JSXBase.HTMLAttributes<HTMLPropCmpElement>;
+            "render-ok-cmp": LocalJSX.IntrinsicElements["render-ok-cmp"] & JSXBase.HTMLAttributes<HTMLRenderOkCmpElement>;
+            "render-reject-cmp": LocalJSX.IntrinsicElements["render-reject-cmp"] & JSXBase.HTMLAttributes<HTMLRenderRejectCmpElement>;
+            "render-throw-cmp": LocalJSX.IntrinsicElements["render-throw-cmp"] & JSXBase.HTMLAttributes<HTMLRenderThrowCmpElement>;
             "runtime-decorators": LocalJSX.IntrinsicElements["runtime-decorators"] & JSXBase.HTMLAttributes<HTMLRuntimeDecoratorsElement>;
             "scoped-car-detail": LocalJSX.IntrinsicElements["scoped-car-detail"] & JSXBase.HTMLAttributes<HTMLScopedCarDetailElement>;
             /**

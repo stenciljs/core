@@ -447,9 +447,9 @@ const callRender = (
         // or we need to update the css class/attrs on the host element
         // DOM WRITE!
         if (BUILD.hydrateServerSide) {
-          return Promise.resolve(instance).then((value) =>
-            renderVdom(hostRef, value, isInitialLoad),
-          );
+          return Promise.resolve(instance)
+            .then((value) => renderVdom(hostRef, value, isInitialLoad))
+            .catch((e) => consoleError(e, hostRef.$hostElement$));
         } else {
           renderVdom(hostRef, instance, isInitialLoad);
         }
@@ -466,7 +466,8 @@ const callRender = (
     consoleError(e, hostRef.$hostElement$);
   }
   renderingRef = null;
-  return null;
+  // server-side `updateComponent` chains on this, so it must always get a promise
+  return BUILD.hydrateServerSide ? Promise.resolve() : null;
 };
 
 export const getRenderingRef = () => renderingRef;
