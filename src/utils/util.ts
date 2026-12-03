@@ -118,13 +118,14 @@ export function getTextDocs(docs: d.CompilerJsDoc | undefined | null) {
     return '';
   }
 
-  const mainText = escapeWithPattern(docs.text.replace(LINE_BREAK_REGEX, ' '), /\*\//, '*\\/', true);
+  const mainText = escapeWithPattern(docs.text, /\*\//, '*\\/', true);
 
   const tags = docs.tags
     .filter((tag) => tag.name !== 'internal')
     .map((tag) => {
-      const tagText = escapeWithPattern((tag.text || '').replace(LINE_BREAK_REGEX, ' '), /\*\//, '*\\/', true);
-      return `@${tag.name} ${tagText}`;
+      const tagText = escapeWithPattern(tag.text || '', /\*\//, '*\\/', true);
+      const separator = /[\r\n]/.test(tagText) ? "\n" : " ";
+      return `@${tag.name}${separator}${tagText}`;    
     });
 
   return [mainText, ...tags].join('\n').trim();
