@@ -115,7 +115,7 @@ export const getRolldownOptions = (
       extFormatPlugin(config),
       extTransformsPlugin(config, compilerCtx, buildCtx),
       workerPlugin(config, compilerCtx, buildCtx, bundleOpts.platform, !!bundleOpts.inlineWorkers),
-      serverPlugin(config, bundleOpts.platform),
+      serverPlugin(bundleOpts.platform, bundleOpts.external ?? []),
       ...beforePlugins,
       devModulePlugin,
       ...afterPlugins,
@@ -181,7 +181,7 @@ export const getRolldownOptions = (
 
     treeshake: getTreeshakeOption(config, bundleOpts),
     preserveEntrySignatures: bundleOpts.preserveEntrySignatures ?? 'strict',
-    external: config.rolldownConfig.external,
+    external: bundleOpts.external === false ? undefined : config.rolldownConfig.external,
     onwarn: createOnWarnFn(buildCtx.diagnostics),
   };
 

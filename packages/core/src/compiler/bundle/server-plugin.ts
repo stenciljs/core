@@ -1,14 +1,21 @@
 import { isAbsolute } from 'path';
-import type * as d from '@stencil/core';
 import type { Plugin } from 'rolldown';
 
-import { isOutputTargetSsr, isString, normalizeFsPath } from '../../utils';
+import { isString, normalizeFsPath } from '../../utils';
 import type { BundlePlatform } from './bundle-interface';
 
 // Escape special regex characters
 const escapeRegex = (str: string): string => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export const serverPlugin = (config: d.ValidatedConfig, platform: BundlePlatform): Plugin => {
+/**
+ * Keeps `.server` modules out of client bundles, and leaves externals as imports in SSR bundles.
+ *
+ * @param platform the platform being bundled for
+ * @param external SSR module IDs to leave as imports; `false` bundles everything, including node
+ * modules imported from `.server` files
+ * @returns the plugin
+ */
+export const serverPlugin = (platform: BundlePlatform, external: string[] | false): Plugin => {
   const isSsrBundle = platform === 'ssr';
   const serverVarid = `@removed-server-code`;
 
@@ -20,9 +27,7 @@ export const serverPlugin = (config: d.ValidatedConfig, platform: BundlePlatform
     return false;
   };
 
-  const externals = isSsrBundle
-    ? config.outputTargets.filter(isOutputTargetSsr).flatMap((o) => o.external)
-    : [];
+  const externals = isSsrBundle && external ? external : [];
 
   // Build filter based on what this plugin handles:
   // - @removed-server-code (virtual module)
@@ -51,7 +56,7 @@ export const serverPlugin = (config: d.ValidatedConfig, platform: BundlePlatform
               external: true,
             };
           }
-          if (isServerOnlyModule(importer) && !id.startsWith('.') && !isAbsolute(id)) {
+          if (external && isServerOnlyModule(importer) && !id.startsWith('.') && !isAbsolute(id)) {
             // do not bundle if the importer is a server-only module
             // and the module it is importing is a node module
             return {

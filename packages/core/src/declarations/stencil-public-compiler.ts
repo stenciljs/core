@@ -2263,9 +2263,8 @@ export interface OutputTargetSsr extends OutputTargetBase {
   dir?: string;
 
   /**
-   * Module IDs that should not be bundled into the script.
-   * By default, all node builtin's, such as `fs` or `path`
-   * will be considered "external" and not bundled.
+   * Module IDs that should not be bundled into the script. Defaults to none, so the output
+   * runs in any runtime. Externalizing a Node.js built-in ties the output to Node.js.
    */
   external?: string[];
   empty?: boolean;

@@ -20,6 +20,7 @@ import type { BundleOptions } from '../../bundle/bundle-interface';
  * @param compilerCtx the current compiler context
  * @param buildCtx the current build context
  * @param appFactoryEntryCode an entry code for the app factory
+ * @param external module IDs to leave as imports, or `false` to bundle everything
  * @returns a promise wrapping a rolldown build object
  */
 export const bundleSsrFactory = async (
@@ -27,6 +28,7 @@ export const bundleSsrFactory = async (
   compilerCtx: d.CompilerCtx,
   buildCtx: d.BuildCtx,
   appFactoryEntryCode: string,
+  external: string[] | false,
 ) => {
   try {
     const bundleOpts: BundleOptions = {
@@ -35,6 +37,7 @@ export const bundleSsrFactory = async (
       conditionals: getSsrBuildConditionals(config, buildCtx.components),
       customBeforeTransformers: getCustomBeforeTransformers(config, compilerCtx, buildCtx),
       codeSplitting: false,
+      external,
       inputs: {
         '@stencil/core/runtime/server/ssr-factory': '@stencil/core/runtime/server/ssr-factory',
       },

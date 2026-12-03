@@ -278,9 +278,10 @@ export const generateSsrWasmApp = async (
           },
           load: {
             filter: { id: /^@stencil\/core\/runtime\/server\/ssr-factory$/ },
-            handler(id) {
+            async handler(id) {
               if (id === STENCIL_SSR_FACTORY_ID) {
-                return generateSsrFactory(config, compilerCtx, buildCtx);
+                // a WASM binary can't import anything, so nothing is left external
+                return (await generateSsrFactory(config, compilerCtx, buildCtx, false)).code;
               }
               return null;
             },

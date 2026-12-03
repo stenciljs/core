@@ -67,6 +67,7 @@ Stencil's integrated `--spec` (Jest) and `--e2e` (Puppeteer) testing has been re
 To migrate:
 - For `--spec`-style unit tests, use [`@stencil/vitest`](https://github.com/stenciljs/vitest). It has a similar API to the previous Jest integration, but lets you test against different bundles/outputs, test in a real browser (accessibility, visual regressions, etc.), and pick your own DOM implementation (e.g. happy-dom, JSDOM) instead of being locked to Stencil's `MockDoc`.
 - For `--e2e`-style tests, many library authors actually want isolated *component* tests that happen to run in a browser - `@stencil/vitest` covers this too. For true end-to-end tests (routing, full applications, onload initialization, SSR), use [`@stencil/playwright`](https://github.com/stenciljs/playwright).
+- Remove the `testing` config option (`stencil migrate` does this for you).
 
 #### `@Component` API: `encapsulation` Replaces `shadow` / `scoped` / `formAssociated`
 
@@ -148,8 +149,8 @@ All ES5/SystemJS output and the associated legacy browser polyfills/shims have b
 
 To migrate:
 - Remove any imports of and calls to `applyPolyfills()` from your `loader-bundle` output.
-- Remove the `buildEs5` config option from `stencil.config.ts`.
-- Remove any of `extras.__deprecated__cssVarsShim`, `extras.__deprecated__dynamicImportShim`, `extras.__deprecated__safari10`, `extras.__deprecated__shadowDomShim` (already deprecated as of v4) from `stencil.config.ts`.
+- Remove the `buildEs5` config option from `stencil.config.ts` (`stencil migrate` does this for you).
+- Remove any of `extras.__deprecated__cssVarsShim`, `extras.__deprecated__dynamicImportShim`, `extras.__deprecated__safari10`, `extras.__deprecated__shadowDomShim` (already deprecated as of v4) from `stencil.config.ts` (`stencil migrate` does this for you).
 - Set `tsconfig.json`'s `target` to `es2022` or later (v4 projects typically use `es2017`). Lower targets still build, with a warning.
 
 #### `scriptDataOpts` and Legacy `patchBrowser` Removed
@@ -282,7 +283,9 @@ A getter/setter pair also works, but only if the prop is typed `boolean | string
 
 Rollup has been replaced with [Rolldown](https://rolldown.rs/) as Stencil's bundler. Any `rollup*`-prefixed configuration in `stencil.config.ts` has been renamed to `rolldown*` (e.g. `rollupConfig` → `rolldownConfig`).
 
-To migrate, run `stencil migrate` to rename these fields automatically. A number of previously supported Rollup options have no Rolldown equivalent and will be removed; others have new names and will be renamed. If you reference Rollup types or internals directly, check the [Rolldown documentation](https://rolldown.rs/) for the closest equivalent.
+The `commonjs` config option has also been removed: Rolldown bundles CommonJS dependencies itself.
+
+To migrate, run `stencil migrate` to rename these fields automatically, and to remove `commonjs`. A number of previously supported Rollup options have no Rolldown equivalent and will be removed; others have new names and will be renamed. If you reference Rollup types or internals directly, check the [Rolldown documentation](https://rolldown.rs/) for the closest equivalent.
 
 #### CSS Autoprefixing and Minification Use Lightning CSS
 
@@ -377,7 +380,7 @@ Additional related changes:
 - `dist.typesDir` removed - use `types.dir`.
 - `dist.collectionsDir` removed - use `collection.dir`.
 - `collectionDir` and `typesDir` removed from `loader-bundle` config entirely.
-- `dist-custom-elements.isPrimaryPackageOutputTarget` removed - choose your own default export in `package.json` (CLI hints will guide you based on your configured outputs). `validatePrimaryPackageOutputTarget` config option removed - `package.json` validation is now automatic.
+- `dist-custom-elements.isPrimaryPackageOutputTarget` removed - choose your own default export in `package.json` (CLI hints will guide you based on your configured outputs). `validatePrimaryPackageOutputTarget` config option removed (`stencil migrate` removes it) - `package.json` validation is now automatic.
 - `dist-custom-elements.generateTypeDeclarations` removed - types are now always generated and written to `types.dir`.
 - `dist.esmLoaderPath` renamed to `loaderPath` - and its path is now calculated relative to `dist/loader-bundle` instead of `dist` (use `loaderPath: '../'` to reproduce the old resolved path).
 - Export map generation now uses smart defaults: `loader-bundle` takes priority over `standalone` for the root package export, and types always come from the `types` output target.
@@ -393,6 +396,7 @@ Beyond the rename covered above:
 - The exported `hydrateDocument` function is renamed to `ssrDocument` (`hydrateDocument` remains exported, marked `@deprecated`).
 - Options prefixed `*Hydrate` are renamed to `*Ssr`: `beforeHydrate`/`afterHydrate` → `beforeSsr`/`afterSsr`, and `clientHydrateAnnotations` → `clientSsrAnnotations`. The old hook names still work as `renderToString()`/`streamToString()` options (marked `@deprecated`), but not in `prerender.config.ts`, where `hydrateOptions` is also renamed to `prerenderOptions`.
 - To make the output runtime-agnostic (not just Node.js), `streamToString()`'s return type changed from Node.js `Readable` to the web-standard `ReadableStream<string>`, which works in Node 22+, Cloudflare Workers, Deno, Bun, and other WinterCG runtimes.
+- For the same reason, `fs`, `path` and `crypto` are no longer external by default. A component that imports a Node.js built-in (with or without the `node:` prefix) now fails the build with "Node Polyfills Required", as it already did for any other built-in. Keep built-ins out of code that runs during SSR, or list them in the target's `external` if the output only needs to run in Node.js.
 
 #### `standalone`: `externalRuntime` Defaults to `false`
 

@@ -1,6 +1,7 @@
 import MagicString from 'magic-string';
 import { InputOptions } from 'rolldown';
 import { rolldown, type RolldownBuild } from 'rolldown';
+import { parseSync } from 'rolldown/utils';
 import type * as d from '@stencil/core';
 
 import {
@@ -70,10 +71,17 @@ export const generateSsrApp = async (
     const packageDir = join(config.sys.getCompilerExecutingPath(), '..', '..');
     const input = join(packageDir, 'runtime', 'server', 'runner.mjs');
     const appData = join(packageDir, 'runtime', 'app-data', 'index.js');
+    const factory = await generateSsrFactory(
+      config,
+      compilerCtx,
+      buildCtx,
+      outputTargets.flatMap((o) => o.external ?? []),
+    );
 
     const rolldownOptions: InputOptions = {
       ...config.rolldownConfig,
-      external: ['node:stream'],
+      // the factory has already applied `rolldownConfig.external`; these are what it imports
+      external: factory.imports,
       input,
       plugins: [
         {
@@ -95,7 +103,7 @@ export const generateSsrApp = async (
             filter: { id: /^@stencil\/core\/runtime\/server\/ssr-factory$/ },
             handler(id) {
               if (id === STENCIL_SSR_FACTORY_ID) {
-                return generateSsrFactory(config, compilerCtx, buildCtx);
+                return factory.code;
               }
               return null;
             },
@@ -139,10 +147,20 @@ export const generateSsrApp = async (
   }
 };
 
+/**
+ * Bundles the runtime and components into the `ssrFactory()` closure.
+ *
+ * @param config a validated Stencil configuration
+ * @param compilerCtx the current compiler context
+ * @param buildCtx the current build context
+ * @param external module IDs to leave as imports, or `false` to bundle everything
+ * @returns the factory module's code, and the module IDs it imports
+ */
 export const generateSsrFactory = async (
   config: d.ValidatedConfig,
   compilerCtx: d.CompilerCtx,
   buildCtx: d.BuildCtx,
+  external: string[] | false,
 ) => {
   if (!buildCtx.hasError) {
     try {
@@ -153,29 +171,51 @@ export const generateSsrFactory = async (
         compilerCtx,
         buildCtx,
         appFactoryEntryCode,
+        external,
       );
       if (rolldownFactoryBuild != null) {
         const rolldownOutput = await rolldownFactoryBuild.generate({
-          format: 'cjs',
-          esModule: false,
-          strict: false,
+          format: 'esm',
           codeSplitting: false,
         });
 
         if (!buildCtx.hasError && rolldownOutput != null && Array.isArray(rolldownOutput.output)) {
-          // The chunk is generated as CommonJS only to get a body with no `import`/`export`
-          // statements, so that it can sit inside the `ssrFactory()` closure. The closure itself
-          // is an ES module export, so it's wrapped around the body here and not through Rolldown's
-          // `intro`/`outro`: Rolldown (1.2.13+) parses a CommonJS chunk as a script and rejects
-          // the `export` statement.
-          return SSR_FACTORY_INTRO + rolldownOutput.output[0].code + SSR_FACTORY_OUTRO;
+          const [chunk] = rolldownOutput.output;
+          const { imports, body } = hoistImports(chunk.code);
+          return {
+            code: imports + SSR_FACTORY_INTRO + body + SSR_FACTORY_OUTRO,
+            imports: chunk.imports,
+          };
         }
       }
     } catch (e: any) {
       catchError(buildCtx.diagnostics, e);
     }
   }
-  return '';
+  return { code: '', imports: [] };
+};
+
+/**
+ * Splits the factory chunk's imports from its body. The body goes inside the `ssrFactory()`
+ * closure, which evaluates it once per window, so its imports go at module scope. Its exports
+ * are dropped: the closure reads `ssrApp` directly.
+ *
+ * @param code the factory chunk, as an ES module
+ * @returns the import statements, and the rest of the chunk
+ */
+export const hoistImports = (code: string) => {
+  const { program } = parseSync('ssr-factory.js', code);
+  const body = new MagicString(code);
+  let imports = '';
+  for (const node of program.body) {
+    if (node.type === 'ImportDeclaration') {
+      imports += code.slice(node.start, node.end) + '\n';
+      body.remove(node.start, node.end);
+    } else if (node.type === 'ExportNamedDeclaration' && !node.declaration) {
+      body.remove(node.start, node.end);
+    }
+  }
+  return { imports, body: body.toString() };
 };
 
 const generateSsrFactoryEntry = async (buildCtx: d.BuildCtx) => {

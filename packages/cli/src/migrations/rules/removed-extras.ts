@@ -9,6 +9,12 @@ const REMOVED = new Map([
   ['experimentalImportInjection', 'import injection is on by default (`enableImportInjection`)'],
   ['tagNameTransform', '`setTagTransformer()` is always available'],
   ['scriptDataOpts', 'it has no replacement'],
+  ...[
+    '__deprecated__cssVarsShim',
+    '__deprecated__dynamicImportShim',
+    '__deprecated__safari10',
+    '__deprecated__shadowDomShim',
+  ].map((key) => [key, 'legacy browser support was removed'] as const),
 ]);
 
 /**
