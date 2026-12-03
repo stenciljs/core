@@ -25,6 +25,40 @@ describe('pluginHelper', () => {
     expect(buildCtx.diagnostics[0].messageText).toContain('@rolldown/plugin-node-polyfills');
   });
 
+  it('errors on a node:-prefixed built-in import', () => {
+    const config = mockValidatedConfig();
+    const buildCtx = mockBuildCtx(config);
+    const handler = getResolveIdHandler(config, buildCtx);
+
+    handler('node:fs', '/src/index.ts');
+
+    expect(buildCtx.diagnostics).toHaveLength(1);
+    expect(buildCtx.diagnostics[0].messageText).toContain('"node:fs"');
+  });
+
+  it("ignores rolldown's own runtime importing node:module", () => {
+    const config = mockValidatedConfig();
+    const buildCtx = mockBuildCtx(config);
+    const handler = getResolveIdHandler(config, buildCtx);
+
+    handler('node:module', '\0rolldown/runtime.js');
+
+    expect(buildCtx.diagnostics).toHaveLength(0);
+  });
+
+  it('only matches built-ins, with or without node:', () => {
+    const filter = (
+      pluginHelper(mockValidatedConfig(), mockBuildCtx(), 'ssr').resolveId as {
+        filter: { id: RegExp };
+      }
+    ).filter.id;
+
+    expect(filter.test('fs')).toBe(true);
+    expect(filter.test('node:fs')).toBe(true);
+    expect(filter.test('fs-extra')).toBe(false);
+    expect(filter.test('node:sqlite')).toBe(false);
+  });
+
   it('does not error when nodeResolve.alias substitutes the built-in', () => {
     const config = mockValidatedConfig({ nodeResolve: { alias: { fs: 'browserify-fs' } } });
     const buildCtx = mockBuildCtx(config);

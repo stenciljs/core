@@ -61,4 +61,22 @@ describe('light-dom-patches migration', () => {
   taskQueue: 'async',
 };`);
   });
+
+  it("points to 'compat.lightDomPatches' in its message", () => {
+    const [match] = lightDomPatchesRule.detect(
+      parse(`export const config: Config = { extras: { slotChildNodesFix: true } };`),
+    );
+    expect(match.message).toBe(
+      "extras.slotChildNodesFix is removed. Use 'compat.lightDomPatches' instead.",
+    );
+  });
+
+  it('migrates slot fix flags already moved under compat', () => {
+    const result = migrate(`export const config: Config = {
+  compat: { slotChildNodesFix: true },
+};`);
+    expect(result).toBe(`export const config: Config = {
+  compat: { lightDomPatches: { childNodes: true } },
+};`);
+  });
 });

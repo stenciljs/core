@@ -12,6 +12,7 @@ Open work left over from v5. User-facing changes are recorded in [BREAKING_CHANG
 
 ## Clean-up
 
+- `serverPlugin` (`compiler/bundle/server-plugin.ts`): the branch that leaves node modules imported from `.server` files external never runs, because the hook filter only passes IDs containing `.server` or a listed external. Those modules are bundled. Fix the filter or drop the branch.
 - `CompilerSystem` remote-module leftovers: `getRemoteModuleUrl`, `compiler/sys/fetch/*`, `isRemoteUrl` branches in `core-resolve-plugin.ts`, `stencil-sys.ts`, `typescript-sys.ts`. The browser build is only the single-file transpiler (`compiler/browser.ts`), which doesn't fetch modules.
 - `lazyRequire` only covers `workbox-build` now; replace with a plain dynamic import.
 - `src/utils/index.ts` barrel (~280 importers). Not currently leaking into runtime/server bundles, but direct imports would stop that regressing.
@@ -48,6 +49,7 @@ Open work left over from v5. User-facing changes are recorded in [BREAKING_CHANG
 - Export maps: only `./custom-elements.json` / `./package.json` are resolved end to end (`test/build/docs-json`). Resolve `.`, `./loader`, `./standalone`, `./<tag>`, `./ssr` from a consumer.
 - `ssr-wasm.e2e.ts`: `setTagTransformer` only checks the host tag; add a nested tag.
 - Bundle size: `test/build/build-size/*` pin `jsMinifier: 'terser'`, so oxc output isn't budgeted. CodSpeed A/B of oxc vs terser not done.
+- `ssr` `external`: no e2e test renders a component with an external through the ESM and CJS outputs (incl. a bundled CJS dependency that `require()`s one).
 - Granular `lightDomPatches`: `test/runtime` is a dev build, so every patch flag is on. Nothing covers a prod build with a single flag (e.g. `{ domMutations: true }` alone, which must also patch the `innerHTML` / `innerText` setters).
 
 ## Decided against

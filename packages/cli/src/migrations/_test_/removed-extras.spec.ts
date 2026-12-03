@@ -38,6 +38,16 @@ describe('removed-extras migration', () => {
       expect(removedExtrasRule.detect(parse(source))).toHaveLength(1);
     });
 
+    it('detects the legacy browser shims', () => {
+      const source = `export const config: Config = {
+  extras: { __deprecated__cssVarsShim: true, __deprecated__shadowDomShim: false },
+};`;
+      expect(removedExtrasRule.detect(parse(source)).map((m) => m.message)).toEqual([
+        "'extras.__deprecated__cssVarsShim' was removed in v5: legacy browser support was removed",
+        "'extras.__deprecated__shadowDomShim' was removed in v5: legacy browser support was removed",
+      ]);
+    });
+
     it('does not match the same names outside extras / compat', () => {
       const source = `export const config: Config = {
   outputTargets: [{ type: 'www', tagNameTransform: true }],

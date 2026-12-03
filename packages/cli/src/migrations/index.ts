@@ -12,6 +12,7 @@ import { globalStyleInjectRule } from './rules/global-style-inject';
 import { hashFileNamesRule } from './rules/hash-file-names';
 import { lightDomPatchesRule } from './rules/light-dom-patches';
 import { outputTargetRenamesRule } from './rules/output-target-renames';
+import { removedConfigOptionsRule } from './rules/removed-config-options';
 import { removedExtrasRule } from './rules/removed-extras';
 import { rolldownConfigRule } from './rules/rolldown-config';
 import { serviceWorkerDefaultRule } from './rules/service-worker-default';
@@ -136,6 +137,7 @@ const migrationRules: MigrationRule[] = [
   rolldownConfigRule,
   serviceWorkerDefaultRule,
   cssImportQueryParamRule,
+  removedConfigOptionsRule,
 ];
 
 /**

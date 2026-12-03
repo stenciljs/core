@@ -78,12 +78,8 @@ export const validateSsr = (config: d.ValidatedConfig, userOutputs: d.OutputTarg
       outputTarget.cjs = false;
     }
 
+    // Nothing is external by default, so the output stays runtime-agnostic (not just Node.js)
     outputTarget.external = outputTarget.external || [];
-
-    // Common Node.js built-ins that should remain external
-    outputTarget.external.push('fs');
-    outputTarget.external.push('path');
-    outputTarget.external.push('crypto');
 
     // SSR skips in dev by default, unless devServer.ssr is enabled
     if (!isBoolean(outputTarget.skipInDev)) {

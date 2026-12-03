@@ -548,7 +548,7 @@ describe('validateOutputTargetWww', () => {
       expect(config.outputTargets.some((o) => o.type === 'www')).toBe(true);
     });
 
-    it('should add externals and defaults', () => {
+    it('should keep only the given externals', () => {
       const hydrateOutputTarget: d.OutputTargetSsr = {
         type: 'ssr',
         external: ['lodash', 'left-pad'],
@@ -556,22 +556,16 @@ describe('validateOutputTargetWww', () => {
       userConfig.outputTargets = [hydrateOutputTarget];
       const { config } = validateConfig(userConfig, mockLoadConfigInit());
       const o = config.outputTargets.find(isOutputTargetSsr) as d.OutputTargetSsr;
-      expect(o.external).toContain('lodash');
-      expect(o.external).toContain('left-pad');
-      expect(o.external).toContain('fs');
-      expect(o.external).toContain('path');
-      expect(o.external).toContain('crypto');
+      expect(o.external).toEqual(['lodash', 'left-pad']);
     });
 
-    it('should add node builtins to external by default', () => {
+    it('should externalize nothing in the ssr target added for prerendering', () => {
       userConfig.prerender = true;
       userConfig.outputTargets = [{ type: 'www' }];
 
       const { config } = validateConfig(userConfig, mockLoadConfigInit());
       const o = config.outputTargets.find(isOutputTargetSsr) as d.OutputTargetSsr;
-      expect(o.external).toContain('fs');
-      expect(o.external).toContain('path');
-      expect(o.external).toContain('crypto');
+      expect(o.external).toEqual([]);
     });
   });
 });

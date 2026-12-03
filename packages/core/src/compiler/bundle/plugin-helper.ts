@@ -47,8 +47,8 @@ const builtIns = new Set([
   'zlib',
 ]);
 
-// Pre-build regex filter from builtIns set for Rolldown hook filtering
-const BUILT_INS_FILTER = new RegExp(`^(${[...builtIns].join('|')})$`);
+// Pre-build regex filter from builtIns set for Rolldown hook filtering, with or without `node:`
+const BUILT_INS_FILTER = new RegExp(`^(node:)?(${[...builtIns].join('|')})/?$`);
 
 export const pluginHelper = (
   config: d.ValidatedConfig,
@@ -66,8 +66,10 @@ export const pluginHelper = (
         if (importee.endsWith('/')) {
           importee = importee.slice(0, -1);
         }
+        const builtIn = importee.replace(/^node:/, '');
 
-        if (builtIns.has(importee)) {
+        // rolldown's runtime imports `node:module` for its `require` helper on the node platform
+        if (builtIns.has(builtIn) && !importer?.startsWith('\0rolldown/')) {
           // A configured nodeResolve.alias substitutes the built-in at rolldown's core resolver,
           // which only runs after every plugin's resolveId (including this one) has declined -
           // so honor it here rather than erroring on an import the user has already handled.

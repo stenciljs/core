@@ -117,34 +117,22 @@ describe('validateSsrOutputTarget', () => {
       expect(ssr?.cjs).toBe(true);
     });
 
-    it('adds Node.js built-ins to external array', () => {
-      const target: d.OutputTargetSsr = {
-        type: SSR,
-      };
-      config.outputTargets = [target];
+    it('externalizes nothing by default', () => {
+      config.outputTargets = [{ type: SSR }];
 
       const { config: validatedConfig } = validateConfig(config, mockLoadConfigInit());
 
       const ssr = validatedConfig.outputTargets.find(isOutputTargetSsr);
-      expect(ssr?.external).toContain('fs');
-      expect(ssr?.external).toContain('path');
-      expect(ssr?.external).toContain('crypto');
+      expect(ssr?.external).toEqual([]);
     });
 
-    it('preserves custom externals and adds Node.js built-ins', () => {
-      const target: d.OutputTargetSsr = {
-        type: SSR,
-        external: ['my-custom-external'],
-      };
-      config.outputTargets = [target];
+    it('preserves custom externals', () => {
+      config.outputTargets = [{ type: SSR, external: ['my-custom-external'] }];
 
       const { config: validatedConfig } = validateConfig(config, mockLoadConfigInit());
 
       const ssr = validatedConfig.outputTargets.find(isOutputTargetSsr);
-      expect(ssr?.external).toContain('my-custom-external');
-      expect(ssr?.external).toContain('fs');
-      expect(ssr?.external).toContain('path');
-      expect(ssr?.external).toContain('crypto');
+      expect(ssr?.external).toEqual(['my-custom-external']);
     });
   });
 

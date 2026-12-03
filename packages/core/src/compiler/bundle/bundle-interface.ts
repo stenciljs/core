@@ -56,6 +56,11 @@ export interface BundleOptions {
    * @see {@link https://rolldownjs.org/guide/en/#preserveentrysignatures}
    */
   preserveEntrySignatures?: false | 'strict' | 'allow-extension' | 'exports-only';
+  /**
+   * SSR only: module IDs to leave as imports, on top of `rolldownConfig.external` and node
+   * modules imported from `.server` files. `false` bundles everything, those included.
+   */
+  external?: string[] | false;
 }
 
 export type BundlePlatform = 'client' | 'ssr' | 'worker';

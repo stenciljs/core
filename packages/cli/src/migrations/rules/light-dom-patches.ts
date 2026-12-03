@@ -7,7 +7,8 @@ import type { MigrationMatch, MigrationRule } from '../index';
  * Migration rule for slot-fix extras → `lightDomPatches`.
  *
  * In v5, the individual slot-fix flags and `experimentalSlotFixes` umbrella are replaced
- * by a single `lightDomPatches` option which defaults to `true`.
+ * by a single `lightDomPatches` option which defaults to `true`. Also matches the old flags
+ * under `compat`, for configs already renamed by hand.
  *
  * Migration mapping:
  * - `experimentalSlotFixes: true`  → remove (new default is `true`)
@@ -49,12 +50,12 @@ export const lightDomPatchesRule: MigrationRule = {
           if (
             ts.isPropertyAssignment(grandparent) &&
             ts.isIdentifier(grandparent.name) &&
-            grandparent.name.text === 'extras'
+            (grandparent.name.text === 'extras' || grandparent.name.text === 'compat')
           ) {
             const { line, character } = sourceFile.getLineAndCharacterOfPosition(node.getStart());
             matches.push({
               node,
-              message: `extras.${node.name.text} is removed. Use 'extras.lightDomPatches' instead.`,
+              message: `${grandparent.name.text}.${node.name.text} is removed. Use 'compat.lightDomPatches' instead.`,
               line: line + 1,
               column: character + 1,
             });
