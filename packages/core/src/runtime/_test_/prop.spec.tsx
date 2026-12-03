@@ -441,4 +441,25 @@ describe('prop', () => {
       </cmp-lazy-prop-null>
     `);
   });
+  it('reflects a camelCase prop changed in componentWillLoad on first render', async () => {
+    @Component({ tag: 'cmp-a' })
+    class CmpA {
+      @Prop({ mutable: true, reflect: true }) myProp = 'default';
+
+      componentWillLoad() {
+        this.myProp = 'changed';
+      }
+
+      render() {
+        return <span>{this.myProp}</span>;
+      }
+    }
+
+    const { root } = await newSpecPage({
+      components: [CmpA],
+      html: `<cmp-a my-prop="initial"></cmp-a>`,
+    });
+
+    expect(root.getAttribute('my-prop')).toBe('changed');
+  });
 });

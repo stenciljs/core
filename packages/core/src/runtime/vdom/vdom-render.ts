@@ -1255,17 +1255,6 @@ render() {
   `);
   }
 
-  if (BUILD.reflect && cmpMeta.$attrsToReflect$) {
-    rootVnode.$attrs$ = rootVnode.$attrs$ || {};
-    cmpMeta.$attrsToReflect$.forEach(([propName, attribute]) => {
-      if (BUILD.serializer && hostRef.$serializerValues$.has(propName)) {
-        rootVnode.$attrs$[attribute] = hostRef.$serializerValues$.get(propName);
-      } else {
-        rootVnode.$attrs$[attribute] = (hostElm as any)[propName];
-      }
-    });
-  }
-
   // On the first render and *only* on the first render we want to check for
   // any attributes set on the host element which are also set on the vdom
   // node. If we find them, we override the value on the VDom node attrs with
@@ -1286,6 +1275,19 @@ render() {
         rootVnode.$attrs$[key] = hostElm[key as keyof d.HostElement];
       }
     }
+  }
+
+  // Reflected attributes come from prop state (already seeded from the host's
+  // attributes), so they're applied after the override above.
+  if (BUILD.reflect && cmpMeta.$attrsToReflect$) {
+    rootVnode.$attrs$ = rootVnode.$attrs$ || {};
+    cmpMeta.$attrsToReflect$.forEach(([propName, attribute]) => {
+      if (BUILD.serializer && hostRef.$serializerValues$.has(propName)) {
+        rootVnode.$attrs$[attribute] = hostRef.$serializerValues$.get(propName);
+      } else {
+        rootVnode.$attrs$[attribute] = (hostElm as any)[propName];
+      }
+    });
   }
 
   rootVnode.$tag$ = null;
