@@ -1,4 +1,4 @@
-import { AttrDeserialize, Component, Element, Prop, State } from '@stencil/core';
+import { AttrDeserialize, Component, Element, h, Prop, PropSerialize, State } from '@stencil/core';
 import { expect, describe, it, vi } from '@stencil/vitest';
 
 import { newSpecPage } from '../../testing';
@@ -232,5 +232,35 @@ describe('attribute deserialization', () => {
     root.setAttribute('disabled', 'true');
     root.removeAttribute('disabled');
     expect(root.disabled).toBe(false);
+  });
+  it('keeps the attribute when a serialized prop holds a complex value on first render', async () => {
+    @Component({ tag: 'cmp-date', encapsulation: { type: 'shadow' } })
+    class CmpDate {
+      @Prop({ mutable: true }) value?: Date;
+
+      @PropSerialize('value')
+      toAttr(value?: Date) {
+        return value ? value.toISOString().slice(0, 10) : null;
+      }
+
+      @AttrDeserialize('value')
+      fromAttr(value: string | null) {
+        return value ? new Date(`${value}T00:00:00Z`) : undefined;
+      }
+
+      render() {
+        return <span>{this.toAttr(this.value) ?? '(no value)'}</span>;
+      }
+    }
+
+    const { root } = await newSpecPage({
+      components: [CmpDate],
+      html: `<cmp-date value="2026-10-15"></cmp-date>`,
+    });
+
+    expect(root.getAttribute('value')).toBe('2026-10-15');
+    expect(root.value).toBeInstanceOf(Date);
+    expect(root.value.toISOString()).toBe('2026-10-15T00:00:00.000Z');
+    expect(root.shadowRoot.querySelector('span').textContent).toBe('2026-10-15');
   });
 });
