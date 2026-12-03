@@ -154,7 +154,9 @@ export const createWatchBuild = async (
       /**
        * the `srcDir` directory, e.g. component files
        */
-      watchFiles(compilerCtx, config.srcDir),
+      watchFiles(compilerCtx, config.srcDir, {
+        excludeExtensions: getSrcDirExcludeExtensions(config),
+      }),
       /**
        * the root directory, e.g. `stencil.config.ts`
        */
@@ -192,6 +194,14 @@ export const createWatchBuild = async (
    */
   const onFsChange: d.CompilerFileWatcherCallback = (filePath, eventKind) => {
     if (tsWatchProgram && !isWatchIgnorePath(config, filePath)) {
+      if (config.buildDocs && isUnchangedMarkdownFile(config, compilerCtx, filePath)) {
+        // Stencil itself writes markdown files when generating docs (e.g. a component's readme). Rebuilding
+        // because of that write would generate and write the same docs again, so only make sure the file is
+        // watched, in order to pick up later edits to it.
+        compilerCtx.addWatchFile(filePath);
+        return;
+      }
+
       updateCompilerCtxCache(config, compilerCtx, filePath, eventKind);
 
       switch (eventKind) {
@@ -307,6 +317,57 @@ const EXCLUDE_EXTENSIONS = [
   '.gitignore',
   '.editorconfig',
 ];
+
+/**
+ * A list of markdown file extensions. Markdown files are excluded from being watched for changes, unless docs are
+ * being generated, in which case a component's `readme.md` and `usage/*.md` files are inputs of the build.
+ */
+const MARKDOWN_EXTENSIONS = ['.md', '.markdown'];
+
+/**
+ * Check whether a file is a markdown file
+ *
+ * @param filePath the path of the file to check
+ * @returns whether the file has a markdown extension
+ */
+const isMarkdownFile = (filePath: string): boolean => {
+  const lowerCasePath = filePath.toLowerCase();
+  return MARKDOWN_EXTENSIONS.some((ext) => lowerCasePath.endsWith(ext));
+};
+
+/**
+ * Get the file extensions to exclude from being watched in the `srcDir` directory. When docs are being generated
+ * (e.g. `stencil build --watch --docs`), markdown files are watched so that changes to a component's readme and
+ * usage files are reflected in the generated docs.
+ *
+ * @param config the validated config for the Stencil project
+ * @returns a list of file extensions to exclude from being watched
+ */
+const getSrcDirExcludeExtensions = (config: d.ValidatedConfig): string[] =>
+  config.buildDocs ? EXCLUDE_EXTENSIONS.filter((ext) => !isMarkdownFile(ext)) : EXCLUDE_EXTENSIONS;
+
+/**
+ * Check whether a markdown file on disk has the same content as the copy of it in the compiler's in-memory file
+ * system. This is the case when Stencil wrote the file itself (e.g. a readme written by the `docs-readme` output
+ * target), or when the file was saved without any change.
+ *
+ * @param config the validated config for the Stencil project
+ * @param compilerCtx the compiler context for the Stencil project
+ * @param filePath the path of the file to check
+ * @returns `true` if the file is a markdown file whose content is unchanged, `false` otherwise
+ */
+const isUnchangedMarkdownFile = (config: d.ValidatedConfig, compilerCtx: d.CompilerCtx, filePath: string): boolean => {
+  if (!isMarkdownFile(filePath)) {
+    return false;
+  }
+
+  const inMemoryFile = compilerCtx.fs.getItem(filePath);
+  if (!inMemoryFile.exists || !isString(inMemoryFile.fileText)) {
+    return false;
+  }
+
+  return config.sys.readFileSync(filePath) === inMemoryFile.fileText;
+};
 
 /**
  * Marks all root files of a Stencil project to be watched for changes. Whenever
