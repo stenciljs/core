@@ -18,6 +18,8 @@ import { getScopeId, scopeCss, transpileSync } from '@stencil/core/compiler';
 import { isPackageExists } from 'local-pkg';
 import type { ComponentCompilerMeta } from '@stencil/core/compiler';
 
+import { runCssPlugins, type CssPluginsConfig } from './css-plugins.js';
+
 // Matches Stencil's emitted style imports: `./foo.css?tag=my-cmp&…`
 const STENCIL_CSS_RE = /\.(?:css|scss|sass|less|styl)\?[^/]*\btag=/;
 const STENCIL_CSS_PREFIX = '\0stencil-css:';
@@ -132,12 +134,19 @@ async function runPostCss(css: string, filePath: string): Promise<string> {
 
 async function runLightningCss(css: string, filePath: string, minify: boolean): Promise<string> {
   const { transform } = await import('lightningcss');
-  const result = transform({
-    filename: filePath,
-    code: Buffer.from(css),
-    minify,
-  });
-  return result.code.toString();
+  try {
+    const result = transform({
+      filename: filePath,
+      code: Buffer.from(css),
+      minify,
+    });
+    return result.code.toString();
+  } catch (e) {
+    // lightningcss errors (e.g. "Invalid state") don't say where - add the file and position
+    const err = e as Error & { loc?: { line: number; column: number } };
+    const at = err.loc ? `:${err.loc.line}:${err.loc.column}` : '';
+    throw new Error(`${filePath}${at}: ${err.message}`, { cause: e });
+  }
 }
 
 /**
@@ -147,23 +156,37 @@ async function runLightningCss(css: string, filePath: string, minify: boolean): 
  * 3. lightningcss if installed — syntax lowering, vendor prefixes, minification in prod
  * Each step is skipped silently if the relevant peer dep is not installed.
  *
+ * With `cssPlugins` (the stencil config's CSS plugins - see `css-plugins.ts`), those run first,
+ * as in `stencil build`. Step 1 is then skipped for any file a plugin already compiled.
+ *
  * Shared by `loadStencilCss` (per-component `?tag=` styles) and `global-css.ts`
  * (including the files that feed `@import "stencil-component-globals"`/`"stencil-css-components"`)
  *
  * @param filePath - absolute path to the source file, with its real extension
  * @param isDev - `true` in dev mode (disables minification)
+ * @param cssPlugins - the stencil config's CSS plugins to run first
  * @returns the processed CSS and any extra files it depends on (e.g. Sass `@use`/`@import`), or
  * `null` if the file doesn't exist
  */
 export async function processCssFile(
   filePath: string,
   isDev: boolean,
+  cssPlugins?: CssPluginsConfig | null,
 ): Promise<{ css: string; deps: string[] } | null> {
   if (!existsSync(filePath)) return null;
 
-  const ext = extname(filePath).slice(1);
+  let ext = extname(filePath).slice(1);
   let css = readFileSync(filePath, 'utf-8');
   let deps: string[] = [];
+
+  const plugged = cssPlugins?.plugins.length
+    ? await runCssPlugins(cssPlugins, css, filePath)
+    : null;
+  if (plugged) {
+    css = plugged.css;
+    deps = plugged.deps;
+    ext = extname(plugged.id).slice(1);
+  }
 
   if (PKG.sass && (ext === 'scss' || ext === 'sass')) {
     const r = await compileSass(css, filePath, ext === 'sass');
@@ -189,11 +212,13 @@ export async function processCssFile(
  * as a JS module.
  * @param id - virtual module id produced by `resolveStencilCss`
  * @param isDev - `true` in dev mode (disables minification)
+ * @param cssPlugins - the stencil config's CSS plugins (see {@link processCssFile})
  * @returns ESM string export of the processed CSS, or `null` if not a Stencil CSS virtual module
  */
 export async function loadStencilCss(
   id: string,
   isDev = true,
+  cssPlugins?: CssPluginsConfig | null,
 ): Promise<{ code: string; deps: string[] } | null> {
   if (!id.startsWith(STENCIL_CSS_PREFIX)) return null;
 
@@ -207,7 +232,7 @@ export async function loadStencilCss(
   const ext = decodeURIComponent(params.get('__ext') ?? 'css');
   const filePath = `${stem}.${ext}`;
 
-  const result = await processCssFile(filePath, isDev);
+  const result = await processCssFile(filePath, isDev, cssPlugins);
   if (!result) return { code: 'export default () => ""', deps: [] };
 
   let { css } = result;

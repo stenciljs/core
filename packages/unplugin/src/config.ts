@@ -73,6 +73,8 @@ function extractSubset(c: Record<string, unknown>): StencilConfigSubset {
   const result: StencilConfigSubset = {};
   if (c['signalBacking'] === true) result.signalBacking = true;
   if (typeof c['srcDir'] === 'string') result.srcDir = c['srcDir'];
+  if (typeof c['rootDir'] === 'string') result.rootDir = c['rootDir'];
+  if (Array.isArray(c['plugins'])) result.plugins = c['plugins'] as StencilConfigSubset['plugins'];
   // `null` is a meaningful, explicit value here (disables the hydrated-flag CSS entirely) -
   // only `undefined` (the key absent) should fall through to validateHydrated's own default.
   if ('hydratedFlag' in c)

@@ -10,8 +10,10 @@ type TranspileCompatKeys = 'lightDomPatches' | 'lifecycleDOMEvents' | 'initializ
  */
 export type StencilConfigSubset = Pick<
   StencilConfig,
-  'signalBacking' | 'hydratedFlag' | 'srcDir'
+  'signalBacking' | 'hydratedFlag' | 'srcDir' | 'plugins'
 > & {
+  /** The project root the config's relative paths resolve from. Defaults to the config's dir. */
+  rootDir?: string;
   compat?: Pick<ConfigCompat, TranspileCompatKeys>;
 };
 
@@ -58,15 +60,15 @@ export interface StencilPluginOptions {
   mode?: 'build' | 'spec-page';
 
   /**
-   * Glob patterns (relative to the project root) for files to include.
-   * Defaults to `['**\/*.tsx']`.
+   * Patterns (globs relative to the project root, or RegExps) for files to include.
+   * Defaults to `[/\.tsx?$/]` - files without Stencil decorators are skipped anyway.
    */
-  include?: string[];
+  include?: (string | RegExp)[];
 
   /**
    * Glob patterns to exclude. Defaults to `['node_modules/**']`.
    */
-  exclude?: string[];
+  exclude?: (string | RegExp)[];
 
   /**
    * Enable HMR client code injection. Automatically `true` in Vite dev mode
@@ -94,6 +96,16 @@ export interface StencilPluginOptions {
    * Uses the same project scan as `docs`. Off by default.
    */
   types?: boolean;
+
+  /**
+   * Run the stencil config's CSS plugins (`plugins` with `pluginType: 'css'` - e.g.
+   * `@stencil/sass`, `@stencil-community/postcss`) on component stylesheets, as `stencil build`
+   * does - so their options (sass `includePaths`, `injectGlobalPaths`, postcss plugins) apply.
+   * A file no plugin handles goes through the built-in pipeline as before.
+   *
+   * Defaults to `true`. Set `false` to use only the built-in pipeline.
+   */
+  cssPlugins?: boolean;
 
   /**
    * Stencil config flags that affect transpilation. The plugin automatically

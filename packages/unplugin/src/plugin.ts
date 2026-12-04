@@ -51,6 +51,7 @@ import type { ModuleNode, ViteDevServer } from 'vite';
 
 import { writeComponentTypes } from './component-types.js';
 import { isTestEnvironment, loadStencilConfig, stencilConfigToOverrides } from './config.js';
+import { getCssPlugins, type CssPluginsConfig } from './css-plugins.js';
 import { getRealCssPath, isStencilCss, loadStencilCss, resolveStencilCss } from './css.js';
 import {
   createVirtualGlobalCss,
@@ -84,6 +85,9 @@ const VIRTUAL_DOCS_PREFIX = '\0stencil-docs:';
 // Null-byte prefix marks a virtual module - Rollup/Vite convention that
 // prevents the ID from being treated as a real filesystem path.
 const VIRTUAL_BASE_PREFIX = '\0stencil-base:';
+
+// What the compiler points component output at (`coreImportPath`'s default)
+const STANDALONE_CLIENT_RUNTIME = '@stencil/core/runtime/client/standalone';
 
 // Mirrors the compiler's hasSignalsImport check in static-to-meta/import.ts.
 const SIGNALS_IMPORT_RE = /from\s+['"]@stencil\/core\/signals['"]/;
@@ -230,6 +234,9 @@ export const unpluginStencil = createUnplugin(
     // What `options.types` generates `components.d.ts` with - set alongside hydratedFlag.
     let typesConfig: ComponentTypesConfig | null = null;
 
+    // The stencil config's CSS plugins (see `css-plugins.ts`) - set alongside hydratedFlag.
+    let cssPlugins: CssPluginsConfig | null = null;
+
     // Memoized so scanDocs() - a full project walk - runs at most once per build, however many
     // triggers ask for it.
     let projectScanPromise: Promise<void> | null = null;
@@ -255,6 +262,10 @@ export const unpluginStencil = createUnplugin(
         srcDir: resolve(projectRoot, merged.srcDir ?? 'src'),
         signalBacking: !!merged.signalBacking,
       };
+      const plugins = options.cssPlugins === false ? [] : getCssPlugins(merged.plugins);
+      cssPlugins = plugins.length
+        ? { plugins, rootDir: resolve(projectRoot, merged.rootDir ?? '.') }
+        : null;
     }
     // Some bundlers (rspack's `beforeCompile`) ask for the virtual stylesheets before `buildStart`.
     let stencilConfigLoaded: Promise<void> | null = null;
@@ -470,6 +481,18 @@ export const unpluginStencil = createUnplugin(
           );
         }
 
+        // Likewise in build mode: compiled components import the standalone client runtime, but
+        // any other module (a util, a store, `@stencil/store`) importing the bare `@stencil/core`
+        // would get the root entry's own runtime copy - so e.g. `getRenderingRef()` /
+        // `getElement()` see nothing. The standalone runtime exports everything the root does.
+        // (Only where the bundler can resolve for us - Vite / Rollup.)
+        if (id === '@stencil/core' && options.mode !== 'spec-page') {
+          const ctx = this as unknown as Partial<RollupResolveContext>;
+          if (typeof ctx.resolve === 'function') {
+            return ctx.resolve(STANDALONE_CLIENT_RUNTIME, importer, { skipSelf: true });
+          }
+        }
+
         if (!importer) return null;
 
         const css = resolveStencilCss(id, importer);
@@ -562,7 +585,7 @@ export const unpluginStencil = createUnplugin(
           this.addWatchFile(realPath);
           if (tag) trackCssFile(realPath, tag, id);
         }
-        const cssResult = await loadStencilCss(id, isDev);
+        const cssResult = await loadStencilCss(id, isDev, cssPlugins);
         if (cssResult) {
           if (tag) {
             for (const dep of cssResult.deps) {
