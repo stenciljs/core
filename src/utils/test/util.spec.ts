@@ -322,12 +322,12 @@ interface Foo extends Components.Foo, HTMLStencilElement {`);
       expect(getTextDocs(docs)).toBe('Some doc text.');
     });
 
-    it('replaces line breaks in main text with spaces', () => {
+    it('preserve line breaks in main text', () => {
       docs = {
         text: 'Line 1\nLine 2\r\nLine 3',
         tags: [],
       };
-      expect(getTextDocs(docs)).toBe('Line 1 Line 2 Line 3');
+      expect(getTextDocs(docs)).toBe('Line 1\nLine 2\r\nLine 3');
     });
 
     it('filters out internal tags and escapes "*/" in text and tags', () => {
