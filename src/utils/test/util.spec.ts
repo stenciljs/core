@@ -330,6 +330,20 @@ interface Foo extends Components.Foo, HTMLStencilElement {`);
       expect(getTextDocs(docs)).toBe('Line 1\nLine 2\r\nLine 3');
     });
 
+    it('correctly format tags with multiline content', () => {
+      docs = {
+        text: 'tag with multiline content',
+        tags: [
+          {
+            name: 'example',
+            text: 'console.log("Line", 1);\nconsole.log("Line", 2);\nconsole.log("Line", 3);'
+          },
+        ],
+      };
+      const result = getTextDocs(docs);
+      expect(result).toContain('@example\nconsole.log("Line", 1);\nconsole.log("Line", 2);\nconsole.log("Line", 3);');
+    });
+
     it('filters out internal tags and escapes "*/" in text and tags', () => {
       docs = {
         text: 'This text ends with */ sequence.',
