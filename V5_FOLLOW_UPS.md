@@ -22,7 +22,7 @@ Open work left over from v5. User-facing changes are recorded in [BREAKING_CHANG
 ## Features
 
 - Watch-mode fast path: reuse the watch `Program` in `transpileModule`; full rebuild only when component API changes, docs-only regen for JSDoc changes, module hot-swap otherwise.
-- CSS-only components: warn when `@component` is inside `@media`/`@supports`/`@container` (currently skipped silently); no compile-time equivalent of `setTagTransformer()`.
+- CSS-only components: no compile-time equivalent of `setTagTransformer()`.
 - Vue/Angular output targets: wrap complex props in `ssrProp()` in generated wrappers.
 - unplugin: confirm a component `.css` edit hot-updates the component under each bundler (Vite's `handleHotUpdate` only refreshes docs for `.css`).
 - `create-stencil`: publish the shim that runs `npx @stencil/cli@latest init` (npm `latest` is still 4.0.2).
