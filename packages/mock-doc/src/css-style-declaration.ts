@@ -1,19 +1,27 @@
 export class MockCSSStyleDeclaration {
   private _styles = new Map<string, string>();
 
-  setProperty(prop: string, value: string) {
+  setProperty(prop: string, value: string, priority?: string) {
     prop = jsCaseToCssCase(prop);
 
     if (value == null || value === '') {
       this._styles.delete(prop);
-    } else {
+    } else if (!priority) {
       this._styles.set(prop, String(value));
+    } else if (String(priority).toLowerCase() === 'important') {
+      this._styles.set(prop, `${String(value).replace(importantRegex, '')} !important`);
     }
+    // like browsers, any other priority leaves the declaration untouched
   }
 
   getPropertyValue(prop: string) {
     prop = jsCaseToCssCase(prop);
-    return String(this._styles.get(prop) || '');
+    return String(this._styles.get(prop) || '').replace(importantRegex, '');
+  }
+
+  getPropertyPriority(prop: string) {
+    prop = jsCaseToCssCase(prop);
+    return importantRegex.test(this._styles.get(prop) || '') ? 'important' : '';
   }
 
   removeProperty(prop: string) {
@@ -56,6 +64,9 @@ export class MockCSSStyleDeclaration {
     });
   }
 }
+
+// declarations keep their `!important` in the stored value, so `cssText` serializes it
+const importantRegex = /\s*!\s*important\s*$/i;
 
 /**
  * Splits a CSS declaration list at its top-level semicolons. A semicolon inside

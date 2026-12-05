@@ -758,6 +758,8 @@ export namespace Components {
     }
     interface InheritanceTextInput {
     }
+    interface InlineImportantStyles {
+    }
     interface InputBasicRoot {
         "value"?: string;
     }
@@ -2284,6 +2286,12 @@ declare global {
         prototype: HTMLInheritanceTextInputElement;
         new (): HTMLInheritanceTextInputElement;
     };
+    interface HTMLInlineImportantStylesElement extends Components.InlineImportantStyles, HTMLStencilElement {
+    }
+    var HTMLInlineImportantStylesElement: {
+        prototype: HTMLInlineImportantStylesElement;
+        new (): HTMLInlineImportantStylesElement;
+    };
     interface HTMLInputBasicRootElement extends Components.InputBasicRoot, HTMLStencilElement {
     }
     var HTMLInputBasicRootElement: {
@@ -3388,6 +3396,7 @@ declare global {
         "inheritance-radio-group": HTMLInheritanceRadioGroupElement;
         "inheritance-scaling-demo": HTMLInheritanceScalingDemoElement;
         "inheritance-text-input": HTMLInheritanceTextInputElement;
+        "inline-important-styles": HTMLInlineImportantStylesElement;
         "input-basic-root": HTMLInputBasicRootElement;
         "ion-child": HTMLIonChildElement;
         "ion-host": HTMLIonHostElement;
@@ -4227,6 +4236,8 @@ declare namespace LocalJSX {
     interface InheritanceScalingDemo {
     }
     interface InheritanceTextInput {
+    }
+    interface InlineImportantStyles {
     }
     interface InputBasicRoot {
         "value"?: string;
@@ -5190,6 +5201,7 @@ declare namespace LocalJSX {
         "inheritance-radio-group": InheritanceRadioGroup;
         "inheritance-scaling-demo": InheritanceScalingDemo;
         "inheritance-text-input": InheritanceTextInput;
+        "inline-important-styles": InlineImportantStyles;
         "input-basic-root": Omit<InputBasicRoot, keyof InputBasicRootAttributes> & { [K in keyof InputBasicRoot & keyof InputBasicRootAttributes]?: InputBasicRoot[K] } & { [K in keyof InputBasicRoot & keyof InputBasicRootAttributes as `attr:${K}`]?: InputBasicRootAttributes[K] } & { [K in keyof InputBasicRoot & keyof InputBasicRootAttributes as `prop:${K}`]?: InputBasicRoot[K] };
         "ion-child": IonChild;
         "ion-host": IonHost;
@@ -5552,6 +5564,7 @@ declare module "@stencil/core" {
              */
             "inheritance-scaling-demo": LocalJSX.IntrinsicElements["inheritance-scaling-demo"] & JSXBase.HTMLAttributes<HTMLInheritanceScalingDemoElement>;
             "inheritance-text-input": LocalJSX.IntrinsicElements["inheritance-text-input"] & JSXBase.HTMLAttributes<HTMLInheritanceTextInputElement>;
+            "inline-important-styles": LocalJSX.IntrinsicElements["inline-important-styles"] & JSXBase.HTMLAttributes<HTMLInlineImportantStylesElement>;
             "input-basic-root": LocalJSX.IntrinsicElements["input-basic-root"] & JSXBase.HTMLAttributes<HTMLInputBasicRootElement>;
             "ion-child": LocalJSX.IntrinsicElements["ion-child"] & JSXBase.HTMLAttributes<HTMLIonChildElement>;
             "ion-host": LocalJSX.IntrinsicElements["ion-host"] & JSXBase.HTMLAttributes<HTMLIonHostElement>;
