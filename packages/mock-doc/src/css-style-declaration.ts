@@ -6,7 +6,7 @@ export class MockCSSStyleDeclaration {
 
     if (value == null || value === '') {
       this._styles.delete(prop);
-    } else if (!priority) {
+    } else if (priority == null || priority === '') {
       this._styles.set(prop, String(value));
     } else if (String(priority).toLowerCase() === 'important') {
       this._styles.set(prop, `${String(value).replace(importantRegex, '')} !important`);

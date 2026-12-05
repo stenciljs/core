@@ -1134,7 +1134,9 @@ describe('setAccessor for standard html elements', () => {
         undefined,
         {
           color: 'red !important',
+          cssFloat: 'left !important',
           WebkitLineClamp: '2 !important',
+          webkitTransform: 'none !important',
           'font-size': '12px!IMPORTANT',
           '--brandColor': 'blue ! important',
         },
@@ -1144,12 +1146,14 @@ describe('setAccessor for standard html elements', () => {
 
       expect(spy.mock.calls).toEqual([
         ['color', 'red', 'important'],
+        ['float', 'left', 'important'],
         ['-webkit-line-clamp', '2', 'important'],
+        ['-webkit-transform', 'none', 'important'],
         ['font-size', '12px', 'important'],
         ['--brandColor', 'blue', 'important'],
       ]);
       expect(elm.style.cssText).toEqual(
-        'color: red !important; -webkit-line-clamp: 2 !important; font-size: 12px !important; --brandColor: blue !important;',
+        'color: red !important; float: left !important; -webkit-line-clamp: 2 !important; -webkit-transform: none !important; font-size: 12px !important; --brandColor: blue !important;',
       );
     });
 

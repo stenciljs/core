@@ -49,8 +49,10 @@ describe('css-style-declaration', () => {
     const cssAttr = new MockCSSStyleDeclaration();
     cssAttr.setProperty('color', 'red');
     cssAttr.setProperty('color', 'blue', 'high');
-    // @ts-expect-error a non-string priority is stringified, like in browsers
-    cssAttr.setProperty('color', 'green', true);
+    for (const priority of [true, false, 0]) {
+      // @ts-expect-error a non-string priority is stringified, like in browsers
+      cssAttr.setProperty('color', 'green', priority);
+    }
 
     expect(cssAttr.cssText).toBe('color: red;');
   });
