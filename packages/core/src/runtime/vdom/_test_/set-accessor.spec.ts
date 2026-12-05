@@ -1123,6 +1123,96 @@ describe('setAccessor for standard html elements', () => {
       setAccessor(elm, 'style', { margin: '20px' }, { margin: '30px', color: 'orange' }, false, 0);
       expect(elm.style.cssText).toEqual('margin: 30px; color: orange;');
     });
+
+    it('should pass `!important` to setProperty() as the priority', () => {
+      const elm = document.createElement('section');
+      const spy = vi.spyOn(elm.style, 'setProperty');
+
+      setAccessor(
+        elm,
+        'style',
+        undefined,
+        {
+          color: 'red !important',
+          cssFloat: 'left !important',
+          WebkitLineClamp: '2 !important',
+          webkitTransform: 'none !important',
+          'font-size': '12px!IMPORTANT',
+          '--brandColor': 'blue ! important',
+        },
+        false,
+        0,
+      );
+
+      expect(spy.mock.calls).toEqual([
+        ['color', 'red', 'important'],
+        ['float', 'left', 'important'],
+        ['-webkit-line-clamp', '2', 'important'],
+        ['-webkit-transform', 'none', 'important'],
+        ['font-size', '12px', 'important'],
+        ['--brandColor', 'blue', 'important'],
+      ]);
+      expect(elm.style.cssText).toEqual(
+        'color: red !important; float: left !important; -webkit-line-clamp: 2 !important; -webkit-transform: none !important; font-size: 12px !important; --brandColor: blue !important;',
+      );
+    });
+
+    it('should add, change and remove the `!important` priority', () => {
+      const elm = document.createElement('section');
+
+      setAccessor(
+        elm,
+        'style',
+        undefined,
+        { color: 'red', paddingLeft: '8px !important' },
+        false,
+        0,
+      );
+      expect(elm.style.cssText).toEqual('color: red; padding-left: 8px !important;');
+
+      setAccessor(
+        elm,
+        'style',
+        { color: 'red', paddingLeft: '8px !important' },
+        { color: 'blue !important', paddingLeft: '4px' },
+        false,
+        0,
+      );
+      expect(elm.style.cssText).toEqual('color: blue !important; padding-left: 4px;');
+      expect(elm.style.getPropertyPriority('color')).toEqual('important');
+      expect(elm.style.getPropertyPriority('padding-left')).toEqual('');
+
+      setAccessor(
+        elm,
+        'style',
+        { color: 'blue !important', paddingLeft: '4px' },
+        { paddingLeft: '4px' },
+        false,
+        0,
+      );
+      expect(elm.style.cssText).toEqual('padding-left: 4px;');
+    });
+
+    it('should keep `!important` when rendering on the server', () => {
+      const { hydrateServerSide } = BUILD;
+      BUILD.hydrateServerSide = true;
+      try {
+        const elm = document.createElement('section');
+        setAccessor(
+          elm,
+          'style',
+          undefined,
+          { color: 'red !important', '--brand-color': 'blue !important' },
+          false,
+          0,
+        );
+        expect(elm.getAttribute('style')).toEqual(
+          'color: red !important; --brand-color: blue !important;',
+        );
+      } finally {
+        BUILD.hydrateServerSide = hydrateServerSide;
+      }
+    });
   });
 
   it('uses setAttribute if element has not setter', () => {

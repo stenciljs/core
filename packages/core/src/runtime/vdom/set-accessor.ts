@@ -121,11 +121,19 @@ export const setAccessor = (
     }
 
     for (const prop in newValue) {
-      if (!oldValue || newValue[prop] !== oldValue[prop]) {
-        if (!BUILD.hydrateServerSide && prop.includes('-')) {
-          elm.style.setProperty(prop, newValue[prop]);
+      const value = newValue[prop];
+      if (!oldValue || value !== oldValue[prop]) {
+        if (!BUILD.hydrateServerSide && typeof value === 'string' && importantRegex.test(value)) {
+          // browsers ignore a value containing `!important`, so pass it as the priority instead
+          elm.style.setProperty(
+            toCssPropertyName(prop),
+            value.replace(importantRegex, ''),
+            'important',
+          );
+        } else if (!BUILD.hydrateServerSide && prop.includes('-')) {
+          elm.style.setProperty(prop, value);
         } else {
-          (elm as any).style[prop] = newValue[prop];
+          (elm as any).style[prop] = value;
         }
       }
     }
@@ -372,3 +380,18 @@ export const parseClassList = /*@__PURE__*/ (
   return value.split(parseClassListRegex);
 };
 const CAPTURE_EVENT_SUFFIX = 'Capture';
+// matches a trailing `!important` in a style value, e.g. `{ color: 'red !important' }`
+const importantRegex = /\s*!\s*important\s*$/i;
+
+/**
+ * Converts a style object key to the property name `style.setProperty()` expects.
+ * Dash-case keys and custom properties pass through unchanged.
+ * @param prop the style key, e.g. `paddingLeft`, `webkitTransform` or `cssFloat`
+ * @returns the CSS property name, e.g. `padding-left`, `-webkit-transform` or `float`
+ */
+const toCssPropertyName = (prop: string) =>
+  prop.includes('-')
+    ? prop
+    : prop === 'cssFloat'
+      ? 'float'
+      : prop.replace(/^webkit(?=[A-Z])|[A-Z]/g, '-$&').toLowerCase();
