@@ -494,6 +494,93 @@ describe('parseCssComponentFile', () => {
     expect(diagnostics).toEqual([]);
   });
 
+  it('warns when an @component block is inside a conditional at-rule', async () => {
+    const { defs, diagnostics } = await parseCssComponentFile(
+      '/src/conditional.css',
+      `
+      /** @component */
+      my-badge {
+        color: red;
+      }
+
+      @media (min-width: 600px) {
+        /** @component */
+        my-tag {
+          color: blue;
+        }
+      }
+
+      @supports (display: grid) {
+        @container sidebar (min-width: 400px) {
+          /**
+           * A card.
+           * @component
+           */
+          my-card {
+            display: grid;
+          }
+        }
+      }
+      `,
+    );
+    expect(defs.map((def) => def.tagName)).toEqual(['my-badge']);
+    expect(diagnostics.map((d) => [d.level, d.messageText, d.absFilePath])).toEqual([
+      [
+        'warn',
+        expect.stringContaining('Found "@component" JSDoc inside "@media (min-width: 600px)"'),
+        '/src/conditional.css',
+      ],
+      [
+        'warn',
+        expect.stringContaining(
+          'Found "@component" JSDoc inside "@container sidebar (min-width: 400px)"',
+        ),
+        '/src/conditional.css',
+      ],
+    ]);
+  });
+
+  it('warns when an @component block is directly above a conditional at-rule', async () => {
+    const { defs, diagnostics } = await parseCssComponentFile(
+      '/src/conditional.css',
+      `
+      /** @component */
+      @media (min-width: 600px) {
+        my-badge {
+          color: red;
+        }
+      }
+      `,
+    );
+    expect(defs).toEqual([]);
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0].level).toBe('warn');
+    expect(diagnostics[0].messageText).toContain(
+      'Found "@component" JSDoc above "@media (min-width: 600px)"',
+    );
+  });
+
+  it('does not warn about other doc comments inside a conditional at-rule', async () => {
+    const { defs, diagnostics } = await parseCssComponentFile(
+      '/src/conditional.css',
+      `
+      /** @component */
+      my-badge {
+        color: red;
+      }
+
+      @media (min-width: 600px) {
+        /** Larger badge on wide screens. */
+        my-badge[size='large'] {
+          font-size: 2rem;
+        }
+      }
+      `,
+    );
+    expect(defs).toHaveLength(1);
+    expect(diagnostics).toEqual([]);
+  });
+
   it('does not treat a descendant-combinator selector as a valid @component defining rule', async () => {
     const { defs, diagnostics } = await parseCssComponentFile(
       '/src/nested.css',
