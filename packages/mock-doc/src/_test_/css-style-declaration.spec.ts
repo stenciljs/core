@@ -24,6 +24,54 @@ describe('css-style-declaration', () => {
     expect(cssAttr.cssText).toBe('background-image: (https://ionic.io/img/ionic-io-og-img.png);');
   });
 
+  it('should set a declaration with an important priority', () => {
+    const cssAttr = new MockCSSStyleDeclaration();
+    cssAttr.setProperty('color', 'red', 'important');
+    cssAttr.setProperty('fontSize', '12px', 'IMPORTANT');
+
+    expect(cssAttr.cssText).toBe('color: red !important; font-size: 12px !important;');
+    expect(cssAttr.getPropertyValue('color')).toBe('red');
+    expect(cssAttr.getPropertyPriority('color')).toBe('important');
+    expect(cssAttr.getPropertyPriority('fontSize')).toBe('important');
+    expect(cssAttr.getPropertyPriority('margin')).toBe('');
+  });
+
+  it('should replace the priority when a declaration is set again', () => {
+    const cssAttr = new MockCSSStyleDeclaration();
+    cssAttr.setProperty('color', 'red', 'important');
+    cssAttr.setProperty('color', 'blue');
+
+    expect(cssAttr.cssText).toBe('color: blue;');
+    expect(cssAttr.getPropertyPriority('color')).toBe('');
+  });
+
+  it('should ignore a declaration with an invalid priority', () => {
+    const cssAttr = new MockCSSStyleDeclaration();
+    cssAttr.setProperty('color', 'red');
+    cssAttr.setProperty('color', 'blue', 'high');
+    for (const priority of [true, false, 0]) {
+      // @ts-expect-error a non-string priority is stringified, like in browsers
+      cssAttr.setProperty('color', 'green', priority);
+    }
+
+    expect(cssAttr.cssText).toBe('color: red;');
+  });
+
+  it('should read the value and priority of an important declaration', () => {
+    const element = new MockHTMLElement(doc, 'div');
+    element.setAttribute('style', 'color: red !important; margin: 0');
+
+    expect(element.style.color).toBe('red');
+    expect(element.style.getPropertyValue('color')).toBe('red');
+    expect(element.style.getPropertyPriority('color')).toBe('important');
+    expect(element.style.getPropertyPriority('margin')).toBe('');
+
+    element.style.setProperty('padding', '4px', 'important');
+    expect(element.outerHTML).toBe(
+      '<div style="color: red !important; margin: 0; padding: 4px !important;"></div>',
+    );
+  });
+
   it('should set styles on html elements', () => {
     const element = new MockHTMLElement(doc, 'div');
     element.style = 'color: red; font-family: "My Custom Font"';
