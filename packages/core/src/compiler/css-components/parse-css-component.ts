@@ -78,6 +78,24 @@ export const parseCssComponentFile = async (
   // `null` marks an attribute as `@internal`.
   const attributeRuleDocs = new Map<CssOnlyComponentDef, Map<string, string | null>>();
 
+  // Pass 1 only reads top-level comments, so it would silently skip an @component block nested
+  // in an at-rule or another rule.
+  rawRoot.walkComments((comment) => {
+    if (
+      comment.parent === rawRoot ||
+      !isJsDocComment(comment.text) ||
+      !hasComponentTag(parseJsDocBlock(comment.text))
+    ) {
+      return;
+    }
+    warnMisplacedComponentJsDoc(
+      diagnostics,
+      filePath,
+      'inside',
+      comment.parent as postcss.AtRule | postcss.Rule,
+    );
+  });
+
   // Pass 1: find @component-marked top-level rules and establish one CssOnlyComponentDef per tag.
   for (let i = 0; i < rawNodes.length; i++) {
     const node = rawNodes[i];
@@ -86,7 +104,7 @@ export const parseCssComponentFile = async (
     }
 
     const block = parseJsDocBlock(node.text);
-    if (!block.tags.some((t) => t.name === 'component')) {
+    if (!hasComponentTag(block)) {
       continue;
     }
 
@@ -97,6 +115,7 @@ export const parseCssComponentFile = async (
       continue;
     }
     if (next.type === 'atrule' && next.name !== 'scope') {
+      warnMisplacedComponentJsDoc(diagnostics, filePath, 'above', next);
       continue;
     }
 
@@ -527,6 +546,28 @@ const parseJsDocBlock = (commentText: string): JsDocBlock => {
   }
 
   return { description: descriptionLines.join(' ').trim(), tags };
+};
+
+const hasComponentTag = (block: JsDocBlock) => block.tags.some((t) => t.name === 'component');
+
+/**
+ * Warn that an `@component` JSDoc block is ignored because it isn't directly above a top-level
+ * rule or `@scope` block.
+ * @param diagnostics the diagnostics to add the warning to
+ * @param filePath absolute path to the `.css` file
+ * @param position where the JSDoc block is relative to `node`
+ * @param node the rule or at-rule the JSDoc block is nested in, or sits directly above
+ */
+const warnMisplacedComponentJsDoc = (
+  diagnostics: d.Diagnostic[],
+  filePath: string,
+  position: 'inside' | 'above',
+  node: postcss.AtRule | postcss.Rule,
+) => {
+  const nodeDisplay = node.type === 'rule' ? node.selector : `@${node.name} ${node.params}`.trim();
+  const warn = buildWarn(diagnostics);
+  warn.messageText = `Found "@component" JSDoc ${position} "${nodeDisplay}" - "@component" only works directly above a top-level rule or "@scope" block, so this definition is ignored.`;
+  warn.absFilePath = filePath;
 };
 
 const ATTR_TAG_RE = /^\{([^}]*)\}\s*([\w-]+)(?:\s*-\s*(.*))?$/;
