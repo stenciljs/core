@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -116,7 +116,8 @@ describe("Vite's `css` config", () => {
   let dir: string;
   let css: InlineConfig['css'];
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), 'stencil-unplugin-css-'));
+    // real path: Windows' tmpdir can be an 8.3 short path (RUNNER~1); tools report the long one
+    dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'stencil-unplugin-css-')));
     mkdirSync(join(dir, 'sass-lib'));
     writeFileSync(join(dir, 'sass-lib/_tokens.scss'), '$tokens-color: rebeccapurple;');
     writeFileSync(
