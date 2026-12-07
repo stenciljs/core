@@ -20,6 +20,7 @@ export type {
   FunctionalComponent,
   FunctionalUtilities,
   JSX,
+  JSXBase,
   ListenOptions,
   ListenTargetOptions,
   MethodOptions,

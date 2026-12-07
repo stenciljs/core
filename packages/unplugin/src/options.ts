@@ -15,6 +15,36 @@ export type StencilConfigSubset = Pick<
   compat?: Pick<ConfigCompat, TranspileCompatKeys>;
 };
 
+/** Options for one preprocessor (`sass` / `less`) - as Vite's `css.preprocessorOptions.<lang>`. */
+export interface PreprocessorOptions {
+  /**
+   * Prepended to every stylesheet - e.g. `@use "tokens" as *;`. A function gets the source and
+   * filename, and returns the new source (or, as in Vite, `{ content }` - a `map` is ignored).
+   */
+  additionalData?:
+    | string
+    | ((
+        source: string,
+        filename: string,
+      ) => string | { content: string } | Promise<string | { content: string }>);
+  /** Anything else is passed to the preprocessor - e.g. sass `loadPaths`, less `paths`. */
+  [option: string]: unknown;
+}
+
+/** Options for the component stylesheet pipeline - the same shape as Vite's `css` config. */
+export interface StencilCssOptions {
+  preprocessorOptions?: {
+    scss?: PreprocessorOptions;
+    sass?: PreprocessorOptions;
+    less?: PreprocessorOptions;
+  };
+  /**
+   * An inline PostCSS config (`{ plugins, ...processOptions }`), or the directory to load a
+   * `postcss.config.*` from. Defaults to the nearest `postcss.config.*` of each stylesheet.
+   */
+  postcss?: string | { plugins?: unknown[] };
+}
+
 export interface StencilPluginOptions {
   /**
    * Additional options forwarded to `transpileSync` for every `.tsx`/`.ts` file.
@@ -58,15 +88,15 @@ export interface StencilPluginOptions {
   mode?: 'build' | 'spec-page';
 
   /**
-   * Glob patterns (relative to the project root) for files to include.
-   * Defaults to `['**\/*.tsx']`.
+   * Patterns (globs relative to the project root, or RegExps) for files to include.
+   * Defaults to `[/\.tsx?$/]` - files without Stencil decorators are skipped anyway.
    */
-  include?: string[];
+  include?: (string | RegExp)[];
 
   /**
    * Glob patterns to exclude. Defaults to `['node_modules/**']`.
    */
-  exclude?: string[];
+  exclude?: (string | RegExp)[];
 
   /**
    * Enable HMR client code injection. Automatically `true` in Vite dev mode
@@ -94,6 +124,18 @@ export interface StencilPluginOptions {
    * Uses the same project scan as `docs`. Off by default.
    */
   types?: boolean;
+
+  /**
+   * Sass / Less / PostCSS options for component stylesheets, in the same shape as Vite's `css`
+   * config.
+   *
+   * - Rollup, webpack, Rspack, esbuild: set them here - the plugin can't read those bundlers'
+   *   CSS config.
+   * - Vite: the plugin reads Vite's own `css.preprocessorOptions` / `css.postcss`, so you usually
+   *   don't need this. Set it only for component-only options: for each preprocessor, an option
+   *   set here replaces Vite's value, and the rest of Vite's options still apply.
+   */
+  css?: StencilCssOptions;
 
   /**
    * Stencil config flags that affect transpilation. The plugin automatically

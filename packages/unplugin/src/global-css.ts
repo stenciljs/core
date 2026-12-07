@@ -16,6 +16,7 @@ import type { ComponentGlobalStyle, HydratedFlag, JsonDocsComponent } from '@ste
 
 import { processCssFile } from './css.js';
 import { collectFiles } from './project-scan.js';
+import type { StencilCssOptions } from './options.js';
 
 const VIRTUAL_GLOBAL_IMPORTS = [
   'stencil-hydrate',
@@ -86,6 +87,8 @@ export interface GlobalCssProjectData {
   /** Tags hidden until hydrated - see {@link getHydrateTagNames}. */
   tagNames: Set<string>;
   hydratedFlag: HydratedFlag | null;
+  /** The `css` options the ingredient files are processed with. */
+  css?: StencilCssOptions;
 }
 
 // Processed CSS per ingredient file (a globalStyleUrl / CSS-only-component file) and the files it
@@ -109,6 +112,7 @@ const latestMtime = (filePaths: string[]): number => {
 async function collectFileParts(
   filePaths: Iterable<string>,
   isDev: boolean,
+  cssOptions?: StencilCssOptions,
 ): Promise<{ css: string; deps: string[] }> {
   const parts: string[] = [];
   const deps: string[] = [];
@@ -116,7 +120,7 @@ async function collectFileParts(
     deps.push(filePath);
     let processed = processedFileCache.get(filePath);
     if (!processed || processed.mtimeMs !== latestMtime([filePath, ...processed.deps])) {
-      const result = await processCssFile(filePath, isDev);
+      const result = await processCssFile(filePath, isDev, cssOptions);
       if (!result) continue;
       processed = { ...result, mtimeMs: latestMtime([filePath, ...result.deps]) };
       processedFileCache.set(filePath, processed);
@@ -130,6 +134,7 @@ async function collectFileParts(
 async function collectComponentGlobalStyles(
   entries: ComponentGlobalStyle[],
   isDev: boolean,
+  cssOptions?: StencilCssOptions,
 ): Promise<{ css: string; deps: string[] }> {
   const inline: string[] = [];
   const filePaths: string[] = [];
@@ -137,7 +142,7 @@ async function collectComponentGlobalStyles(
     if (gs.styleStr) inline.push(gs.styleStr);
     else if (gs.absolutePath) filePaths.push(gs.absolutePath);
   }
-  const { css: fileCss, deps } = await collectFileParts(filePaths, isDev);
+  const { css: fileCss, deps } = await collectFileParts(filePaths, isDev, cssOptions);
   return { css: [...inline, fileCss].filter(Boolean).join('\n'), deps };
 }
 
@@ -155,8 +160,8 @@ export async function writeVirtualGlobalStylesheets(
   data: GlobalCssProjectData,
   isDev: boolean,
 ): Promise<{ written: string[]; deps: string[] }> {
-  const globals = await collectComponentGlobalStyles(data.componentGlobalStyles, isDev);
-  const cssOnly = await collectFileParts(data.cssOnlyComponentFiles, isDev);
+  const globals = await collectComponentGlobalStyles(data.componentGlobalStyles, isDev, data.css);
+  const cssOnly = await collectFileParts(data.cssOnlyComponentFiles, isDev, data.css);
   const contents: Record<(typeof VIRTUAL_GLOBAL_IMPORTS)[number], string> = {
     'stencil-hydrate': buildHydrateCss(data.hydratedFlag, [...data.tagNames]),
     'stencil-component-globals': globals.css,

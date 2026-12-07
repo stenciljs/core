@@ -204,3 +204,4 @@ IDREF
 IDREFs
 describedby
 labelledby
+inlines

@@ -212,7 +212,7 @@ export async function transformStencil(
     if (dev) out += buildHmrSnippet(tagName, className, framework);
   }
 
-  if (options.docs) await collectStyleDocsForComponent(result.data[0], id);
+  if (options.docs) await collectStyleDocsForComponent(result.data[0], id, options.css);
   const docsComponent = cmpMetaToDocsComponent(result.data[0], id);
 
   return { code: out, map: result.map ?? null, tagName, docsComponent };

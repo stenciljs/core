@@ -1,7 +1,9 @@
-import { dirname, join } from 'node:path';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build } from 'vite';
-import { describe, expect, it } from 'vitest';
+import { build, type InlineConfig } from 'vite';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { stencilVite } from '../src/index.js';
 
@@ -10,15 +12,20 @@ const fixturesDir = join(__dirname, 'fixtures');
 // Root is the package dir so Vite can find node_modules/@stencil/core
 const pkgRoot = join(__dirname, '..');
 
-async function buildFixture(filename: string, ssr = false): Promise<string> {
+async function buildFixture(
+  filename: string,
+  ssr = false,
+  config: { css?: InlineConfig['css']; plugin?: Parameters<typeof stencilVite>[0] } = {},
+): Promise<string> {
   const result = await build({
     root: pkgRoot,
-    plugins: [stencilVite()],
+    plugins: [stencilVite(config.plugin)],
+    css: config.css,
     build: {
       write: false,
       ssr,
       rollupOptions: {
-        input: join(fixturesDir, filename),
+        input: resolve(fixturesDir, filename),
         // Keep @stencil/core and virtual: as externals — we're testing the
         // plugin's transform/load hooks, not the Stencil runtime itself.
         external: [/^@stencil\/core/, /^virtual:/],
@@ -102,6 +109,60 @@ async function buildCss(entry: string): Promise<string> {
     .map((o) => String((o as { source: string | Uint8Array }).source))
     .join('');
 }
+
+describe("Vite's `css` config", () => {
+  // written outside the package: the docs tests scan it for components, and this stylesheet only
+  // compiles with the options below
+  let dir: string;
+  let css: InlineConfig['css'];
+  beforeAll(() => {
+    // real path: Windows' tmpdir can be an 8.3 short path (RUNNER~1); tools report the long one
+    dir = realpathSync.native(mkdtempSync(join(tmpdir(), 'stencil-unplugin-css-')));
+    mkdirSync(join(dir, 'sass-lib'));
+    writeFileSync(join(dir, 'sass-lib/_tokens.scss'), '$tokens-color: rebeccapurple;');
+    writeFileSync(
+      join(dir, 'my-scss-options.scss'),
+      `@use 'tokens';\n:host { color: tokens.$tokens-color; border-color: $injected-color; }`,
+    );
+    writeFileSync(
+      join(dir, 'my-scss-options.tsx'),
+      `import { Component, h } from '@stencil/core';
+@Component({ tag: 'my-scss-options', styleUrl: 'my-scss-options.scss', encapsulation: { type: 'shadow' } })
+export class MyScssOptions {
+  render() {
+    return <slot />;
+  }
+}`,
+    );
+    css = {
+      preprocessorOptions: {
+        scss: {
+          loadPaths: [join(dir, 'sass-lib')],
+          additionalData: '$injected-color: tomato;',
+        },
+      },
+    };
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it('compiles component Sass with `css.preprocessorOptions`', async () => {
+    const code = await buildFixture(join(dir, 'my-scss-options.tsx'), false, { css });
+    expect(code).toMatch(/rebeccapurple|#639/);
+    expect(code).toMatch(/tomato|#ff6347/);
+  });
+
+  it("the plugin's `css` option overrides it, per option", async () => {
+    const code = await buildFixture(join(dir, 'my-scss-options.tsx'), false, {
+      css,
+      plugin: {
+        css: { preprocessorOptions: { scss: { additionalData: '$injected-color: teal;' } } },
+      },
+    });
+    expect(code).toMatch(/rebeccapurple|#639/); // Vite's `loadPaths` still applies
+    expect(code).toMatch(/teal|#008080/);
+    expect(code).not.toMatch(/tomato|#ff6347/);
+  });
+});
 
 describe('Build flag folding', () => {
   it('drops Build.isServer-gated code and its imports from a client build', async () => {

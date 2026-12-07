@@ -186,6 +186,7 @@ stencilVite({
 | `docs` | `false` | Scan and accumulate component metadata for docs/CEM |
 | `types` | `false` | Write `<srcDir>/components.d.ts` at build start and keep it current as components change |
 | `transpileOptions` | — | Passed through to `transpileSync` (see `TranspileOptions`) |
+| `css` | — | Sass / Less / PostCSS options for component stylesheets, in the same shape as Vite's `css` config (`preprocessorOptions`, `postcss`). Needed for bundlers other than Vite; under Vite, Vite's `css` config is used and this overrides it. See [CSS pipeline](#css-pipeline) |
 
 ## How it works
 
@@ -215,10 +216,78 @@ In production builds, `Build.isBrowser` / `Build.isServer` checks are replaced w
 
 Stencil emits style imports with query parameters (e.g. `./my-comp.css?tag=my-comp&encapsulation=shadow`). The plugin intercepts these and runs them through the following pipeline (each step only runs if the peer dep is installed):
 
-1. **Sass / Less** — compile `.scss`, `.sass`, or `.less` to CSS
-2. **PostCSS** — process with `postcss.config.*` if found in the project
+1. **Sass / Less** — compile `.scss`, `.sass`, or `.less` to CSS, with `css.preprocessorOptions.<lang>`
+2. **PostCSS** — with `css.postcss`, or the nearest `postcss.config.*`
 3. **lightningcss** — syntax lowering, vendor prefixes; minification in production
 4. **Scoped rewrite** — scope-prefix selectors for `encapsulation: 'scoped'` components
+
+Component stylesheets don't go through the bundler's own CSS handling: the plugin compiles each one to a string (scoping it if needed) and inlines it in the component. You configure steps 1 and 2 with Sass / Less options and PostCSS config. Where those come from depends on the bundler.
+
+The plugin doesn't read the CSS plugins in `stencil.config.ts` (`@stencil/sass`, `@stencil-community/postcss`). Configure the options below instead.
+
+#### Vite
+
+The plugin reads Vite's own `css.preprocessorOptions` and `css.postcss`, so configure them as you would for any other stylesheet:
+
+```ts
+// vite.config.ts
+export default defineConfig({
+  plugins: [stencilVite()],
+  css: {
+    preprocessorOptions: {
+      scss: {
+        // relative paths resolve from the working directory
+        loadPaths: ['./node_modules', './src/global'],
+        // prepended to every .scss file - like @stencil/sass's `injectGlobalPaths`
+        additionalData: '@use "tokens" as *;',
+      },
+    },
+  },
+});
+```
+
+Every option except `additionalData` is passed straight to the preprocessor. The rest of Vite's `css` config (`modules`, `devSourcemap`, `lightningcss` ...) doesn't apply to component stylesheets.
+
+#### Other bundlers (Rollup, webpack, Rspack, esbuild)
+
+These have no CSS config the plugin can read, so pass the options to the plugin's `css` option. It takes the same shape as Vite's `css` config:
+
+```ts
+// webpack.config.js
+stencilWebpack({
+  css: {
+    preprocessorOptions: {
+      scss: {
+        loadPaths: ['./node_modules', './src/global'],
+        additionalData: '@use "tokens" as *;',
+      },
+    },
+    // optional - without it, the nearest postcss.config.* is used
+    postcss: { plugins: [autoprefixer()] },
+  },
+});
+```
+
+#### Component-only options under Vite
+
+To give component stylesheets different options from the rest of your app, also pass the plugin's `css` option under Vite. For each preprocessor, its options replace Vite's one by one. Any option you don't set keeps Vite's value:
+
+```ts
+// vite.config.ts
+export default defineConfig({
+  plugins: [
+    stencilVite({
+      // replaces Vite's `additionalData`; `loadPaths` still comes from Vite
+      css: { preprocessorOptions: { scss: { additionalData: '@use "component-tokens" as *;' } } },
+    }),
+  ],
+  css: {
+    preprocessorOptions: {
+      scss: { loadPaths: ['./node_modules'], additionalData: '@use "app-tokens" as *;' },
+    },
+  },
+});
+```
 
 ### HMR
 
