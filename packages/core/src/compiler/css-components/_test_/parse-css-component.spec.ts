@@ -540,7 +540,38 @@ describe('parseCssComponentFile', () => {
     ]);
   });
 
-  it('warns when an @component block is directly above a conditional at-rule', async () => {
+  it('warns when an @component block is inside @layer or another rule', async () => {
+    const { defs, diagnostics } = await parseCssComponentFile(
+      '/src/nested.css',
+      `
+      /** @component */
+      my-badge {
+        color: red;
+      }
+
+      @layer components {
+        /** @component */
+        my-tag {
+          color: blue;
+        }
+      }
+
+      my-card {
+        /** @component */
+        my-card-header {
+          display: block;
+        }
+      }
+      `,
+    );
+    expect(defs.map((def) => def.tagName)).toEqual(['my-badge']);
+    expect(diagnostics.map((d) => [d.level, d.messageText])).toEqual([
+      ['warn', expect.stringContaining('Found "@component" JSDoc inside "@layer components"')],
+      ['warn', expect.stringContaining('Found "@component" JSDoc inside "my-card"')],
+    ]);
+  });
+
+  it('warns when an @component block is directly above an at-rule other than @scope', async () => {
     const { defs, diagnostics } = await parseCssComponentFile(
       '/src/conditional.css',
       `
@@ -550,23 +581,35 @@ describe('parseCssComponentFile', () => {
           color: red;
         }
       }
+
+      /** @component */
+      @layer {
+        my-tag {
+          color: blue;
+        }
+      }
       `,
     );
     expect(defs).toEqual([]);
-    expect(diagnostics).toHaveLength(1);
-    expect(diagnostics[0].level).toBe('warn');
-    expect(diagnostics[0].messageText).toContain(
-      'Found "@component" JSDoc above "@media (min-width: 600px)"',
-    );
+    expect(diagnostics.map((d) => [d.level, d.messageText])).toEqual([
+      [
+        'warn',
+        expect.stringContaining('Found "@component" JSDoc above "@media (min-width: 600px)"'),
+      ],
+      ['warn', expect.stringContaining('Found "@component" JSDoc above "@layer"')],
+    ]);
   });
 
-  it('does not warn about other doc comments inside a conditional at-rule', async () => {
+  it('does not warn about other doc comments nested in an at-rule or rule', async () => {
     const { defs, diagnostics } = await parseCssComponentFile(
       '/src/conditional.css',
       `
       /** @component */
       my-badge {
         color: red;
+
+        /** Fully rounded corners. */
+        &[pill] {}
       }
 
       @media (min-width: 600px) {

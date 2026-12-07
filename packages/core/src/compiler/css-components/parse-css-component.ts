@@ -78,16 +78,22 @@ export const parseCssComponentFile = async (
   // `null` marks an attribute as `@internal`.
   const attributeRuleDocs = new Map<CssOnlyComponentDef, Map<string, string | null>>();
 
-  // Pass 1 only reads top-level comments, so it would silently skip an @component block inside
-  // a conditional at-rule.
+  // Pass 1 only reads top-level comments, so it would silently skip an @component block nested
+  // in an at-rule or another rule.
   rawRoot.walkComments((comment) => {
-    if (comment.parent === rawRoot || !isJsDocComment(comment.text)) {
+    if (
+      comment.parent === rawRoot ||
+      !isJsDocComment(comment.text) ||
+      !hasComponentTag(parseJsDocBlock(comment.text))
+    ) {
       return;
     }
-    const atRule = closestConditionalAtRule(comment);
-    if (atRule && hasComponentTag(parseJsDocBlock(comment.text))) {
-      warnConditionalAtRule(diagnostics, filePath, 'inside', atRule);
-    }
+    warnMisplacedComponentJsDoc(
+      diagnostics,
+      filePath,
+      'inside',
+      comment.parent as postcss.AtRule | postcss.Rule,
+    );
   });
 
   // Pass 1: find @component-marked top-level rules and establish one CssOnlyComponentDef per tag.
@@ -109,9 +115,7 @@ export const parseCssComponentFile = async (
       continue;
     }
     if (next.type === 'atrule' && next.name !== 'scope') {
-      if (isConditionalAtRule(next)) {
-        warnConditionalAtRule(diagnostics, filePath, 'above', next);
-      }
+      warnMisplacedComponentJsDoc(diagnostics, filePath, 'above', next);
       continue;
     }
 
@@ -546,36 +550,23 @@ const parseJsDocBlock = (commentText: string): JsDocBlock => {
 
 const hasComponentTag = (block: JsDocBlock) => block.tags.some((t) => t.name === 'component');
 
-const CONDITIONAL_AT_RULES = new Set(['media', 'supports', 'container']);
-
-const isConditionalAtRule = (node: postcss.Node | postcss.Document): node is postcss.AtRule =>
-  node.type === 'atrule' && CONDITIONAL_AT_RULES.has((node as postcss.AtRule).name.toLowerCase());
-
-const closestConditionalAtRule = (node: postcss.Node) => {
-  for (let parent = node.parent; parent; parent = parent.parent) {
-    if (isConditionalAtRule(parent)) {
-      return parent;
-    }
-  }
-  return undefined;
-};
-
 /**
- * Warn that an `@component` JSDoc block is ignored because it sits in, or directly above, an
- * `@media`/`@supports`/`@container` rule.
+ * Warn that an `@component` JSDoc block is ignored because it isn't directly above a top-level
+ * rule or `@scope` block.
  * @param diagnostics the diagnostics to add the warning to
  * @param filePath absolute path to the `.css` file
- * @param position where the JSDoc block is relative to `atRule`
- * @param atRule the conditional at-rule
+ * @param position where the JSDoc block is relative to `node`
+ * @param node the rule or at-rule the JSDoc block is nested in, or sits directly above
  */
-const warnConditionalAtRule = (
+const warnMisplacedComponentJsDoc = (
   diagnostics: d.Diagnostic[],
   filePath: string,
   position: 'inside' | 'above',
-  atRule: postcss.AtRule,
+  node: postcss.AtRule | postcss.Rule,
 ) => {
+  const nodeDisplay = node.type === 'rule' ? node.selector : `@${node.name} ${node.params}`.trim();
   const warn = buildWarn(diagnostics);
-  warn.messageText = `Found "@component" JSDoc ${position} "@${atRule.name} ${atRule.params}" - a CSS-only component can't be defined inside @media/@supports/@container, so this definition is ignored. Move its defining rule to the top level of the file.`;
+  warn.messageText = `Found "@component" JSDoc ${position} "${nodeDisplay}" - "@component" only works directly above a top-level rule or "@scope" block, so this definition is ignored.`;
   warn.absFilePath = filePath;
 };
 
