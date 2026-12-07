@@ -375,7 +375,7 @@ const formatLazyRuntimeBundle = (bundleModule: d.BundleModule): d.LazyBundleRunt
 };
 
 /**
- * Sorts bundle modules by the number of dependents, dependencies, and containing component tags.
+ * Sorts bundle modules by fewest dependents, then most dependencies, then most component tags, then tag names.
  * Dependencies/dependents may also include components that are statically slotted into other components.
  * The order of the bundle modules is important because it determines the order in which the bundles are loaded
  * and subsequently the order that their respective components are defined and connected (i.e. via the `connectedCallback`)
@@ -387,31 +387,16 @@ const formatLazyRuntimeBundle = (bundleModule: d.BundleModule): d.LazyBundleRunt
  * @param b The second argument to compare.
  * @returns A number indicating whether the first argument is less than/greater than/equal to the second argument.
  */
-const sortBundleModules = (a: d.BundleModule, b: d.BundleModule): -1 | 1 | 0 => {
-  const aDependents = a.cmps.reduce((dependents, cmp) => {
-    dependents.push(...cmp.dependents);
-    return dependents;
-  }, [] as string[]);
-  const bDependents = b.cmps.reduce((dependents, cmp) => {
-    dependents.push(...cmp.dependents);
-    return dependents;
-  }, [] as string[]);
+export const sortBundleModules = (
+  a: Pick<d.BundleModule, 'cmps'>,
+  b: Pick<d.BundleModule, 'cmps'>,
+): -1 | 1 | 0 => {
+  const aDependents = a.cmps.flatMap((cmp) => cmp.dependents);
+  const bDependents = b.cmps.flatMap((cmp) => cmp.dependents);
+  const aDependencies = a.cmps.flatMap((cmp) => cmp.dependencies);
+  const bDependencies = b.cmps.flatMap((cmp) => cmp.dependencies);
 
-  if (a.cmps.some((cmp) => bDependents.includes(cmp.tagName))) return 1;
-  if (b.cmps.some((cmp) => aDependents.includes(cmp.tagName))) return -1;
-
-  const aDependencies = a.cmps.reduce((dependencies, cmp) => {
-    dependencies.push(...cmp.dependencies);
-    return dependencies;
-  }, [] as string[]);
-  const bDependencies = b.cmps.reduce((dependencies, cmp) => {
-    dependencies.push(...cmp.dependencies);
-    return dependencies;
-  }, [] as string[]);
-
-  if (a.cmps.some((cmp) => bDependencies.includes(cmp.tagName))) return -1;
-  if (b.cmps.some((cmp) => aDependencies.includes(cmp.tagName))) return 1;
-
+  // counts only: mixing in "a renders b" checks breaks transitivity, as unrelated bundles fall back to counts
   if (aDependents.length < bDependents.length) return -1;
   if (aDependents.length > bDependents.length) return 1;
 
@@ -448,18 +433,8 @@ export const sortBundleComponents = (
   // cmp-a is a dependant of cmp-b and cmp-c
   // cmp-a is a directDependant of cmp-b
 
-  if (a.directDependents.includes(b.tagName)) return 1;
-  if (b.directDependents.includes(a.tagName)) return -1;
-
-  if (a.directDependencies.includes(b.tagName)) return 1;
-  if (b.directDependencies.includes(a.tagName)) return -1;
-
-  if (a.dependents.includes(b.tagName)) return 1;
-  if (b.dependents.includes(a.tagName)) return -1;
-
-  if (a.dependencies.includes(b.tagName)) return 1;
-  if (b.dependencies.includes(a.tagName)) return -1;
-
+  // fewest transitive dependents first puts every parent ahead of the components it renders.
+  // Comparing counts, not membership, keeps the order consistent when components render each other.
   if (a.dependents.length < b.dependents.length) return -1;
   if (a.dependents.length > b.dependents.length) return 1;
 

@@ -2,9 +2,24 @@ import { describe, expect, it, beforeEach, vi } from 'vitest';
 import type * as d from '@stencil/core';
 
 import { stubComponentCompilerMeta } from '../../../types/_tests_/ComponentCompilerMeta.stub';
-import { addStaticImports, getAssetsToWrite, sortBundleComponents } from '../generate-lazy-module';
+import {
+  addStaticImports,
+  getAssetsToWrite,
+  sortBundleComponents,
+  sortBundleModules,
+} from '../generate-lazy-module';
 
 describe('generate-lazy-module', () => {
+  const permutations = <T>(items: T[]): T[][] =>
+    items.length <= 1
+      ? [items]
+      : items.flatMap((item, i) =>
+          permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [
+            item,
+            ...rest,
+          ]),
+        );
+
   describe('sortBundleComponents', () => {
     const PARENT_CMP_TAG = 'cmp-a';
     const CHILD_CMP_TAG = 'cmp-b';
@@ -12,6 +27,16 @@ describe('generate-lazy-module', () => {
     let parentCmp: d.ComponentCompilerMeta;
     let childCmp: d.ComponentCompilerMeta;
     let grandChildCmp: d.ComponentCompilerMeta;
+
+    /** Asserts every input order of `cmps` sorts to `expected`. */
+    const expectSortedTo = (
+      cmps: d.ComponentCompilerMeta[],
+      expected: d.ComponentCompilerMeta[],
+    ) => {
+      for (const input of permutations(cmps)) {
+        expect(input.sort(sortBundleComponents)).toEqual(expected);
+      }
+    };
 
     beforeEach(() => {
       /**
@@ -51,258 +76,117 @@ describe('generate-lazy-module', () => {
       });
     });
 
-    describe('directDependents', () => {
-      it("returns '1' when the first component lists the second as a direct dependent", () => {
-        expect(sortBundleComponents(childCmp, parentCmp)).toEqual(1);
-      });
-
-      it("returns '-1' when the second component lists the first as a direct dependent", () => {
-        expect(sortBundleComponents(parentCmp, childCmp)).toEqual(-1);
-      });
-
-      it('orders components by their directDependents', () => {
-        expect([childCmp, parentCmp].sort(sortBundleComponents)).toEqual([parentCmp, childCmp]);
-        expect([parentCmp, childCmp].sort(sortBundleComponents)).toEqual([parentCmp, childCmp]);
-
-        expect([childCmp, grandChildCmp].sort(sortBundleComponents)).toEqual([
-          childCmp,
-          grandChildCmp,
-        ]);
-        expect([grandChildCmp, childCmp].sort(sortBundleComponents)).toEqual([
-          childCmp,
-          grandChildCmp,
-        ]);
-
-        expect([parentCmp, grandChildCmp, childCmp].sort(sortBundleComponents)).toEqual([
-          parentCmp,
-          childCmp,
-          grandChildCmp,
-        ]);
-      });
+    it('orders parents before the components they render', () => {
+      expect(sortBundleComponents(parentCmp, childCmp)).toEqual(-1);
+      expect(sortBundleComponents(childCmp, parentCmp)).toEqual(1);
+      expectSortedTo([parentCmp, childCmp, grandChildCmp], [parentCmp, childCmp, grandChildCmp]);
     });
 
-    describe('directDependencies', () => {
-      beforeEach(() => {
-        [parentCmp, childCmp, grandChildCmp].forEach((cmp) => {
-          // clear `directDependents` from each component, as it's the first criteria used to sort components (and will
-          // be used if present, which is not what we want for these tests)
-          cmp.directDependents = [];
-          // clear the other "dependency" field(s), to ensure that the sorting only takes `directDependents` and
-          // `tagName` into consideration
-          cmp.dependents = [];
-          cmp.dependencies = [];
-        });
+    const clearDependencies = () =>
+      [parentCmp, childCmp, grandChildCmp].forEach((cmp) => {
+        cmp.directDependents = [];
+        cmp.directDependencies = [];
+        cmp.dependents = [];
+        cmp.dependencies = [];
       });
 
-      it("returns '1' when the first component lists the second as a direct dependency", () => {
-        expect(sortBundleComponents(parentCmp, childCmp)).toEqual(1);
-      });
+    it('orders unrelated components by fewest dependents first', () => {
+      clearDependencies();
+      parentCmp.dependents = ['unique-cmp-1', 'unique-cmp-2'];
+      childCmp.dependents = ['unique-cmp-3'];
+      grandChildCmp.dependents = [];
 
-      it("returns '-1' when the second component lists the first as a direct dependency", () => {
-        expect(sortBundleComponents(childCmp, parentCmp)).toEqual(-1);
-      });
-
-      it('orders components by their directDependencies', () => {
-        expect([childCmp, parentCmp].sort(sortBundleComponents)).toEqual([childCmp, parentCmp]);
-        expect([parentCmp, childCmp].sort(sortBundleComponents)).toEqual([childCmp, parentCmp]);
-
-        expect([childCmp, grandChildCmp].sort(sortBundleComponents)).toEqual([
-          grandChildCmp,
-          childCmp,
-        ]);
-        expect([grandChildCmp, childCmp].sort(sortBundleComponents)).toEqual([
-          grandChildCmp,
-          childCmp,
-        ]);
-
-        expect([childCmp, grandChildCmp, parentCmp].sort(sortBundleComponents)).toEqual([
-          parentCmp,
-          grandChildCmp,
-          childCmp,
-        ]);
-      });
+      expect(sortBundleComponents(childCmp, parentCmp)).toEqual(-1);
+      expect(sortBundleComponents(parentCmp, childCmp)).toEqual(1);
+      expectSortedTo([parentCmp, childCmp, grandChildCmp], [grandChildCmp, childCmp, parentCmp]);
     });
 
-    describe('dependents', () => {
-      beforeEach(() => {
-        [parentCmp, childCmp, grandChildCmp].forEach((cmp) => {
-          // clear `directDependents` and `directDependencies` fields from each component, as they're checked first when
-          // we sort components (and will be used if present, which is not what we want for these tests)
-          cmp.directDependents = [];
-          cmp.directDependencies = [];
-          // clear the other "dependency" field(s), to ensure that the sorting only takes `directDependents` and
-          // `tagName` into consideration
-          cmp.dependencies = [];
-        });
-      });
+    it('orders components with as many dependents by most dependencies first', () => {
+      clearDependencies();
+      parentCmp.dependencies = ['unique-cmp-1'];
+      childCmp.dependencies = ['unique-cmp-2', 'unique-cmp-3'];
+      grandChildCmp.dependencies = [];
 
-      it("returns '1' when the first component lists the second as a dependent", () => {
-        expect(sortBundleComponents(grandChildCmp, childCmp)).toEqual(1);
-      });
-
-      it("returns '-1' when the second component lists the first as a dependent", () => {
-        expect(sortBundleComponents(childCmp, grandChildCmp)).toEqual(-1);
-      });
-
-      it('orders components by their dependent', () => {
-        expect([childCmp, grandChildCmp].sort(sortBundleComponents)).toEqual([
-          childCmp,
-          grandChildCmp,
-        ]);
-        expect([grandChildCmp, childCmp].sort(sortBundleComponents)).toEqual([
-          childCmp,
-          grandChildCmp,
-        ]);
-
-        // `parentCmp` doesn't have any tags in its `dependents` field, but `childCmp` has `parentCmp`'s tag name in its
-        // `dependents` list
-        expect([childCmp, parentCmp].sort(sortBundleComponents)).toEqual([parentCmp, childCmp]);
-        expect([parentCmp, childCmp].sort(sortBundleComponents)).toEqual([parentCmp, childCmp]);
-
-        expect([parentCmp, grandChildCmp, childCmp].sort(sortBundleComponents)).toEqual([
-          parentCmp,
-          childCmp,
-          grandChildCmp,
-        ]);
-      });
-
-      describe('no overlapping dependents', () => {
-        beforeEach(() => {
-          parentCmp.dependents = ['unique-cmp-1', 'unique-cmp-2'];
-          childCmp.dependents = ['unique-cmp-3'];
-        });
-
-        it("returns '-1' when the first component has less dependents than the second", () => {
-          expect(sortBundleComponents(childCmp, parentCmp)).toEqual(-1);
-        });
-
-        it("returns '1' when the first component has more dependents than the second", () => {
-          expect(sortBundleComponents(parentCmp, childCmp)).toEqual(1);
-        });
-      });
+      expect(sortBundleComponents(childCmp, parentCmp)).toEqual(-1);
+      expect(sortBundleComponents(parentCmp, childCmp)).toEqual(1);
+      expectSortedTo([parentCmp, childCmp, grandChildCmp], [childCmp, parentCmp, grandChildCmp]);
     });
 
-    describe('dependencies', () => {
-      beforeEach(() => {
-        [parentCmp, childCmp, grandChildCmp].forEach((cmp) => {
-          // clear `directDependents`, `directDependencies`, and `dependents` fields from each component, as they're
-          // checked first when we sort components (and will be used if present, which is not what we want for these
-          // tests). this ensures that the sorting only takes `dependencies` and `tagName` into account
-          cmp.directDependents = [];
-          cmp.directDependencies = [];
-          cmp.dependents = [];
-        });
-      });
+    it('orders components by tag name when their dependency counts match', () => {
+      clearDependencies();
 
-      it("returns '1' when the first component lists the second as a dependency", () => {
-        expect(sortBundleComponents(parentCmp, childCmp)).toEqual(1);
-      });
-
-      it("returns '-1' when the second component lists the first as a dependency", () => {
-        expect(sortBundleComponents(childCmp, parentCmp)).toEqual(-1);
-      });
-
-      it('orders components by their dependencies', () => {
-        expect([parentCmp, childCmp].sort(sortBundleComponents)).toEqual([childCmp, parentCmp]);
-        expect([childCmp, parentCmp].sort(sortBundleComponents)).toEqual([childCmp, parentCmp]);
-
-        // `grandChildCmp` doesn't have any tags in its `dependencies` field, but `childCmp` has `grandChildCmp`'s tag
-        // name in its `dependencies` list
-        expect([childCmp, grandChildCmp].sort(sortBundleComponents)).toEqual([
-          grandChildCmp,
-          childCmp,
-        ]);
-        expect([grandChildCmp, childCmp].sort(sortBundleComponents)).toEqual([
-          grandChildCmp,
-          childCmp,
-        ]);
-
-        expect([parentCmp, grandChildCmp, childCmp].sort(sortBundleComponents)).toEqual([
-          grandChildCmp,
-          childCmp,
-          parentCmp,
-        ]);
-      });
-
-      describe('no overlapping dependencies', () => {
-        beforeEach(() => {
-          parentCmp.dependencies = ['unique-cmp-1', 'unique-cmp-2'];
-          childCmp.dependencies = ['unique-cmp-3'];
-          grandChildCmp.dependencies = [];
-        });
-
-        it("returns '-1' when the first component has more dependencies than the second", () => {
-          expect(sortBundleComponents(parentCmp, childCmp)).toEqual(-1);
-        });
-
-        it("returns '1' when the first component has less dependencies than the second", () => {
-          expect(sortBundleComponents(childCmp, parentCmp)).toEqual(1);
-        });
-
-        it('orders components by their dependencies', () => {
-          expect([parentCmp, childCmp].sort(sortBundleComponents)).toEqual([parentCmp, childCmp]);
-          expect([childCmp, parentCmp].sort(sortBundleComponents)).toEqual([parentCmp, childCmp]);
-
-          expect([childCmp, grandChildCmp].sort(sortBundleComponents)).toEqual([
-            childCmp,
-            grandChildCmp,
-          ]);
-          expect([grandChildCmp, childCmp].sort(sortBundleComponents)).toEqual([
-            childCmp,
-            grandChildCmp,
-          ]);
-
-          expect([parentCmp, grandChildCmp, childCmp].sort(sortBundleComponents)).toEqual([
-            parentCmp,
-            childCmp,
-            grandChildCmp,
-          ]);
-        });
-      });
+      expect(sortBundleComponents(parentCmp, childCmp)).toEqual(-1);
+      expect(sortBundleComponents(childCmp, parentCmp)).toEqual(1);
+      expect(sortBundleComponents(parentCmp, parentCmp)).toEqual(0);
+      expectSortedTo([parentCmp, childCmp, grandChildCmp], [parentCmp, childCmp, grandChildCmp]);
     });
 
-    describe('tag names', () => {
-      beforeEach(() => {
-        [parentCmp, childCmp, grandChildCmp].forEach((cmp) => {
-          // clear all dependency fields from each component, so that we may only take the `tagName` into account
-          cmp.directDependents = [];
-          cmp.directDependencies = [];
-          cmp.dependents = [];
-          cmp.dependencies = [];
-        });
+    it('orders components that render each other the same for any input order', () => {
+      // <cmp-a> renders <cmp-b>, which renders <cmp-a> and <cmp-c>
+      parentCmp.directDependencies = [CHILD_CMP_TAG];
+      parentCmp.directDependents = [CHILD_CMP_TAG];
+      parentCmp.dependencies = [PARENT_CMP_TAG, CHILD_CMP_TAG, GRANDCHILD_CMP_TAG];
+      parentCmp.dependents = [PARENT_CMP_TAG, CHILD_CMP_TAG];
+      childCmp.directDependencies = [PARENT_CMP_TAG, GRANDCHILD_CMP_TAG];
+      childCmp.directDependents = [PARENT_CMP_TAG];
+      childCmp.dependencies = [PARENT_CMP_TAG, CHILD_CMP_TAG, GRANDCHILD_CMP_TAG];
+      childCmp.dependents = [PARENT_CMP_TAG, CHILD_CMP_TAG];
+      grandChildCmp.dependents = [PARENT_CMP_TAG, CHILD_CMP_TAG];
+
+      expectSortedTo([parentCmp, childCmp, grandChildCmp], [parentCmp, childCmp, grandChildCmp]);
+    });
+  });
+
+  describe('sortBundleModules', () => {
+    const bundle = (...cmps: Partial<d.ComponentCompilerMeta>[]) => ({
+      cmps: cmps.map((cmp) => stubComponentCompilerMeta(cmp)),
+    });
+
+    /** Asserts every input order of `bundles` sorts to `expected`. */
+    const expectSortedTo = (
+      bundles: ReturnType<typeof bundle>[],
+      expected: ReturnType<typeof bundle>[],
+    ) => {
+      for (const input of permutations(bundles)) {
+        expect(input.sort(sortBundleModules)).toEqual(expected);
+      }
+    };
+
+    it('orders bundles by fewest dependents, then most dependencies, then most components', () => {
+      const fewestDependents = bundle({ tagName: 'cmp-d', dependents: ['cmp-x'] });
+      const mostDependencies = bundle({
+        tagName: 'cmp-e',
+        dependents: ['cmp-x', 'cmp-y'],
+        dependencies: ['cmp-z'],
       });
+      const mostComponents = bundle(
+        { tagName: 'cmp-f', dependents: ['cmp-x'] },
+        { tagName: 'cmp-g', dependents: ['cmp-y'] },
+      );
+      const fewestComponents = bundle({ tagName: 'cmp-h', dependents: ['cmp-x', 'cmp-y'] });
 
-      it("returns '-1' when the first component's tag name comes first alphabetically", () => {
-        expect(sortBundleComponents(parentCmp, childCmp)).toEqual(-1);
-      });
+      expectSortedTo(
+        [fewestComponents, mostComponents, mostDependencies, fewestDependents],
+        [fewestDependents, mostDependencies, mostComponents, fewestComponents],
+      );
+    });
 
-      it("returns '1' when the first component's tag name comes second alphabetically", () => {
-        expect(sortBundleComponents(childCmp, parentCmp)).toEqual(1);
-      });
+    it('orders bundles by tag names when their counts match', () => {
+      const a = bundle({ tagName: 'cmp-a' });
+      const b = bundle({ tagName: 'cmp-b' });
 
-      it("returns '0' when the tag names are the same", () => {
-        expect(sortBundleComponents(parentCmp, parentCmp)).toEqual(0);
-      });
+      expect(sortBundleModules(a, b)).toEqual(-1);
+      expect(sortBundleModules(b, a)).toEqual(1);
+      expect(sortBundleModules(a, a)).toEqual(0);
+    });
 
-      it('orders components by their tag names', () => {
-        expect([parentCmp, childCmp].sort(sortBundleComponents)).toEqual([parentCmp, childCmp]);
-        expect([childCmp, parentCmp].sort(sortBundleComponents)).toEqual([parentCmp, childCmp]);
+    it('orders related and unrelated bundles the same for any input order', () => {
+      // <cmp-p> and <cmp-o1> render <cmp-c>; <cmp-o2> renders <cmp-x>
+      const parent = bundle({ tagName: 'cmp-p', dependencies: ['cmp-c'] });
+      const child = bundle({ tagName: 'cmp-c', dependents: ['cmp-o1', 'cmp-p'] });
+      const unrelated = bundle({ tagName: 'cmp-x', dependents: ['cmp-o2'] });
 
-        expect([childCmp, grandChildCmp].sort(sortBundleComponents)).toEqual([
-          childCmp,
-          grandChildCmp,
-        ]);
-        expect([grandChildCmp, childCmp].sort(sortBundleComponents)).toEqual([
-          childCmp,
-          grandChildCmp,
-        ]);
-
-        expect([parentCmp, grandChildCmp, childCmp].sort(sortBundleComponents)).toEqual([
-          parentCmp,
-          childCmp,
-          grandChildCmp,
-        ]);
-      });
+      expectSortedTo([parent, child, unrelated], [parent, unrelated, child]);
     });
   });
 
