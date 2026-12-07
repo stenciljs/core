@@ -9,7 +9,7 @@ An [unplugin](https://github.com/unjs/unplugin)-based bundler plugin so Stencil 
 | File               | Responsibility                                                                 |
 | ------------------- | ------------------------------------------------------------------------------- |
 | `transform.ts`      | Runs `transpileSync` (from `@stencil/core/compiler`) on `.tsx`/`.ts` files with Stencil decorators, producing self-registering `customelement` output |
-| `css.ts`            | Intercepts `?tag=...&encapsulation=...` style imports emitted by the compiler, runs them through Sass/Less → PostCSS → lightningcss → scoped-selector rewrite |
+| `css.ts`            | Intercepts `?tag=...&encapsulation=...` style imports emitted by the compiler, runs them through Sass/Less → PostCSS → lightningcss → scoped-selector rewrite, configured by Vite's `css` config / the `css` option |
 | `config.ts`         | Auto-detects and loads `stencil.config.ts` (via `jiti`), extracts the subset of flags relevant at transpile time |
 | `docs.ts`           | Virtual module (`@stencil/unplugin/docs`) exposing the generated Custom Elements Manifest |
 | `resolve-types.ts`  | Resolves imported type references for CEM docs (works around `transpileSync`'s single-file TS host) |

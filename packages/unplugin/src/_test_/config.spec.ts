@@ -169,17 +169,6 @@ describe('loadStencilConfig', () => {
     expect(result).toEqual({ srcDir: './lib' });
   });
 
-  it('extracts rootDir and plugins (for the CSS plugins)', async () => {
-    const dir = join(tmpDir, 'plugins');
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(
-      join(dir, 'stencil.config.js'),
-      `export const config = { rootDir: './app', plugins: [{ name: 'sass', pluginType: 'css' }] };`,
-    );
-    const result = await loadStencilConfig(dir);
-    expect(result).toEqual({ rootDir: './app', plugins: [{ name: 'sass', pluginType: 'css' }] });
-  });
-
   it('returns null for a malformed config (no valid export)', async () => {
     const dir = join(tmpDir, 'malformed');
     mkdirSync(dir, { recursive: true });

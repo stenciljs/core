@@ -51,8 +51,13 @@ import type { ModuleNode, ViteDevServer } from 'vite';
 
 import { writeComponentTypes } from './component-types.js';
 import { isTestEnvironment, loadStencilConfig, stencilConfigToOverrides } from './config.js';
-import { getCssPlugins, type CssPluginsConfig } from './css-plugins.js';
-import { getRealCssPath, isStencilCss, loadStencilCss, resolveStencilCss } from './css.js';
+import {
+  getRealCssPath,
+  isStencilCss,
+  loadStencilCss,
+  mergeViteCssOptions,
+  resolveStencilCss,
+} from './css.js';
 import {
   createVirtualGlobalCss,
   getHydrateTagNames,
@@ -75,7 +80,7 @@ import {
 } from './project-scan.js';
 import { resolveImportedTypes } from './resolve-types.js';
 import { resolveSpecifier, transformStencil, transpileBaseClass } from './transform.js';
-import type { StencilPluginOptions } from './options.js';
+import type { StencilCssOptions, StencilPluginOptions } from './options.js';
 
 export { getStencilCEM } from './project-scan.js';
 
@@ -234,14 +239,16 @@ export const unpluginStencil = createUnplugin(
     // What `options.types` generates `components.d.ts` with - set alongside hydratedFlag.
     let typesConfig: ComponentTypesConfig | null = null;
 
-    // The stencil config's CSS plugins (see `css-plugins.ts`) - set alongside hydratedFlag.
-    let cssPlugins: CssPluginsConfig | null = null;
+    // The component stylesheet pipeline's options: the plugin's `css` option, over Vite's own
+    // `css` config (merged in `configResolved`).
+    let cssOptions: StencilCssOptions | undefined = options.css;
 
     // Memoized so scanDocs() - a full project walk - runs at most once per build, however many
     // triggers ask for it.
     let projectScanPromise: Promise<void> | null = null;
     function ensureProjectScanned(): Promise<void> {
-      if (!projectScanPromise) projectScanPromise = scanDocs(filter, options.docs === true);
+      if (!projectScanPromise)
+        projectScanPromise = scanDocs(filter, options.docs === true, cssOptions);
       return projectScanPromise;
     }
 
@@ -262,10 +269,6 @@ export const unpluginStencil = createUnplugin(
         srcDir: resolve(projectRoot, merged.srcDir ?? 'src'),
         signalBacking: !!merged.signalBacking,
       };
-      const plugins = options.cssPlugins === false ? [] : getCssPlugins(merged.plugins);
-      cssPlugins = plugins.length
-        ? { plugins, rootDir: resolve(projectRoot, merged.rootDir ?? '.') }
-        : null;
     }
     // Some bundlers (rspack's `beforeCompile`) ask for the virtual stylesheets before `buildStart`.
     let stencilConfigLoaded: Promise<void> | null = null;
@@ -281,6 +284,7 @@ export const unpluginStencil = createUnplugin(
           cssOnlyComponentFiles,
           tagNames: getHydrateTagNames(docsRegistry.values()),
           hydratedFlag,
+          css: cssOptions,
         };
       },
       () => isDev,
@@ -384,7 +388,8 @@ export const unpluginStencil = createUnplugin(
           let anyChanged = false;
           for (const tag of cssFileToTagNames.get(file) ?? []) {
             const ownerFile = tagToFile.get(tag);
-            if (ownerFile && (await refreshComponentDocs(tag, ownerFile))) anyChanged = true;
+            if (ownerFile && (await refreshComponentDocs(tag, ownerFile, cssOptions)))
+              anyChanged = true;
           }
           if (anyChanged) notifyDocsChanged(server);
         }
@@ -436,7 +441,7 @@ export const unpluginStencil = createUnplugin(
       // actually changed (new/renamed prop, type update, JSDoc edit, etc.).
       // Pure implementation changes leave the CEM identical and fall through
       // to normal stencil:hmr so HMR is not disrupted.
-      if (options.docs && tsxTag && (await refreshComponentDocs(tsxTag, file))) {
+      if (options.docs && tsxTag && (await refreshComponentDocs(tsxTag, file, cssOptions))) {
         notifyDocsChanged(server);
       }
       for (const tagName of tagNames) {
@@ -537,7 +542,7 @@ export const unpluginStencil = createUnplugin(
         const result = await transformStencil(
           code,
           cleanId,
-          options,
+          { ...options, css: cssOptions },
           isDev,
           framework,
           registerBaseClass,
@@ -585,7 +590,7 @@ export const unpluginStencil = createUnplugin(
           this.addWatchFile(realPath);
           if (tag) trackCssFile(realPath, tag, id);
         }
-        const cssResult = await loadStencilCss(id, isDev, cssPlugins);
+        const cssResult = await loadStencilCss(id, isDev, cssOptions);
         if (cssResult) {
           if (tag) {
             for (const dep of cssResult.deps) {
@@ -647,10 +652,11 @@ export const unpluginStencil = createUnplugin(
           return { resolve: { alias: [virtualGlobalStylesheetAlias(virtualCss.dir)] } };
         },
 
-        configResolved(config: { command: string; root: string }) {
+        configResolved(config: { command: string; root: string; css?: StencilCssOptions }) {
           isDev = options.dev ?? config.command === 'serve';
           foldFlags = config.command === 'build' && options.mode !== 'spec-page';
           projectRoot = config.root;
+          cssOptions = mergeViteCssOptions(config.css, options.css, config.root);
         },
 
         // Vite only runs `handleHotUpdate` for changed files - adding or deleting a CSS-only

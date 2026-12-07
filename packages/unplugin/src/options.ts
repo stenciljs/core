@@ -10,12 +10,40 @@ type TranspileCompatKeys = 'lightDomPatches' | 'lifecycleDOMEvents' | 'initializ
  */
 export type StencilConfigSubset = Pick<
   StencilConfig,
-  'signalBacking' | 'hydratedFlag' | 'srcDir' | 'plugins'
+  'signalBacking' | 'hydratedFlag' | 'srcDir'
 > & {
-  /** The project root the config's relative paths resolve from. Defaults to the config's dir. */
-  rootDir?: string;
   compat?: Pick<ConfigCompat, TranspileCompatKeys>;
 };
+
+/** Options for one preprocessor (`sass` / `less`) - as Vite's `css.preprocessorOptions.<lang>`. */
+export interface PreprocessorOptions {
+  /**
+   * Prepended to every stylesheet - e.g. `@use "tokens" as *;`. A function gets the source and
+   * filename, and returns the new source (or, as in Vite, `{ content }` - a `map` is ignored).
+   */
+  additionalData?:
+    | string
+    | ((
+        source: string,
+        filename: string,
+      ) => string | { content: string } | Promise<string | { content: string }>);
+  /** Anything else is passed to the preprocessor - e.g. sass `loadPaths`, less `paths`. */
+  [option: string]: unknown;
+}
+
+/** Options for the component stylesheet pipeline - the same shape as Vite's `css` config. */
+export interface StencilCssOptions {
+  preprocessorOptions?: {
+    scss?: PreprocessorOptions;
+    sass?: PreprocessorOptions;
+    less?: PreprocessorOptions;
+  };
+  /**
+   * An inline PostCSS config (`{ plugins, ...processOptions }`), or the directory to load a
+   * `postcss.config.*` from. Defaults to the nearest `postcss.config.*` of each stylesheet.
+   */
+  postcss?: string | { plugins?: unknown[] };
+}
 
 export interface StencilPluginOptions {
   /**
@@ -98,14 +126,16 @@ export interface StencilPluginOptions {
   types?: boolean;
 
   /**
-   * Run the stencil config's CSS plugins (`plugins` with `pluginType: 'css'` - e.g.
-   * `@stencil/sass`, `@stencil-community/postcss`) on component stylesheets, as `stencil build`
-   * does - so their options (sass `includePaths`, `injectGlobalPaths`, postcss plugins) apply.
-   * A file no plugin handles goes through the built-in pipeline as before.
+   * Sass / Less / PostCSS options for component stylesheets, in the same shape as Vite's `css`
+   * config.
    *
-   * Defaults to `true`. Set `false` to use only the built-in pipeline.
+   * - Rollup, webpack, Rspack, esbuild: set them here - the plugin can't read those bundlers'
+   *   CSS config.
+   * - Vite: the plugin reads Vite's own `css.preprocessorOptions` / `css.postcss`, so you usually
+   *   don't need this. Set it only for component-only options: for each preprocessor, an option
+   *   set here replaces Vite's value, and the rest of Vite's options still apply.
    */
-  cssPlugins?: boolean;
+  css?: StencilCssOptions;
 
   /**
    * Stencil config flags that affect transpilation. The plugin automatically

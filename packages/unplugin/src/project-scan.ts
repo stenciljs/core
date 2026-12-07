@@ -21,6 +21,7 @@ import type {
 
 import { collectStyleDocsForComponent } from './css.js';
 import { resolveImportedTypes } from './resolve-types.js';
+import type { StencilCssOptions } from './options.js';
 
 export const docsRegistry = new Map<string, JsonDocsComponent>();
 
@@ -192,9 +193,14 @@ export async function rescanNewCssOnlyComponents(dir: string): Promise<void> {
  *
  * @param tag the custom-element tag name to refresh
  * @param filePath absolute path to the component's `.tsx`/`.ts` source
+ * @param cssOptions the `css` options, for compiling Sass / Less stylesheets
  * @returns `true` if the registry entry's content actually changed
  */
-export async function refreshComponentDocs(tag: string, filePath: string): Promise<boolean> {
+export async function refreshComponentDocs(
+  tag: string,
+  filePath: string,
+  cssOptions?: StencilCssOptions,
+): Promise<boolean> {
   const prevSnapshot = JSON.stringify(docsRegistry.get(tag));
   try {
     const code = readFileSync(filePath, 'utf-8');
@@ -202,7 +208,7 @@ export async function refreshComponentDocs(tag: string, filePath: string): Promi
 
     for (const item of result.data ?? []) {
       if (!item.tagName) continue;
-      await collectStyleDocsForComponent(item, filePath);
+      await collectStyleDocsForComponent(item, filePath, cssOptions);
       const component = cmpMetaToDocsComponent(item, filePath);
       resolveImportedTypes(component, filePath);
       docsRegistry.set(item.tagName, component);
@@ -277,11 +283,13 @@ export async function refreshComponentMeta(file: string): Promise<boolean> {
  * to `.css` files, since the default `include` (`/\.tsx?$/`) would otherwise exclude all of them.
  * @param collectStyleDocs Whether to also collect CSS custom-property docs for each component's
  * stylesheet(s) - the extra parse cost only pays off when `options.docs` is set.
+ * @param cssOptions The `css` options, for compiling Sass / Less stylesheets.
  * @returns A promise that resolves when the scan is complete.
  */
 export async function scanDocs(
   filter: (id: string) => boolean,
   collectStyleDocs: boolean,
+  cssOptions?: StencilCssOptions,
 ): Promise<void> {
   // module-level, so a later plugin instance in the same process (e.g. Vite restarting its dev
   // server after a config change) must start over rather than append
@@ -310,7 +318,7 @@ export async function scanDocs(
       if (!COMPONENT_DECORATOR_RE.test(code)) return;
       for (const item of await transpileComponentMeta(code, abs)) {
         if (!item.tagName) continue;
-        if (collectStyleDocs) await collectStyleDocsForComponent(item, abs);
+        if (collectStyleDocs) await collectStyleDocsForComponent(item, abs, cssOptions);
         const component = cmpMetaToDocsComponent(item, abs);
         resolveImportedTypes(component, abs);
         docsRegistry.set(item.tagName, component);
