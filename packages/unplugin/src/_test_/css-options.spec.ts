@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { loadStencilCss, mergeViteCssOptions, processCssFile } from '../css.js';
@@ -167,7 +167,7 @@ describe('mergeViteCssOptions', () => {
 
   it("resolves a `postcss` directory from Vite's root, as Vite does", () => {
     expect(mergeViteCssOptions({ postcss: './config' }, undefined, '/root').postcss).toBe(
-      join('/root', 'config'),
+      resolve('/root', 'config'),
     );
   });
 
