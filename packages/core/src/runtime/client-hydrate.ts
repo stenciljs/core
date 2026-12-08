@@ -9,6 +9,7 @@ import { createTime } from './profile';
 import {
   COMMENT_NODE_ID,
   CONTENT_REF_ID,
+  HOST_END_ATTR,
   HOST_END_ID,
   HYDRATE_CHILD_ID,
   HYDRATE_ID,
@@ -82,6 +83,7 @@ export const initializeClientHydrate = (
 
   hostElm[HYDRATE_ID] = hostId;
   hostElm.removeAttribute(HYDRATE_ID);
+  hostElm.removeAttribute(HOST_END_ATTR);
 
   hostRef.$vnode$ = clientHydrate(
     vnode,

@@ -1,7 +1,7 @@
 import { win } from 'virtual:platform';
 import type * as d from '@stencil/core';
 
-import { HOST_END_ID, HYDRATE_ID, NODE_TYPE } from './runtime-constants';
+import { HOST_END_ATTR, HOST_END_ID, HYDRATE_ID, NODE_TYPE } from './runtime-constants';
 
 /**
  * SSR hosts connected while the HTML parser is still inside them (streamed documents),
@@ -20,13 +20,20 @@ const parentOf = (node: Node) =>
 /**
  * The server writes a `HOST_END_ID` comment as an SSR host's last child, so the parser has
  * finished with the host once it's there (only whitespace, e.g. from `prettyHtml`, may follow -
- * as a single text node, since the parser merges adjacent text).
- * Hosts without one (e.g. from an older server) are held until the document has loaded.
+ * as a single text node, since the parser merges adjacent text). Client code that knows a
+ * host is complete can set `HOST_END_ATTR` on it instead.
+ * Hosts without either (e.g. from an older server) are held until the document has loaded.
  * @param elm the SSR host
  * @returns whether the host's subtree is fully parsed
  */
 const isParsed = (elm: Element) => {
-  if (parsedHosts.has(elm) || win.document.readyState !== 'loading') return true;
+  if (
+    parsedHosts.has(elm) ||
+    win.document.readyState !== 'loading' ||
+    elm.hasAttribute(HOST_END_ATTR)
+  ) {
+    return true;
+  }
   let n = elm.lastChild;
   if (n?.nodeType === NODE_TYPE.TextNode) n = n.previousSibling;
   return (
@@ -91,7 +98,7 @@ export const deferUntilParsed = (elm: d.HostElement) => {
   if (done) elm.__attachShadow?.();
 
   const observer = new MutationObserver(flush);
-  observer.observe(elm, { childList: true });
+  observer.observe(elm, { childList: true, attributeFilter: [HOST_END_ATTR] });
   pending.set(elm, observer);
   // releases hosts whose end marker never arrives (e.g. from an older server);
   // the browser ignores re-adding the same listener

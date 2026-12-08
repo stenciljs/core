@@ -1,10 +1,10 @@
 import type * as d from '@stencil/core';
 
-import { HYDRATE_CHILD_ID, HYDRATE_ID } from '../../../runtime/runtime-constants';
+import { HOST_END_ATTR, HYDRATE_CHILD_ID, HYDRATE_ID } from '../../../runtime/runtime-constants';
 import { buildError, relative, toDashCase } from '../../../utils';
 
 /** Attributes server rendering writes on component hosts and the nodes they render. */
-const SSR_ATTRIBUTES = new Set([HYDRATE_ID, HYDRATE_CHILD_ID, 's-sn', 's-mode']);
+const SSR_ATTRIBUTES = new Set([HYDRATE_ID, HYDRATE_CHILD_ID, HOST_END_ATTR, 's-sn', 's-mode']);
 
 /**
  * Report props whose attribute would collide with one server rendering writes (`@Prop() sId` is
