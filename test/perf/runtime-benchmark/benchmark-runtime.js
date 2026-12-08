@@ -49,7 +49,9 @@ function startServer() {
           res.writeHead(404);
           res.end('Not found');
         } else {
-          res.writeHead(200, { 'Content-Type': contentTypes[ext] || 'text/plain' });
+          res.writeHead(200, {
+            'Content-Type': contentTypes[ext] || 'text/plain',
+          });
           res.end(content);
         }
       });
@@ -73,6 +75,10 @@ const BENCHMARK_LABELS = {
   create10k: 'Create 10,000 rows',
   append: 'Append 1,000 rows',
   clear: 'Clear rows',
+  slotCreate: 'Slot: render 1,000 slotted',
+  slotAppend: 'Slot: append 1,000',
+  slotRemove: 'Slot: remove 1,000',
+  slotToggle: 'Slot: toggle slot x5',
 };
 
 function generateMarkdown(results, history) {
@@ -147,6 +153,73 @@ async function runBenchmark(page, fn) {
 
     const end = await page.evaluate(() => performance.now());
     times.push(end - start);
+  }
+
+  return times;
+}
+
+/**
+ * Times slot relocation in a non-shadow component (`perf-slot-list`), 1,000 slotted items.
+ * Each run uses fresh elements; timing happens in the page.
+ */
+async function runSlotBenchmark(page, scenario) {
+  const times = [];
+
+  for (let i = 0; i < RUNS_PER_BENCHMARK; i++) {
+    times.push(
+      await page.evaluate(
+        async ({ scenario, items }) => {
+          const settle = () =>
+            new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const make = (n) => {
+            const el = document.createElement('div');
+            el.textContent = `item ${n}`;
+            return el;
+          };
+          const ready = async (host) => {
+            await host.componentOnReady();
+            await settle();
+          };
+          const host = document.createElement('perf-slot-list');
+          const children = Array.from({ length: items }, (_, n) => make(n));
+          let start;
+
+          if (scenario === 'create') {
+            host.append(...children);
+            start = performance.now();
+            document.body.appendChild(host);
+            await ready(host);
+          } else {
+            if (scenario === 'toggle') host.append(...children);
+            document.body.appendChild(host);
+            await ready(host);
+            start = performance.now();
+            if (scenario === 'append' || scenario === 'remove') {
+              for (const el of children) host.appendChild(el);
+              await settle();
+            }
+            if (scenario === 'remove') {
+              start = performance.now();
+              for (const el of children) host.removeChild(el);
+              await settle();
+            }
+            if (scenario === 'toggle') {
+              for (let t = 0; t < 5; t++) {
+                host.showSlot = false;
+                await ready(host);
+                host.showSlot = true;
+                await ready(host);
+              }
+            }
+          }
+
+          const elapsed = performance.now() - start;
+          host.remove();
+          return elapsed;
+        },
+        { scenario, items: 1000 },
+      ),
+    );
   }
 
   return times;
@@ -301,6 +374,18 @@ async function main() {
       }),
     );
     printStats('Clear rows', benchmarks.clear);
+
+    await page.evaluate(() => customElements.whenDefined('perf-slot-list'));
+    for (const [key, scenario] of [
+      ['slotCreate', 'create'],
+      ['slotAppend', 'append'],
+      ['slotRemove', 'remove'],
+      ['slotToggle', 'toggle'],
+    ]) {
+      console.log(`\nRunning: ${BENCHMARK_LABELS[key]}...`);
+      benchmarks[key] = calculateStats(await runSlotBenchmark(page, scenario));
+      printStats(BENCHMARK_LABELS[key], benchmarks[key]);
+    }
 
     // Save results
     const results = {

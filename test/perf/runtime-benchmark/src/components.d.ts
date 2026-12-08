@@ -16,6 +16,15 @@ export namespace Components {
         "swapRows": () => Promise<void>;
         "update": () => Promise<void>;
     }
+    /**
+     * A non-shadow component whose content is relocated into `<slot>`s, for the slot benchmarks.
+     */
+    interface PerfSlotList {
+        /**
+          * @default true
+         */
+        "showSlot": boolean;
+    }
 }
 declare global {
     interface HTMLPerfRowsElement extends Components.PerfRows, HTMLStencilElement {
@@ -24,15 +33,40 @@ declare global {
         prototype: HTMLPerfRowsElement;
         new (): HTMLPerfRowsElement;
     };
+    /**
+     * A non-shadow component whose content is relocated into `<slot>`s, for the slot benchmarks.
+     */
+    interface HTMLPerfSlotListElement extends Components.PerfSlotList, HTMLStencilElement {
+    }
+    var HTMLPerfSlotListElement: {
+        prototype: HTMLPerfSlotListElement;
+        new (): HTMLPerfSlotListElement;
+    };
     interface HTMLElementTagNameMap {
         "perf-rows": HTMLPerfRowsElement;
+        "perf-slot-list": HTMLPerfSlotListElement;
     }
 }
 declare namespace LocalJSX {
     interface PerfRows {
     }
+    /**
+     * A non-shadow component whose content is relocated into `<slot>`s, for the slot benchmarks.
+     */
+    interface PerfSlotList {
+        /**
+          * @default true
+         */
+        "showSlot"?: boolean;
+    }
+
+    interface PerfSlotListAttributes {
+        "showSlot": boolean;
+    }
+
     interface IntrinsicElements {
         "perf-rows": PerfRows;
+        "perf-slot-list": Omit<PerfSlotList, keyof PerfSlotListAttributes> & { [K in keyof PerfSlotList & keyof PerfSlotListAttributes]?: PerfSlotList[K] } & { [K in keyof PerfSlotList & keyof PerfSlotListAttributes as `attr:${K}`]?: PerfSlotListAttributes[K] } & { [K in keyof PerfSlotList & keyof PerfSlotListAttributes as `prop:${K}`]?: PerfSlotList[K] };
     }
 }
 export { LocalJSX as JSX };
@@ -40,6 +74,10 @@ declare module "@stencil/core" {
     export namespace JSX {
         interface IntrinsicElements {
             "perf-rows": LocalJSX.IntrinsicElements["perf-rows"] & JSXBase.HTMLAttributes<HTMLPerfRowsElement>;
+            /**
+             * A non-shadow component whose content is relocated into `<slot>`s, for the slot benchmarks.
+             */
+            "perf-slot-list": LocalJSX.IntrinsicElements["perf-slot-list"] & JSXBase.HTMLAttributes<HTMLPerfSlotListElement>;
         }
     }
 }
