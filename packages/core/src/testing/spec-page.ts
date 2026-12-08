@@ -10,6 +10,7 @@ import type {
 } from '@stencil/core';
 
 import { getBuildFeatures } from '../compiler/app-core/app-data';
+import { rootAppliedStyles } from '../runtime/styles';
 import { formatLazyBundleRuntimeMeta } from '../utils';
 import { CMP_FLAGS } from '../utils/constants';
 import {
@@ -49,6 +50,8 @@ export async function newSpecPage(opts: NewSpecPageOptions): Promise<SpecPage> {
   // reset the platform for this new test
   resetPlatform(opts.platform ?? {});
   resetBuildConditionals(BUILD);
+  // the reset document keeps its `<head>` element, so forget the styles applied to it
+  rootAppliedStyles.delete(win.document.head);
 
   if (Array.isArray(opts.components)) {
     registerComponents(opts.components);

@@ -1,7 +1,7 @@
 <nested-cmp-parent custom-hydrate-flag="" s-id="1">
   <template shadowrootmode="open">
     <style sty-id="sc-nested-cmp-parent">
-      .sc-nested-scope-cmp-h{color:green}slot,slot-fb{display:contents}slot[hidden],slot-fb[hidden]{display:none}slot:has(:not(slot:empty))+slot-fb,slot:not(:empty):not(:has(*))+slot-fb{display:none}:host{display:inline-block}
+      slot,slot-fb{display:contents}slot[hidden],slot-fb[hidden]{display:none}slot:has(:not(slot:empty))+slot-fb,slot:not(:empty):not(:has(*))+slot-fb{display:none}.sc-nested-scope-cmp-h{color:green}:host{display:inline-block}
     </style>
     <div c-id="1.0.0.0" class="some-class">
       <nested-scope-cmp c-id="1.1.1.0" class="sc-nested-scope-cmp-h" custom-hydrate-flag="" s-id="3">

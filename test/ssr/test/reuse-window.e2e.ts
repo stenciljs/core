@@ -49,7 +49,9 @@ test.describe('reuseWindow', () => {
       const html = await render('<scoped-ssr-child-cmp>x</scoped-ssr-child-cmp>', {
         reuseWindow: true,
       });
-      expect(html).toMatch(/^<style sty-id="sc-scoped-ssr-child-cmp">/);
+      expect(html).toMatch(
+        /^<style sty-id="slot-fb">[^<]*<\/style><style sty-id="sc-scoped-ssr-child-cmp">/,
+      );
     }
   });
 

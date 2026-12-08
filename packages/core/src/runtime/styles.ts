@@ -82,27 +82,6 @@ const createStylesheetForWindow = (container: Node, cssText: string): CSSStyleSh
 };
 
 /**
- * Get the style for a component, appending slot fallback CSS if needed.
- * Returns a new value without mutating the cached style.
- *
- * @param style - the style string or CSSStyleSheet to process
- * @returns the style (string or CSSStyleSheet) with slot CSS appended if needed, or undefined
- */
-const getStyleWithSlotCss = (
-  style: string | CSSStyleSheet | undefined,
-): string | CSSStyleSheet | undefined => {
-  // Component needs slot fallback CSS
-  if (!style) {
-    return SLOT_FB_CSS;
-  }
-  if (typeof style === 'string') {
-    return style + SLOT_FB_CSS;
-  }
-
-  return style;
-};
-
-/**
  * Register the styles for a component by creating a stylesheet and then
  * registering it under the component's scope ID in a `WeakMap` for later use.
  *
@@ -145,26 +124,48 @@ export const addStyle = (
 
   if (!win.document) return scopeId;
 
-  let style = styles.get(scopeId);
-
-  if (BUILD.slotRelocation && cmpMeta.$flags$ & CMP_FLAGS.hasSlotRelocation) {
-    style = getStyleWithSlotCss(style);
-  }
-
   // Determine the style container:
   // - Keep shadow roots (DocumentFragment) as-is
   // - For closed shadow DOM during SSR, the host element is passed directly - keep it
   // - Otherwise, fallback to the document (for when element is not connected)
-  const isClosedShadowSSR =
+  const isClosedShadowSSR = !!(
     BUILD.hydrateServerSide &&
     BUILD.shadowModeClosed &&
     cmpMeta.$flags$ & CMP_FLAGS.shadowNeedsScopedCss &&
-    cmpMeta.$flags$ & CMP_FLAGS.shadowModeClosed;
+    cmpMeta.$flags$ & CMP_FLAGS.shadowModeClosed
+  );
 
   if (styleContainerNode.nodeType !== NODE_TYPE.DocumentFragment && !isClosedShadowSSR) {
     styleContainerNode = win.document;
   }
 
+  applyStyle(styleContainerNode, scopeId, styles.get(scopeId), cmpMeta.$flags$, isClosedShadowSSR);
+
+  // shared by every non-shadow component in the same document / shadow root
+  if (BUILD.slotRelocation && cmpMeta.$flags$ & CMP_FLAGS.hasSlotRelocation) {
+    applyStyle(styleContainerNode, SLOT_FB_STYLE_ID, SLOT_FB_CSS, 0, false);
+  }
+
+  return scopeId;
+};
+
+/**
+ * Attach a style to a container once: a `<style>` (document head, or a shadow root without
+ * constructable stylesheet support) or an adopted sheet.
+ *
+ * @param styleContainerNode the document, shadow root, or (closed shadow SSR) host element
+ * @param scopeId the key the style is tracked under, per container
+ * @param style the style text or sheet
+ * @param flags the owning component's `CMP_FLAGS`
+ * @param isClosedShadowSSR whether styles are inlined into a closed shadow host for SSR
+ */
+const applyStyle = (
+  styleContainerNode: any,
+  scopeId: string,
+  style: string | CSSStyleSheet | undefined,
+  flags: number,
+  isClosedShadowSSR: boolean,
+) => {
   if (style) {
     if (typeof style === 'string') {
       styleContainerNode = styleContainerNode.head || (styleContainerNode as HTMLElement);
@@ -198,16 +199,10 @@ export const addStyle = (
           styleElm.setAttribute(HYDRATED_STYLE_ID, scopeId);
         }
 
-        // Mark elements where slot-fb CSS was appended so the HMR updater
-        // knows to re-append it when the style text is replaced
-        if (BUILD.hotModuleReplacement && cmpMeta.$flags$ & CMP_FLAGS.hasSlotRelocation) {
-          styleElm.setAttribute('data-slot-fb', '');
-        }
-
         /**
          * attach styles at the end of the head tag if we render scoped components
          */
-        if (!(cmpMeta.$flags$ & CMP_FLAGS.shadowDomEncapsulation)) {
+        if (!(flags & CMP_FLAGS.shadowDomEncapsulation)) {
           if (styleContainerNode.nodeName === 'HEAD') {
             /**
              * if the page contains preconnect links, we want to insert the styles
@@ -257,7 +252,7 @@ export const addStyle = (
         /**
          * attach styles at the beginning of a shadow root node if we render shadow components
          */
-        if (cmpMeta.$flags$ & CMP_FLAGS.shadowDomEncapsulation) {
+        if (flags & CMP_FLAGS.shadowDomEncapsulation) {
           // For closed shadow DOM SSR (styles inlined into host element), prepend to be first child
           // For regular shadow DOM, append to the shadow root
           if (isClosedShadowSSR) {
@@ -294,20 +289,6 @@ export const addStyle = (
         adoptStylesheet(styleContainerNode, stylesheet);
         appliedStyles.add(scopeId);
 
-        // a constructed sheet can't have the slot CSS appended (see `getStyleWithSlotCss`): adopt
-        // it as a sheet of its own, once per container
-        if (
-          BUILD.slotRelocation &&
-          cmpMeta.$flags$ & CMP_FLAGS.hasSlotRelocation &&
-          !appliedStyles.has(SLOT_FB_STYLE_ID)
-        ) {
-          adoptStylesheet(
-            styleContainerNode,
-            createStylesheetForWindow(styleContainerNode, SLOT_FB_CSS),
-          );
-          appliedStyles.add(SLOT_FB_STYLE_ID);
-        }
-
         // Remove SSR style element from shadow root now that adoptedStyleSheets is in use
         // Only remove from shadow roots, not from document head (for scoped components)
         if (BUILD.hydrateClientSide && 'host' in styleContainerNode) {
@@ -321,8 +302,6 @@ export const addStyle = (
       }
     }
   }
-
-  return scopeId;
 };
 
 /**

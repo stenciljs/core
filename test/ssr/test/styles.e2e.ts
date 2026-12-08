@@ -57,14 +57,9 @@ test.describe('styles and modes', () => {
       );
       await page.setContent(html || '');
 
-      const styles = page.locator('style');
-      await expect(styles).toHaveCount(2);
-
-      const style0Text = await styles.nth(0).textContent();
-      const style1Text = await styles.nth(1).textContent();
-
-      expect(style0Text).not.toContain('.sc-non-shadow-child-h');
-      expect(style1Text).toContain('.sc-non-shadow-child-h');
+      await expect(page.locator('style[sty-id="sc-non-shadow-child"]')).toHaveCount(1);
+      // one shared slot sheet, not one per component
+      await expect(page.locator('style[sty-id="slot-fb"]')).toHaveCount(1);
 
       // scoped sheets stay in the head; only shadow components' sheets are adopted
       const adoptedRules = await page.evaluate(() =>
@@ -83,7 +78,9 @@ test.describe('styles and modes', () => {
       });
 
       // the fragment carries the styles that a full document would have put in <head>
-      expect(html || '').toMatch(/^<style sty-id="sc-scoped-ssr-child-cmp">/);
+      expect(html || '').toMatch(
+        /^<style sty-id="slot-fb">[^<]*<\/style><style sty-id="sc-scoped-ssr-child-cmp">/,
+      );
 
       await page.setContent(html || '');
       const borderColor = await page
