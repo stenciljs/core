@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import { extname, join } from 'node:path';
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { test } from '@stencil/playwright';
 
 // @ts-ignore may not be existing when project hasn't been built
@@ -101,6 +101,36 @@ const splitBefore = (html: string, markers: string[]) => {
   return chunks;
 };
 
+/**
+ * Load `url` and report when `cmp-dsd` hydrated (lost `s-id`) and when the stream's tail `<p>`
+ * arrived. Timed in the page: Playwright's own polling can stall until the stream moves on.
+ */
+const hydrationVsTail = async (page: Page, url: string) => {
+  await page.addInitScript(() => {
+    const timer = setInterval(() => {
+      const host =
+        document.querySelector('cmp-dsd') ??
+        document.querySelector('section')?.shadowRoot?.querySelector('cmp-dsd');
+      if (host && !host.hasAttribute('s-id')) {
+        window.hydratedAt = performance.now();
+        clearInterval(timer);
+      }
+    }, 10);
+    new MutationObserver(() => {
+      if (!window.tailAt && document.body?.querySelector('p')) window.tailAt = performance.now();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto(url);
+  return page.evaluate(() => ({ hydratedAt: window.hydratedAt, tailAt: window.tailAt }));
+};
+
+declare global {
+  interface Window {
+    hydratedAt?: number;
+    tailAt?: number;
+  }
+}
+
 for (const loader of ['lazy', 'standalone'] as const) {
   test.describe(`streaming SSR (${loader})`, () => {
     let server: Server | undefined;
@@ -159,13 +189,14 @@ for (const loader of ['lazy', 'standalone'] as const) {
         serializeShadowRoot: 'declarative-shadow-dom',
         fullDocument: false,
       });
-      // nothing changes the document's light DOM until the tail arrives
       const started = await startServer(
         {
           tags: ['cmp-dsd'],
           loader,
           chunks: [
+            // `<section>`'s shadow root belongs to no Stencil host
             `<section><template shadowrootmode="open">${html}</template></section>`,
+            // the next change to the document, a second later
             '<p>tail</p>',
           ],
         },
@@ -173,27 +204,35 @@ for (const loader of ['lazy', 'standalone'] as const) {
       );
       server = started.server;
 
-      // timed in the page: Playwright's own polling can stall until the stream moves on
-      await page.addInitScript(() => {
-        const w = window as unknown as Record<string, number>;
-        const timer = setInterval(() => {
-          const host = document.querySelector('section')?.shadowRoot?.querySelector('cmp-dsd');
-          if (host && !host.hasAttribute('s-id')) {
-            w.hydratedAt = performance.now();
-            clearInterval(timer);
-          }
-        }, 10);
-        new MutationObserver(() => {
-          if (!w.tailAt && document.body?.querySelector('p')) w.tailAt = performance.now();
-        }).observe(document, { childList: true, subtree: true });
-      });
-      await page.goto(started.url);
+      const { hydratedAt, tailAt } = await hydrationVsTail(page, started.url);
+      expect(hydratedAt).toBeLessThan(tailAt!);
+    });
 
-      const { hydratedAt, tailAt } = await page.evaluate(() => {
-        const w = window as unknown as Record<string, number>;
-        return { hydratedAt: w.hydratedAt, tailAt: w.tailAt };
+    test('hydrates a host without its end marker once `s-end` is set while the document loads', async ({
+      page,
+    }) => {
+      const { html } = await renderToString('<cmp-dsd initial-counter="5"></cmp-dsd>', {
+        serializeShadowRoot: 'declarative-shadow-dom',
+        fullDocument: false,
       });
-      expect(hydratedAt).toBeLessThan(tailAt);
+      const started = await startServer(
+        {
+          tags: ['cmp-dsd'],
+          loader,
+          chunks: [
+            // as a framework wrapper that rebuilt the host's children would leave it
+            html!.replace(/<!--e\.\d+-->/, '') +
+              `<script>document.querySelector('cmp-dsd').setAttribute('s-end', '')</script>`,
+            '<p>tail</p>',
+          ],
+        },
+        1000,
+      );
+      server = started.server;
+
+      const { hydratedAt, tailAt } = await hydrationVsTail(page, started.url);
+      expect(hydratedAt).toBeLessThan(tailAt!);
+      expect(await page.locator('cmp-dsd').evaluate((el) => el.hasAttribute('s-end'))).toBe(false);
     });
 
     for (const splitAt of ['<template shadowrootmode', '<p', '<span>Slotted']) {

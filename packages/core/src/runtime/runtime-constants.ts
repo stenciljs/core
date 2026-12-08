@@ -65,6 +65,11 @@ export const COMMENT_NODE_ID = 'c';
 export const HOST_END_ID = 'e';
 
 export const HYDRATE_ID = 's-id';
+/**
+ * Set on an SSR host by client code that knows its markup is complete (e.g. a framework wrapper
+ * that rebuilt the host's children, losing its `HOST_END_ID` comment). The parse gate releases it.
+ */
+export const HOST_END_ATTR = 's-end';
 export const HYDRATED_STYLE_ID = 'sty-id';
 export const HYDRATE_CHILD_ID = 'c-id';
 /**

@@ -20,10 +20,16 @@ const run = (properties: d.ComponentCompilerProperty[]) => {
 
 describe('validateSsrReservedAttributes', () => {
   it('reports props whose attribute Stencil writes during SSR', () => {
-    const diagnostics = run([prop('sId', 's-id'), prop('sSn', 's-sn'), prop('heading', 'heading')]);
+    const diagnostics = run([
+      prop('sId', 's-id'),
+      prop('sSn', 's-sn'),
+      prop('sEnd', 's-end'),
+      prop('heading', 'heading'),
+    ]);
     expect(diagnostics.map((d) => d.messageText)).toEqual([
       expect.stringContaining('The "sId" prop of <my-cmp> uses the attribute "s-id"'),
       expect.stringContaining('The "sSn" prop of <my-cmp> uses the attribute "s-sn"'),
+      expect.stringContaining('The "sEnd" prop of <my-cmp> uses the attribute "s-end"'),
     ]);
     expect(diagnostics[0].level).toBe('error');
     expect(diagnostics[0].absFilePath).toBe('/src/my-cmp.tsx');
