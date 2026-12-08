@@ -8,10 +8,8 @@ import {
   dispatchSlotChangeEvent,
   findSlotFromSlottedNode,
   getHostSlotNodes,
-  getSlotChildSiblings,
   getSlotName,
   getSlottedChildNodes,
-  updateFallbackSlotVisibility,
 } from './slot-polyfill-utils';
 
 /// HOST ELEMENTS ///
@@ -98,27 +96,12 @@ export const patchSlotAppendChild = (HostElementPrototype: any) => {
   HostElementPrototype.__appendChild = HostElementPrototype.appendChild;
 
   HostElementPrototype.appendChild = function (this: d.RenderNode, newChild: d.RenderNode) {
-    const { slotName, slotNode } = findSlotFromSlottedNode(newChild, this);
+    const { slotNode } = findSlotFromSlottedNode(newChild, this);
     if (slotNode) {
       addSlotRelocateNode(newChild, slotNode);
       patchSlottedNode(newChild);
-
-      const slotChildNodes = getSlotChildSiblings(slotNode, slotName);
-      const appendAfter = slotChildNodes[slotChildNodes.length - 1];
-      const slotWasEmpty = slotChildNodes.every((node) => node['s-sr']);
-
-      const parent = internalCall(appendAfter, 'parentNode') as d.RenderNode;
-      const insertedNode: d.RenderNode = internalCall(parent, 'insertBefore')(
-        newChild,
-        appendAfter.nextSibling,
-      );
+      const insertedNode: d.RenderNode = internalCall(slotNode, 'appendChild')(newChild);
       dispatchSlotChangeEvent(slotNode);
-
-      // Fallback visibility only changes when a slot goes from empty to having content
-      if (slotWasEmpty) {
-        updateFallbackSlotVisibility(this);
-      }
-
       return insertedNode;
     }
     return (this as any).__appendChild(newChild);
@@ -137,17 +120,12 @@ export const patchSlotRemoveChild = (ElementPrototype: any) => {
   ElementPrototype.__removeChild = ElementPrototype.removeChild;
 
   ElementPrototype.removeChild = function (this: d.RenderNode, toRemove: d.RenderNode) {
-    if (toRemove && typeof toRemove['s-sn'] !== 'undefined') {
-      const childNodes = (this as any).__childNodes || this.childNodes;
-      const slotNode = getHostSlotNodes(childNodes, this.tagName, toRemove['s-sn'])[0];
-      if (slotNode && toRemove.isConnected) {
-        removeSlottedNode(toRemove);
-        dispatchSlotChangeEvent(slotNode);
-        // Check if there is fallback content that should be displayed if that
-        // was the last node in the slot
-        updateFallbackSlotVisibility(this);
-        return;
-      }
+    // a slotted node lives inside its `<slot>` element; SLOT_FB_CSS handles the fallback
+    const slotParent = toRemove && (internalCall(toRemove, 'parentNode') as d.RenderNode | null);
+    if (slotParent?.['s-sr'] && toRemove.isConnected) {
+      removeSlottedNode(toRemove);
+      dispatchSlotChangeEvent(slotParent);
+      return toRemove;
     }
     return (this as any).__removeChild(toRemove);
   };
@@ -176,16 +154,9 @@ export const patchSlotPrepend = (HostElementPrototype: HTMLElement) => {
       if (slotNode) {
         addSlotRelocateNode(newChild, slotNode, true);
         patchSlottedNode(newChild);
-        const slotChildNodes = getSlotChildSiblings(slotNode, slotName);
-        const appendAfter = slotChildNodes[0];
-
-        const parent = internalCall(appendAfter, 'parentNode') as d.RenderNode;
-        const toReturn = internalCall(parent, 'insertBefore')(
-          newChild,
-          internalCall(appendAfter, 'nextSibling'),
-        );
+        internalCall(slotNode, 'prepend')(newChild);
         dispatchSlotChangeEvent(slotNode);
-        return toReturn;
+        return;
       }
 
       if (newChild.nodeType === 1 && !!newChild.getAttribute('slot')) {
@@ -596,8 +567,7 @@ const removeSlottedNode = (node: d.RenderNode) => {
 
 /**
  * Patches `remove()` on a node slotted into a non-shadow component, so that removing it fires
- * `slotchange` on its slot (and updates fallback content), as removing a node from a native slot
- * does. Stencil's own node moves, while `isTmpDisconnected` is set, don't fire it.
+ * `slotchange` on its slot, as removing a node from a native slot does. Stencil's own node moves, while `isTmpDisconnected` is set, don't fire it.
  *
  * @param node the slotted node to patch
  */
@@ -607,12 +577,10 @@ const patchSlottedRemove = (node: Node) => {
   (child as any).__remove = child.remove;
 
   child.remove = function (this: d.PatchedSlotNode) {
-    const host = this['s-ol']?.parentElement;
     const { slotNode } = findSlotFromSlottedNode(this);
     removeSlottedNode(this as d.RenderNode);
     if (slotNode && !(plt.$flags$ & PLATFORM_FLAGS.isTmpDisconnected)) {
       dispatchSlotChangeEvent(slotNode);
-      updateFallbackSlotVisibility(host);
     }
   };
 };

@@ -15,6 +15,9 @@ import { getShadowRoot } from './element';
 import { createTime } from './profile';
 import { HYDRATED_STYLE_ID, NODE_TYPE, SLOT_FB_CSS } from './runtime-constants';
 
+/** Applied-styles key of the shared slot fallback stylesheet. */
+const SLOT_FB_STYLE_ID = 'slot-fb';
+
 export const rootAppliedStyles: d.RootAppliedStyleMap = /*@__PURE__*/ new WeakMap();
 
 /**
@@ -144,7 +147,7 @@ export const addStyle = (
 
   let style = styles.get(scopeId);
 
-  if (cmpMeta.$flags$ & CMP_FLAGS.hasSlotRelocation) {
+  if (BUILD.slotRelocation && cmpMeta.$flags$ & CMP_FLAGS.hasSlotRelocation) {
     style = getStyleWithSlotCss(style);
   }
 
@@ -258,6 +261,10 @@ export const addStyle = (
           // For closed shadow DOM SSR (styles inlined into host element), prepend to be first child
           // For regular shadow DOM, append to the shadow root
           if (isClosedShadowSSR) {
+            // the host's own node, not light DOM content to relocate into a slot
+            (styleElm as unknown as d.RenderNode)['s-hn'] = (
+              styleContainerNode as HTMLElement
+            ).tagName;
             (styleContainerNode as HTMLElement).prepend(styleElm);
           } else {
             styleContainerNode.insertBefore(styleElm, null);
@@ -286,6 +293,20 @@ export const addStyle = (
         }
         adoptStylesheet(styleContainerNode, stylesheet);
         appliedStyles.add(scopeId);
+
+        // a constructed sheet can't have the slot CSS appended (see `getStyleWithSlotCss`): adopt
+        // it as a sheet of its own, once per container
+        if (
+          BUILD.slotRelocation &&
+          cmpMeta.$flags$ & CMP_FLAGS.hasSlotRelocation &&
+          !appliedStyles.has(SLOT_FB_STYLE_ID)
+        ) {
+          adoptStylesheet(
+            styleContainerNode,
+            createStylesheetForWindow(styleContainerNode, SLOT_FB_CSS),
+          );
+          appliedStyles.add(SLOT_FB_STYLE_ID);
+        }
 
         // Remove SSR style element from shadow root now that adoptedStyleSheets is in use
         // Only remove from shadow roots, not from document head (for scoped components)

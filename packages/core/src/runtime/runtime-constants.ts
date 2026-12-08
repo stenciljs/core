@@ -5,16 +5,6 @@ import type * as d from '@stencil/core';
  */
 export const VNODE_FLAGS = {
   /**
-   * Whether or not a vdom node is a slot reference
-   */
-  isSlotReference: 1 << 0,
-
-  /**
-   * Whether or not a slot element has fallback content
-   */
-  isSlotFallback: 1 << 1,
-
-  /**
    * Whether or not an element is a host element
    */
   isHost: 1 << 2,
@@ -58,7 +48,6 @@ export const NODE_TYPE = {
 
 export const CONTENT_REF_ID = 'r';
 export const ORG_LOCATION_ID = 'o';
-export const SLOT_NODE_ID = 's';
 export const TEXT_NODE_ID = 't';
 export const COMMENT_NODE_ID = 'c';
 /** Last child of an SSR host: the parser has finished the host once it's there. */
@@ -89,12 +78,14 @@ export const DEFAULT_DOC_DATA = {
 };
 
 /**
- * Constant for styles to be globally applied to `slot-fb` elements for pseudo-slot behavior.
- *
- * Two cascading rules must be used instead of a `:not()` selector due to Stencil browser
- * support as of Stencil v4.
+ * CSS for the light DOM slot polyfill. `<slot>` gets `display:contents` (as the UA stylesheet
+ * does, but explicit for SSR / test environments), and `[hidden]` has to be restated because an
+ * author `display` beats the UA's `[hidden]{display:none}`. `<slot-fb>` shows unless its
+ * preceding `<slot>` has content: an element other than an empty forwarded `<slot>`
+ * (`:has()` can't see text nodes), or only text (`:not(:empty):not(:has(*))`).
  */
-export const SLOT_FB_CSS = 'slot-fb{display:contents}slot-fb[hidden]{display:none}';
+export const SLOT_FB_CSS =
+  'slot,slot-fb{display:contents}slot[hidden],slot-fb[hidden]{display:none}slot:has(:not(slot:empty))+slot-fb,slot:not(:empty):not(:has(*))+slot-fb{display:none}';
 
 export const XLINK_NS = 'http://www.w3.org/1999/xlink';
 

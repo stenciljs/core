@@ -272,15 +272,16 @@ test.describe('client hydration', () => {
       expect(html || '').toBe(`<nested-cmp-parent custom-hydrate-flag="" s-id="1">
   <template shadowrootmode="open">
     <style sty-id="sc-nested-cmp-parent">
-      .sc-nested-scope-cmp-h{color:green}slot-fb{display:contents}slot-fb[hidden]{display:none}:host{display:inline-block}
+      .sc-nested-scope-cmp-h{color:green}slot,slot-fb{display:contents}slot[hidden],slot-fb[hidden]{display:none}slot:has(:not(slot:empty))+slot-fb,slot:not(:empty):not(:has(*))+slot-fb{display:none}:host{display:inline-block}
     </style>
     <div c-id="1.0.0.0" class="some-class">
       <nested-scope-cmp c-id="1.1.1.0" class="sc-nested-scope-cmp-h" custom-hydrate-flag="" s-id="3">
         <!--r.3-->
         <!--o.1.2.c-->
-        <div c-id="3.0.0.0" class="sc-nested-scope-cmp sc-nested-scope-cmp-s some-scope-class">
-          <!--s.3.1.1.0.-->
-          <slot c-id="1.2.2.0" s-sn=""></slot>
+        <div c-id="3.0.0.0" class="sc-nested-scope-cmp some-scope-class">
+          <slot c-id="3.1.1.0" class="sc-nested-scope-cmp sc-nested-scope-cmp-s">
+            <slot c-id="1.2.2.0"></slot>
+          </slot>
         </div>
         <!--e.3-->
       </nested-scope-cmp>
@@ -546,9 +547,11 @@ test.describe('client hydration', () => {
         serializeShadowRoot: 'scoped',
       });
       expect(html || '').toMatch(
-        /<scoped-ssr-child-cmp[^>]*>(?:(?!<\/scoped-ssr-child-cmp>)[\s\S])*<div[^>]*>(?:<!--[^>]*-->)*slotted text<\/div>/,
+        /<scoped-ssr-child-cmp[^>]*>(?:(?!<\/scoped-ssr-child-cmp>)[\s\S])*<div[^>]*><slot[^>]*>(?:<!--[^>]*-->)*slotted text<\/slot><\/div>/,
       );
-      expect(html || '').toMatch(/<p class="plain-slot"[^>]*>(?:<!--[^>]*-->)*slotted text<\/p>/);
+      expect(html || '').toMatch(
+        /<p class="plain-slot"[^>]*><slot[^>]*>(?:<!--[^>]*-->)*slotted text<\/slot><\/p>/,
+      );
     });
 
     test('keeps slotted content when a scoped component removes and re-renders its slot', async ({

@@ -11,11 +11,26 @@ async function getNonShadowElementOrder(page: Page, parent: string) {
     const el = document.querySelector(parent);
     if (!el) return { internal: [], external: [] };
     const external = Array.from(el.children).map((el) => el.tagName);
-    const internal = (Array.from((el as any).__children || []) as HTMLElement[]).map(
-      (el) => el.tagName,
+    // a `<slot>` is listed with the elements it holds, e.g. `SLOT[P]`
+    const internal = (Array.from((el as any).__children || []) as HTMLElement[]).map((el) =>
+      el.tagName === 'SLOT'
+        ? `SLOT[${Array.from(el.children, (c) => c.tagName).join(',')}]`
+        : el.tagName,
     );
     return { internal, external };
   }, parent);
+}
+
+/** Whether the nth match's content renders (`<slot-fb>` itself is `display: contents`). */
+async function fallbackShown(page: Page, selector: string, index = 0) {
+  return await page.evaluate(
+    ([selector, index]) => {
+      const range = document.createRange();
+      range.selectNodeContents(document.querySelectorAll(selector as string)[index as number]);
+      return range.getClientRects().length > 0;
+    },
+    [selector, index],
+  );
 }
 
 test.describe('slot handling', () => {
@@ -41,7 +56,7 @@ test.describe('slot handling', () => {
 
       const { internal } = await getNonShadowElementOrder(page, 'non-shadow-multi-slots');
       expect(internal.length).toBe(7);
-      expect(internal).toEqual(['DIV', 'P', 'DIV', 'DIV', 'SLOT-FB', 'P', 'DIV']);
+      expect(internal).toEqual(['DIV', 'SLOT[P]', 'DIV', 'DIV', 'SLOT[P]', 'SLOT-FB', 'DIV']);
     });
 
     test('shows fallback slot when no content is slotted', async ({ page }) => {
@@ -57,12 +72,9 @@ test.describe('slot handling', () => {
       expect(html || '').toContain('Slotted fallback content');
       await page.setContent(html || '');
 
-      const slots = page.locator('slot-fb');
-      const slot0Hidden = await slots.nth(0).getAttribute('hidden');
-      const slot1Hidden = await slots.nth(1).getAttribute('hidden');
-
-      expect(slot0Hidden).toBeNull();
-      expect(slot1Hidden).not.toBeNull();
+      // the second slot only has text: its fallback is hidden too
+      expect(await fallbackShown(page, 'non-shadow-child > slot-fb', 0)).toBe(true);
+      expect(await fallbackShown(page, 'non-shadow-child > slot-fb', 1)).toBe(false);
     });
 
     test('keeps slotted elements in their assigned position and does not duplicate slotted children', async ({
@@ -84,15 +96,11 @@ test.describe('slot handling', () => {
       expect(external.length).toBe(1);
       expect(internal.length).toBe(6);
 
-      expect(internal).toEqual(['STRONG', 'P', 'SLOT-FB', 'NON-SHADOW-CHILD', 'P', 'STRONG']);
+      expect(internal).toEqual(['STRONG', 'P', 'SLOT[NON-SHADOW-CHILD]', 'SLOT-FB', 'P', 'STRONG']);
       expect(external).toEqual(['NON-SHADOW-CHILD']);
 
-      const slots = page.locator('slot-fb');
-      const slot0Hidden = await slots.nth(0).getAttribute('hidden');
-      const slot1Hidden = await slots.nth(1).getAttribute('hidden');
-
-      expect(slot0Hidden).not.toBeNull();
-      expect(slot1Hidden).toBeNull();
+      expect(await fallbackShown(page, 'non-shadow-wrapper > slot-fb')).toBe(false);
+      expect(await fallbackShown(page, 'non-shadow-child > slot-fb')).toBe(true);
     });
 
     test('forwards slotted nodes into a nested shadow component whilst keeping those nodes in the light dom', async ({

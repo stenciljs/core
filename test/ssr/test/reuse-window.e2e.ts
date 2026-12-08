@@ -108,7 +108,7 @@ test.describe('reuseWindow', () => {
     );
     results.forEach((result, i) => {
       expect(result.html).toMatch(
-        new RegExp(`<p class="plain-slot"[^>]*>(?:<!--[^>]*-->)*item ${i}</p>`),
+        new RegExp(`<p class="plain-slot"[^>]*><slot[^>]*>(?:<!--[^>]*-->)*item ${i}</slot></p>`),
       );
     });
     // fragments share one id sequence, so concurrent renders still get distinct ids
@@ -128,11 +128,15 @@ test.describe('reuseWindow', () => {
       const fragment = await render('<acme-plain-slot>after</acme-plain-slot>', {
         reuseWindow: true,
       });
-      expect(fragment).toMatch(/<p class="plain-slot"[^>]*>(?:<!--[^>]*-->)*after<\/p>/);
+      expect(fragment).toMatch(
+        /<p class="plain-slot"[^>]*><slot[^>]*>(?:<!--[^>]*-->)*after<\/slot><\/p>/,
+      );
       const page = await renderToString('<acme-plain-slot>page</acme-plain-slot>', {
         reuseWindow: true,
       });
-      expect(page.html).toMatch(/<p class="plain-slot"[^>]*>(?:<!--[^>]*-->)*page<\/p>/);
+      expect(page.html).toMatch(
+        /<p class="plain-slot"[^>]*><slot[^>]*>(?:<!--[^>]*-->)*page<\/slot><\/p>/,
+      );
     } finally {
       setTagTransformer((tag: string) => tag);
     }
@@ -264,7 +268,9 @@ test.describe('reuseWindow', () => {
         timeout: 20,
       });
       const html = await render('<plain-slot-cmp>after</plain-slot-cmp>', { reuseWindow: true });
-      expect(html).toMatch(/<p class="plain-slot"[^>]*>(?:<!--[^>]*-->)*after<\/p>/);
+      expect(html).toMatch(
+        /<p class="plain-slot"[^>]*><slot[^>]*>(?:<!--[^>]*-->)*after<\/slot><\/p>/,
+      );
     });
   });
 });

@@ -69,15 +69,15 @@ describe('textContent patch', () => {
       expect(root.textContent).toBe(markup);
       expect(root.childNodes.length).toBe(1);
       expect(root.childNodes[0].nodeType).toBe(Node.TEXT_NODE);
-      // the text is relocated into the default slot, between the two rendered paragraphs
+      // the text is relocated into the default `<slot>`, between the two rendered paragraphs
       const realChildNodes = Array.from((root as any).__childNodes as NodeListOf<ChildNode>);
-      const textIndex = realChildNodes.findIndex(
-        (n) => n.nodeType === Node.TEXT_NODE && n.nodeValue === markup,
+      const slotIndex = realChildNodes.findIndex(
+        (n) => n.nodeName === 'SLOT' && n.textContent === markup,
       );
       const topIndex = realChildNodes.findIndex((n) => n.textContent === 'Top content');
       const bottomIndex = realChildNodes.findIndex((n) => n.textContent === 'Bottom content');
-      expect(topIndex).toBeLessThan(textIndex);
-      expect(textIndex).toBeLessThan(bottomIndex);
+      expect(topIndex).toBeLessThan(slotIndex);
+      expect(slotIndex).toBeLessThan(bottomIndex);
     });
 
     it('should clear slotted content when `textContent` is set to an empty string or null', async () => {

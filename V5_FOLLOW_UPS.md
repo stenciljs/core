@@ -8,7 +8,6 @@ Open work left over from v5. User-facing changes are recorded in [BREAKING_CHANG
 - **Mixed Stencil runtimes.** A host upgraded by a runtime whose `registerHost` overwrites `s-p`/`s-rc` would drop a queued child render. Decide whether older runtimes matter.
 - **`signalBacking` default.** Flip to `true` once there's adoption feedback.
 - **Islands / streaming SSR.** `streamToString` (`server/runner/render.ts`) renders the whole page then enqueues it once. Proposal pending sign-off.
-- **Real `<slot>` elements for non-shadow components (#6726, closed).** Simplifies the slot polyfill, but its fallback CSS needs `:has()` (Chrome/Edge 105, Firefox 121), above v5's Chrome/Edge 94 / Firefox 93 floor; also changes every SSR / spec snapshot. Separate piece of work if revived.
 
 ## Clean-up
 
@@ -18,6 +17,7 @@ Open work left over from v5. User-facing changes are recorded in [BREAKING_CHANG
 - `src/utils/index.ts` barrel (~280 importers). Not currently leaking into runtime/server bundles, but direct imports would stop that regressing.
 - `*.sys.` patterns in ~40 files: assess whether moving to TypeScript incremental APIs is still worth it.
 - `test-perf-ssr.yml` pins `runs-on: ubuntu-24.04` because CodSpeed's runner (action v5.0.3) rejects Ubuntu 26.04. Drop the pin when bumping the action to a release that supports 26.04 (v5.8.0+ looks likely; unconfirmed).
+- Real `<slot>` fallback CSS can't see a slot holding text plus an empty forwarded `<slot>` (`<slot>text<slot></slot></slot>`): its fallback still shows. CSS can't select text nodes; a fix needs the runtime to flag such slots.
 
 ## Features
 

@@ -30,6 +30,7 @@ Stencil recently had its 10th birthday - this release is a consolidation, organi
   - [Unusable Decorator Names and Arguments Are Errors](#unusable-decorator-names-and-arguments-are-errors)
   - [`componentShouldUpdate` Batching](#componentshouldupdate-batching)
   - [`slotchange` in `scoped` / `none` Components Matches Native Slots](#slotchange-in-scoped--none-components-matches-native-slots)
+  - [`scoped` / `none` Components Render Real `<slot>` Elements](#scoped--none-components-render-real-slot-elements)
   - [Shadow Roots of Parser-Created Elements Attach on Connect](#shadow-roots-of-parser-created-elements-attach-on-connect)
   - [Boolean Props: `"false"` Is Now `true`](#boolean-props-false-is-now-true)
   - [Rollup Replaced with Rolldown](#rollup-replaced-with-rolldown)
@@ -145,7 +146,7 @@ outputTargets: [
 
 #### ES5 Builds & Legacy Polyfills Removed
 
-All ES5/SystemJS output and the associated legacy browser polyfills/shims have been removed. Stencil's runtime is now built for ES2022, so v5 supports browsers that implement it: Chrome and Edge 94+, Firefox 93+, and Safari 16.4+ (v4 supported Chrome and Edge 79+, Firefox 70+, and Safari 14+). IE11 and Edge 18 and below are no longer supported.
+All ES5/SystemJS output and the associated legacy browser polyfills/shims have been removed. Stencil's runtime is now built for ES2022, and `scoped` / `none` slots rely on CSS `:has()` (see [Real `<slot>` Elements](#scoped--none-components-render-real-slot-elements)), so v5 supports Chrome and Edge 105+, Firefox 121+, and Safari 16.4+ (v4 supported Chrome and Edge 79+, Firefox 70+, and Safari 14+). IE11 and Edge 18 and below are no longer supported.
 
 To migrate:
 - Remove any imports of and calls to `applyPolyfills()` from your `loader-bundle` output.
@@ -210,6 +211,29 @@ Content that arrives already in place from SSR markup doesn't fire an initial `s
 Removal events rely on the light DOM patches (see [`compat.lightDomPatches`](#extras-renamed-to-compat)), enabled by default.
 
 To migrate, if an `onSlotchange` handler assumed its first call meant the content had changed after load, check the slot's assigned nodes instead of counting calls.
+
+#### `scoped` / `none` Components Render Real `<slot>` Elements
+
+Components without shadow DOM used to mark a `<slot>` with an invisible text node and place slotted content beside it. They now render a real `<slot>` element, and slotted content is moved inside it:
+
+```html
+<!-- v4 -->
+<my-cmp><div class="wrap">Slotted content</div></my-cmp>
+<!-- v5 -->
+<my-cmp><div class="wrap"><slot>Slotted content</slot></div></my-cmp>
+```
+
+- `<slot>` is `display: contents`, so layout is unchanged.
+- Fallback content (`<slot>fallback</slot>`) renders as a `<slot-fb>` element right after its `<slot>`. Whether it shows is decided by CSS (it hides once the slot has content), not by a `hidden` attribute.
+- The scoped-slot class (`<scope id>-s`) is on the `<slot>` itself rather than its parent.
+- `assignedNodes()` / `assignedElements()` return the slot's children.
+- SSR output no longer contains `<!--s.…-->` slot comments or `s-sn` attributes.
+
+To migrate:
+
+- **CSS:** selectors that reached slotted content as a direct child or by position (`.wrap > .item`, `.wrap > :first-child`) now see the `<slot>` in between. Use descendant selectors, or include `slot` (`.wrap > slot > .item`).
+- **Tests:** snapshots and `toEqualHtml` expectations of these components now contain the `<slot>` (and `<slot-fb>`) elements.
+- **Browsers:** fallback visibility uses `:has()`; see [ES5 Builds & Legacy Polyfills Removed](#es5-builds--legacy-polyfills-removed) for the supported versions.
 
 #### Shadow Roots of Parser-Created Elements Attach on Connect
 

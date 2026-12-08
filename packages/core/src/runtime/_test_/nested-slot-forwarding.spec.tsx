@@ -182,8 +182,11 @@ describe('nested named slot forwarding', () => {
       html: `<cmp-b><span slot="named">initial</span></cmp-b>`,
     });
 
+    // the content sits inside the forwarding `<slot>`, which has no home and is hidden
     const span = page.doc.querySelector<HTMLElement>('span[slot="named"]');
-    expect(span.hidden).toBe(true);
+    const forwardingSlot = span.parentElement;
+    expect(forwardingSlot.tagName).toBe('SLOT');
+    expect(forwardingSlot.hidden).toBe(true);
   });
 
   it('does not sweep up a directly-authored slot="named" child that just happens to sit near an unrelated forwarding marker', async () => {

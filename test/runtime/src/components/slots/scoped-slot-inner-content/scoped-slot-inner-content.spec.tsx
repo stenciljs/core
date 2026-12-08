@@ -25,7 +25,7 @@ const setUp = async (property: 'innerHTML' | 'innerText', beforeFirstRender: boo
   const wrap = elm.querySelector('.wrap');
   const result = {
     count: wrap?.querySelector('.count')?.textContent,
-    slotted: wrap?.innerHTML.replace(/<span[^>]*>.*?<\/span>/, '').replace(/<!--.*?-->/g, ''),
+    slotted: wrap?.querySelector('slot')?.innerHTML.replace(/<!--.*?-->/g, ''),
     text: elm.innerText,
   };
   elm.remove();

@@ -212,7 +212,8 @@ const hmrInlineStylesTraverse = (
 
 // Slot-fallback CSS appended at runtime by the Stencil renderer for slot-patched components.
 // Must be re-appended after HMR overwrites the style text.
-const SLOT_FB_CSS = 'slot-fb{display:contents}slot-fb[hidden]{display:none}';
+const SLOT_FB_CSS =
+  'slot,slot-fb{display:contents}slot[hidden],slot-fb[hidden]{display:none}slot:has(:not(slot:empty))+slot-fb,slot:not(:empty):not(:has(*))+slot-fb{display:none}';
 
 /**
  * Update or remove a style element based on the HMR update.
