@@ -277,6 +277,8 @@ test.describe('renderToString API', () => {
         clientSsrAnnotations: false,
       });
       expect(html).toContain('Fallback slot content');
+      // the host's inlined `<style>` isn't slotted content, so it doesn't hide the fallback
+      expect(html).toMatch(/<slot-fb(?![^>]*hidden)[^>]*>/);
     });
 
     test('closed shadow DOM works with stream rendering', async () => {

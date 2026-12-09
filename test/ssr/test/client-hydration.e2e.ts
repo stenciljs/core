@@ -357,6 +357,25 @@ test.describe('client hydration', () => {
       });
       expect(slottedText).toBe('Slotted Text');
     });
+
+    for (const serializeShadowRoot of [true, 'scoped'] as const) {
+      test(`closed shadow DOM renders slotted content after hydration (serializeShadowRoot: ${serializeShadowRoot})`, async ({
+        page,
+      }) => {
+        const { html } = await renderToString(
+          '<shadow-closed><span id="slotted">Slotted Text</span></shadow-closed>',
+          { serializeShadowRoot, fullDocument: false },
+        );
+
+        await page.setContent(html || '');
+        await page.waitForSelector('shadow-closed[custom-hydrate-flag]');
+
+        // `assignedSlot` is null for a closed root; an unassigned light DOM child renders no boxes
+        const slotted = page.locator('shadow-closed > #slotted');
+        await expect(slotted).toHaveCount(1);
+        await expect(slotted).toBeVisible();
+      });
+    }
   });
 
   test.describe('child hydrating before its parent', () => {

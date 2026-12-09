@@ -258,6 +258,10 @@ export const addStyle = (
           // For closed shadow DOM SSR (styles inlined into host element), prepend to be first child
           // For regular shadow DOM, append to the shadow root
           if (isClosedShadowSSR) {
+            // the host's own node, not light DOM content to relocate into a slot
+            (styleElm as unknown as d.RenderNode)['s-hn'] = (
+              styleContainerNode as HTMLElement
+            ).tagName;
             (styleContainerNode as HTMLElement).prepend(styleElm);
           } else {
             styleContainerNode.insertBefore(styleElm, null);
