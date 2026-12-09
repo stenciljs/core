@@ -1,7 +1,10 @@
-import { NODE_NAMES } from './constants';
+import { NODE_NAMES, NODE_TYPES } from './constants';
 import { MockDocument } from './document';
 import { MockElement } from './node';
 import { MockWindow } from './window';
+
+// A composed event's target changes at a shadow boundary, but its path still starts at the dispatch target.
+const dispatchTargets = new WeakMap<MockEvent, MockElement>();
 
 export class MockEvent {
   bubbles = false;
@@ -46,7 +49,7 @@ export class MockEvent {
   composedPath(): MockElement[] {
     const composedPath: MockElement[] = [];
 
-    let currentElement = this.target;
+    let currentElement = dispatchTargets.get(this) ?? this.target;
 
     while (currentElement) {
       composedPath.push(currentElement);
@@ -229,20 +232,17 @@ function getNextEventTarget(elm: any, ev: MockEvent) {
     return elm.parentElement;
   }
 
-  // If current element is a Shadow Root (has host property), bubble to the host
-  if (elm.host && ev.composed) {
-    return elm.host;
-  }
-
-  // If we're at a Shadow Root boundary and event is composed, bubble to Shadow Host
-  if (ev.composed && elm.parentNode && elm.parentNode.host) {
-    return elm.parentNode.host;
+  const root = elm.nodeType === NODE_TYPES.DOCUMENT_FRAGMENT_NODE ? elm : elm.parentNode;
+  if (ev.composed && root?.nodeType === NODE_TYPES.DOCUMENT_FRAGMENT_NODE && root.host) {
+    ev.target = root.host;
+    return ev.target;
   }
 
   return null;
 }
 
 export function dispatchEvent(currentTarget: any, ev: MockEvent) {
+  dispatchTargets.set(ev, currentTarget);
   ev.target = currentTarget;
   triggerEventListener(currentTarget, ev);
   return true;

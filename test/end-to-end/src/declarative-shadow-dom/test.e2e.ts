@@ -76,6 +76,24 @@ describe('renderToString', () => {
     expect(html).toMatchSnapshot();
   });
 
+  it('retargets a composed lifecycle event to the shadow host during server rendering', async () => {
+    const { html, diagnostics } = await renderToString('<dsd-listen-cmp></dsd-listen-cmp>', {
+      beforeHydrate(document) {
+        const host = document.querySelector('dsd-listen-cmp');
+        host.addEventListener('slot-ready', (event: Event) => {
+          host.setAttribute('data-from-host', String(event.target === host));
+          host.setAttribute('data-source', (event.composedPath()[0] as Element).localName);
+        });
+      },
+      clientHydrateAnnotations: false,
+      fullDocument: false,
+      serializeShadowRoot: true,
+    });
+    expect(diagnostics).toEqual([]);
+    expect(html).toContain('data-from-host="true"');
+    expect(html).toContain('data-source="slot"');
+  });
+
   it('supports passing props to components', async () => {
     const { html } = await renderToString(
       '<another-car-detail car=\'{"year":2024, "make": "VW", "model": "Vento"}\'></another-car-detail>',
