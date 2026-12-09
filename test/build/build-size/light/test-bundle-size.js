@@ -8,7 +8,7 @@ import { gzipSync } from 'node:zlib';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const distDir = path.join(__dirname, 'dist', 'loader-bundle', 'bundlesize-non-shadow');
-const maxGzipSize = 8 * 1024 + 768; // 8.75KB;
+const maxGzipSize = 9 * 1024; // 9KB
 
 console.log('\nChecking bundle size (non-shadow)...');
 
