@@ -155,21 +155,47 @@ export class MockFocusEvent extends MockUIEvent {
 export class MockEventListener {
   type: string;
   handler: (ev?: any) => void;
+  once: boolean;
+  detach: (() => void) | null = null;
 
-  constructor(type: string, handler: any) {
+  constructor(type: string, handler: any, once = false) {
     this.type = type;
     this.handler = handler;
+    this.once = once;
   }
 }
 
-export function addEventListener(elm: any, type: string, handler: any) {
+export function addEventListener(elm: any, type: string, handler: any, options?: boolean | AddEventListenerOptions) {
   const target: EventTarget = elm;
+  const { once, signal }: AddEventListenerOptions = typeof options === 'object' ? options ?? {} : {};
+
+  if (signal?.aborted) {
+    return;
+  }
+
+  const listener = new MockEventListener(type, handler, Boolean(once));
+
+  if (signal) {
+    const onAbort = () => removeListener(target, listener);
+    signal.addEventListener('abort', onAbort, { once: true });
+    listener.detach = () => signal.removeEventListener('abort', onAbort);
+  }
 
   if (target.__listeners == null) {
     target.__listeners = [];
   }
 
-  target.__listeners.push(new MockEventListener(type, handler));
+  target.__listeners.push(listener);
+}
+
+function removeListener(target: EventTarget, listener: MockEventListener) {
+  const index = Array.isArray(target.__listeners) ? target.__listeners.indexOf(listener) : -1;
+  if (index > -1) {
+    target.__listeners.splice(index, 1);
+    listener.detach?.();
+    return true;
+  }
+  return false;
 }
 
 export function removeEventListener(elm: any, type: string, handler: any) {
@@ -178,14 +204,14 @@ export function removeEventListener(elm: any, type: string, handler: any) {
   if (target != null && Array.isArray(target.__listeners) === true) {
     const elmListener = target.__listeners.find((e) => e.type === type && e.handler === handler);
     if (elmListener != null) {
-      const index = target.__listeners.indexOf(elmListener);
-      target.__listeners.splice(index, 1);
+      removeListener(target, elmListener);
     }
   }
 }
 
 export function resetEventListeners(target: any) {
   if (target != null && (target as EventTarget).__listeners != null) {
+    (target as EventTarget).__listeners.forEach((listener) => listener.detach?.());
     (target as EventTarget).__listeners = null;
   }
 }
@@ -201,6 +227,10 @@ function triggerEventListener(elm: any, ev: MockEvent) {
   if (Array.isArray(target.__listeners) === true) {
     const listeners = target.__listeners.filter((e) => e.type === ev.type);
     listeners.forEach((listener) => {
+      if (listener.once && !removeListener(target, listener)) {
+        return;
+      }
+
       try {
         listener.handler.call(target, ev);
       } catch (err) {

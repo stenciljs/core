@@ -1,5 +1,7 @@
+import { getEventListeners } from 'events';
+
 import { MockDocument } from '../document';
-import { MockEvent } from '../event';
+import { MockEvent, resetEventListeners } from '../event';
 import { MockElement } from '../node';
 import { MockWindow } from '../window';
 
@@ -320,6 +322,254 @@ describe('event', () => {
       expect(composedPath[3]).toBe(doc.documentElement);
       expect(composedPath[4]).toBe(doc);
       expect(composedPath[5]).toBe(win);
+    });
+  });
+
+  describe('addEventListener options', () => {
+    let doc: MockDocument;
+    let elm: MockElement;
+
+    beforeEach(() => {
+      doc = win.document as unknown as MockDocument;
+      elm = new MockElement(doc, 'div');
+      doc.body.appendChild(elm);
+    });
+
+    describe('once', () => {
+      it('calls the listener only once', () => {
+        let calls = 0;
+        elm.addEventListener('click', () => calls++, { once: true });
+
+        elm.dispatchEvent(new MockEvent('click'));
+        elm.dispatchEvent(new MockEvent('click'));
+
+        expect(calls).toBe(1);
+      });
+
+      it.each([undefined, true, false, {}, { once: false }, { capture: true }])(
+        'keeps calling the listener when options is %j',
+        (options) => {
+          let calls = 0;
+          elm.addEventListener('click', () => calls++, options);
+
+          elm.dispatchEvent(new MockEvent('click'));
+          elm.dispatchEvent(new MockEvent('click'));
+
+          expect(calls).toBe(2);
+        },
+      );
+
+      it('keeps the other listeners', () => {
+        const calls: string[] = [];
+        elm.addEventListener('click', () => calls.push('once'), { once: true });
+        elm.addEventListener('click', () => calls.push('always'));
+        elm.addEventListener('keydown', () => calls.push('other type'), { once: true });
+
+        elm.dispatchEvent(new MockEvent('click'));
+        elm.dispatchEvent(new MockEvent('click'));
+        elm.dispatchEvent(new MockEvent('keydown'));
+        elm.dispatchEvent(new MockEvent('keydown'));
+
+        expect(calls).toEqual(['once', 'always', 'always', 'other type']);
+      });
+
+      it('removes the listener before it runs', () => {
+        let calls = 0;
+        elm.addEventListener(
+          'click',
+          () => {
+            calls++;
+            elm.dispatchEvent(new MockEvent('click'));
+          },
+          { once: true },
+        );
+
+        elm.dispatchEvent(new MockEvent('click'));
+
+        expect(calls).toBe(1);
+      });
+
+      it('does not run again when a nested dispatch already ran it', () => {
+        const calls: string[] = [];
+        let nested = false;
+        elm.addEventListener('click', () => {
+          if (!nested) {
+            nested = true;
+            elm.dispatchEvent(new MockEvent('click'));
+          }
+        });
+        elm.addEventListener('click', () => calls.push('once'), { once: true });
+
+        elm.dispatchEvent(new MockEvent('click'));
+
+        expect(calls).toEqual(['once']);
+      });
+
+      it('still removes the listener when it throws', () => {
+        const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+        try {
+          let calls = 0;
+          elm.addEventListener(
+            'click',
+            () => {
+              calls++;
+              throw new Error('boom');
+            },
+            { once: true },
+          );
+
+          elm.dispatchEvent(new MockEvent('click'));
+          elm.dispatchEvent(new MockEvent('click'));
+
+          expect(calls).toBe(1);
+        } finally {
+          consoleError.mockRestore();
+        }
+      });
+
+      it('can still be removed before it runs', () => {
+        let calls = 0;
+        const handler = () => calls++;
+        elm.addEventListener('click', handler, { once: true });
+        elm.removeEventListener('click', handler);
+
+        elm.dispatchEvent(new MockEvent('click'));
+
+        expect(calls).toBe(0);
+      });
+
+      it('works for listeners on ancestors, the document and the window', () => {
+        const calls: string[] = [];
+        doc.body.addEventListener('click', () => calls.push('body'), { once: true });
+        doc.addEventListener('click', () => calls.push('document'), { once: true });
+        win.addEventListener('click', () => calls.push('window'), { once: true });
+
+        elm.dispatchEvent(new MockEvent('click', { bubbles: true }));
+        elm.dispatchEvent(new MockEvent('click', { bubbles: true }));
+
+        expect(calls).toEqual(['body', 'document', 'window']);
+      });
+    });
+
+    describe('signal', () => {
+      it('removes the listener when the signal is aborted', () => {
+        const controller = new AbortController();
+        let calls = 0;
+        elm.addEventListener('click', () => calls++, { signal: controller.signal });
+
+        elm.dispatchEvent(new MockEvent('click'));
+        controller.abort();
+        elm.dispatchEvent(new MockEvent('click'));
+
+        expect(calls).toBe(1);
+      });
+
+      it('does not add the listener when the signal is already aborted', () => {
+        const controller = new AbortController();
+        controller.abort();
+        let calls = 0;
+        elm.addEventListener('click', () => calls++, { signal: controller.signal });
+
+        elm.dispatchEvent(new MockEvent('click'));
+
+        expect(calls).toBe(0);
+      });
+
+      it('removes every listener added with the signal and keeps the others', () => {
+        const controller = new AbortController();
+        const calls: string[] = [];
+        elm.addEventListener('click', () => calls.push('a'), { signal: controller.signal });
+        elm.addEventListener('keydown', () => calls.push('b'), { signal: controller.signal });
+        doc.body.addEventListener('click', () => calls.push('c'), { signal: controller.signal });
+        elm.addEventListener('click', () => calls.push('d'));
+        elm.addEventListener('click', () => calls.push('e'), { signal: new AbortController().signal });
+
+        controller.abort();
+        elm.dispatchEvent(new MockEvent('click', { bubbles: true }));
+        elm.dispatchEvent(new MockEvent('keydown'));
+
+        expect(calls).toEqual(['d', 'e']);
+      });
+
+      it('works on the document and the window', () => {
+        const controller = new AbortController();
+        const calls: string[] = [];
+        doc.addEventListener('click', () => calls.push('document'), { signal: controller.signal });
+        win.addEventListener('click', () => calls.push('window'), { signal: controller.signal });
+
+        elm.dispatchEvent(new MockEvent('click', { bubbles: true }));
+        controller.abort();
+        elm.dispatchEvent(new MockEvent('click', { bubbles: true }));
+
+        expect(calls).toEqual(['document', 'window']);
+      });
+
+      it('does nothing when the signal is aborted after a once listener ran', () => {
+        const controller = new AbortController();
+        let calls = 0;
+        elm.addEventListener('click', () => calls++, { once: true, signal: controller.signal });
+        elm.addEventListener('click', () => calls++);
+
+        elm.dispatchEvent(new MockEvent('click'));
+        controller.abort();
+        elm.dispatchEvent(new MockEvent('click'));
+
+        expect(calls).toBe(3);
+      });
+
+      it('does not register the listener when the signal is invalid', () => {
+        let calls = 0;
+
+        expect(() => {
+          elm.addEventListener('click', () => calls++, { signal: {} as AbortSignal });
+        }).toThrow(TypeError);
+        elm.dispatchEvent(new MockEvent('click'));
+
+        expect(calls).toBe(0);
+      });
+
+      it('does not keep listening to the signal once the listener is gone', () => {
+        const controller = new AbortController();
+        const handler = () => {};
+        const abortListeners = () => getEventListeners(controller.signal, 'abort').length;
+
+        elm.addEventListener('click', handler, { signal: controller.signal });
+        expect(abortListeners()).toBe(1);
+        elm.removeEventListener('click', handler);
+        expect(abortListeners()).toBe(0);
+
+        elm.addEventListener('click', handler, { once: true, signal: controller.signal });
+        elm.dispatchEvent(new MockEvent('click'));
+        expect(abortListeners()).toBe(0);
+
+        elm.addEventListener('click', handler, { signal: controller.signal });
+        elm.addEventListener('keydown', handler, { signal: controller.signal });
+        controller.abort();
+        expect(abortListeners()).toBe(0);
+      });
+
+      it('does not keep listening to the signal after the listeners are reset', () => {
+        const controller = new AbortController();
+        elm.addEventListener('click', () => {}, { signal: controller.signal });
+
+        resetEventListeners(elm);
+
+        expect(getEventListeners(controller.signal, 'abort')).toHaveLength(0);
+      });
+
+      it('works together with once', () => {
+        const controller = new AbortController();
+        let calls = 0;
+        elm.addEventListener('click', () => calls++, { once: true, signal: controller.signal });
+        elm.addEventListener('keydown', () => calls++, { once: true, signal: controller.signal });
+
+        elm.dispatchEvent(new MockEvent('click'));
+        elm.dispatchEvent(new MockEvent('click'));
+        controller.abort();
+        elm.dispatchEvent(new MockEvent('keydown'));
+
+        expect(calls).toBe(1);
+      });
     });
   });
 });
