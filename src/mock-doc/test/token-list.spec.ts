@@ -73,4 +73,96 @@ describe('token-list', () => {
       tokenList.remove(' ');
     }).toThrow();
   });
+
+  describe('attribute separated by ASCII whitespace', () => {
+    let el: MockElement;
+    let classList: MockTokenList;
+
+    beforeEach(() => {
+      const doc = new MockDocument();
+      el = new MockElement(doc, 'div');
+      classList = new MockTokenList(el as any, 'class');
+    });
+
+    it.each([
+      ['a space', ' '],
+      ['a tab', '\t'],
+      ['a new line', '\n'],
+      ['a form feed', '\f'],
+      ['a carriage return', '\r'],
+      ['mixed whitespace', ' \n\t  '],
+    ])('splits tokens separated by %s', (_, separator) => {
+      el.setAttribute('class', ['a', 'b', 'c'].join(separator));
+
+      expect(classList.length).toBe(3);
+      expect(classList.item(0)).toBe('a');
+      expect(classList.item(1)).toBe('b');
+      expect(classList.contains('c')).toBe(true);
+    });
+
+    it('ignores leading and trailing whitespace', () => {
+      el.setAttribute('class', '\n  a  b\t\n');
+
+      expect(classList.length).toBe(2);
+      expect(classList.item(0)).toBe('a');
+      expect(classList.item(1)).toBe('b');
+    });
+
+    it.each([
+      ['a non-breaking space', '\u00a0'],
+      ['a vertical tab', '\u000b'],
+      ['an em space', '\u2003'],
+    ])('does not treat %s as a separator', (_, character) => {
+      el.setAttribute('class', `a${character}b`);
+
+      expect(classList.length).toBe(1);
+      expect(classList.contains('a')).toBe(false);
+      expect(classList.contains(`a${character}b`)).toBe(true);
+    });
+
+    it.each([
+      ['a non-breaking space', '\u00a0'],
+      ['a vertical tab', '\u000b'],
+      ['an em space', '\u2003'],
+    ])('keeps %s at the start and end of a token', (_, character) => {
+      el.setAttribute('class', `${character}a${character}`);
+
+      expect(classList.length).toBe(1);
+      expect(classList.contains('a')).toBe(false);
+      expect(classList.contains(`${character}a${character}`)).toBe(true);
+    });
+
+    it('adds a token that is already there only once', () => {
+      el.setAttribute('class', 'a\n  b');
+
+      classList.add('a', 'c');
+
+      expect(el.getAttribute('class')).toBe('a b c');
+    });
+
+    it('removes a token', () => {
+      el.setAttribute('class', 'a\n  b\tc');
+
+      classList.remove('b');
+
+      expect(el.getAttribute('class')).toBe('a c');
+    });
+
+    it('toggles a token', () => {
+      el.setAttribute('class', 'a\nb');
+
+      expect(classList.toggle('b')).toBe(false);
+      expect(classList.toggle('c')).toBe(true);
+
+      expect(el.getAttribute('class')).toBe('a c');
+    });
+
+    it('works for the part attribute', () => {
+      const part = new MockTokenList(el as any, 'part');
+      el.setAttribute('part', 'a\nb');
+
+      expect(part.length).toBe(2);
+      expect(part.contains('b')).toBe(true);
+    });
+  });
 });
