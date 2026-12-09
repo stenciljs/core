@@ -208,13 +208,23 @@ function fireConnectedCallback(node: any) {
 
 export function disconnectNode(node: MockNode) {
   if (node.nodeType === NODE_TYPES.ELEMENT_NODE) {
-    if (node.nodeName.includes('-') === true && typeof (node as any).disconnectedCallback === 'function') {
-      if (tempDisableCallbacks.has(node.ownerDocument) === false) {
+    if (node.nodeName.includes('-') === true) {
+      if (
+        typeof (node as any).disconnectedCallback === 'function' &&
+        tempDisableCallbacks.has(node.ownerDocument) === false
+      ) {
         try {
           (node as any).disconnectedCallback();
         } catch (e) {
           console.error(e);
         }
+      }
+
+      const shadowRoot = (node as any as Element).shadowRoot;
+      if (shadowRoot != null) {
+        shadowRoot.childNodes.forEach((childNode) => {
+          disconnectNode(childNode as any);
+        });
       }
     }
     node.childNodes.forEach(disconnectNode);

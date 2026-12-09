@@ -234,4 +234,37 @@ describe('customElements', () => {
     expect(connectedInc).toBe(1);
     expect(disconnectedInc).toBe(1);
   });
+
+  it('disconnectedCallback, element in a shadow root', () => {
+    let connectedInc = 0;
+    let disconnectedInc = 0;
+    const win = createWindow() as any;
+
+    win.customElements.define(
+      'cmp-a',
+      class extends win.HTMLElement {
+        connectedCallback() {
+          connectedInc++;
+        }
+        disconnectedCallback() {
+          disconnectedInc++;
+        }
+      },
+    );
+    win.customElements.define('cmp-host', class extends win.HTMLElement {});
+
+    const host = win.document.createElement('cmp-host');
+    const shadowRoot = host.attachShadow({ mode: 'open' });
+    const wrapper = win.document.createElement('div');
+    wrapper.appendChild(win.document.createElement('cmp-a'));
+    shadowRoot.appendChild(wrapper);
+
+    win.document.body.appendChild(host);
+    expect(connectedInc).toBe(1);
+    expect(disconnectedInc).toBe(0);
+
+    host.remove();
+    expect(connectedInc).toBe(1);
+    expect(disconnectedInc).toBe(1);
+  });
 });
