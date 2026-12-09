@@ -24,7 +24,7 @@ describe('scoped-slot-in-slot', () => {
     expect(span.textContent).toBe('Label text');
 
     // Ensure the message slot content made it through (slot[name=message] is lastElementChild)
-    expect(parent.lastElementChild!.tagName).toBe('SLOT');
+    expect(parent.lastElementChild!.tagName).toBe('SLOT_S');
     expect(parent.lastElementChild!.textContent).toBe('Message text');
 
     // Check the child content

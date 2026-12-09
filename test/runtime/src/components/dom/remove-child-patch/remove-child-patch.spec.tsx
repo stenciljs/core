@@ -21,7 +21,7 @@ describe('remove-child-patch', () => {
     await waitForExist('remove-child-patch.hydrated');
     const host = document.querySelector('remove-child-patch')!;
     document.querySelector('#remove-child-button')!.addEventListener('click', () => {
-      const slot = host.querySelector('.slot-container slot')!;
+      const slot = host.querySelector('.slot-container slot_s')!;
       const elementToRemove = slot.children[slot.children.length - 1];
       host.removeChild(elementToRemove);
     });
@@ -36,7 +36,7 @@ describe('remove-child-patch', () => {
     expect(spans).toHaveLength(1);
   });
 
-  it('should show slot-fb if the last slotted node is removed', async () => {
+  it('should show slot_fb if the last slotted node is removed', async () => {
     const { waitForChanges } = await render(
       <>
         <remove-child-patch>
@@ -52,7 +52,7 @@ describe('remove-child-patch', () => {
     await waitForExist('remove-child-patch.hydrated');
     const host = document.querySelector('remove-child-patch')!;
     document.querySelector('#remove-child-button')!.addEventListener('click', () => {
-      const slot = host.querySelector('.slot-container slot')!;
+      const slot = host.querySelector('.slot-container slot_s')!;
       const elementToRemove = slot.children[slot.children.length - 1];
       host.removeChild(elementToRemove);
     });

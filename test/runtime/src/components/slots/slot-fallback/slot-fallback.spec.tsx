@@ -5,10 +5,10 @@ describe('slot-fallback', () => {
     const { waitForChanges } = await render(<slot-fallback-root></slot-fallback-root>);
 
     // show fallback content
-    const fbStart = () => document.querySelector<HTMLElement>('.results1 slot-fb[name="start"]')!;
-    const fbDefault = () => document.querySelector<HTMLElement>('.results1 section slot-fb')!;
+    const fbStart = () => document.querySelector<HTMLElement>('.results1 slot_fb[name="start"]')!;
+    const fbDefault = () => document.querySelector<HTMLElement>('.results1 section slot_fb')!;
     const fbEnd = () =>
-      document.querySelector<HTMLElement>('.results1 article span slot-fb[name="end"]')!;
+      document.querySelector<HTMLElement>('.results1 article span slot_fb[name="end"]')!;
 
     expect(fbStart().textContent).toBe('slot start fallback 0');
     expect(fbStart()).toBeVisible();
@@ -92,16 +92,16 @@ describe('slot-fallback', () => {
     expect(document.querySelector('.results1 article span content-end')).toBeNull();
   });
 
-  it('should have correct display style on slot-fb element', async () => {
+  it('should have correct display style on slot_fb element', async () => {
     await render(<slot-fallback-root></slot-fallback-root>);
 
     const slotFbElements = document.body.querySelectorAll<HTMLElement>(
-      'slot-fallback-root slot-fallback slot-fb',
+      'slot-fallback-root slot-fallback slot_fb',
     );
     slotFbElements.forEach((slotFb) => expect(getComputedStyle(slotFb).display).toBe('contents'));
   });
 
-  it('should hide slot-fb elements when slotted content exists', async () => {
+  it('should hide slot_fb elements when slotted content exists', async () => {
     const { waitForChanges } = await render(<slot-fallback-root></slot-fallback-root>);
 
     // Show slotted content
@@ -109,7 +109,7 @@ describe('slot-fallback', () => {
     await waitForChanges();
 
     const slotFbElements = document.body.querySelectorAll<HTMLElement>(
-      'slot-fallback-root slot-fallback slot-fb',
+      'slot-fallback-root slot-fallback slot_fb',
     );
     slotFbElements.forEach((slotFb) => expect(getComputedStyle(slotFb).display).toBe('none'));
   });

@@ -48,7 +48,7 @@ export function createElement(ownerDocument: any, tagName: string): any {
     case 'slot':
       return new MockSlotElement(ownerDocument);
 
-    case 'slot-fb':
+    case 'slot_fb':
       return new MockHTMLElement(ownerDocument, tagName);
 
     case 'style':

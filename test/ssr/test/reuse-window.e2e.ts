@@ -50,7 +50,7 @@ test.describe('reuseWindow', () => {
         reuseWindow: true,
       });
       expect(html).toMatch(
-        /^<style sty-id="slot-fb">[^<]*<\/style><style sty-id="sc-scoped-ssr-child-cmp">/,
+        /^<style sty-id="slot_fb">[^<]*<\/style><style sty-id="sc-scoped-ssr-child-cmp">/,
       );
     }
   });
@@ -110,7 +110,9 @@ test.describe('reuseWindow', () => {
     );
     results.forEach((result, i) => {
       expect(result.html).toMatch(
-        new RegExp(`<p class="plain-slot"[^>]*><slot[^>]*>(?:<!--[^>]*-->)*item ${i}</slot></p>`),
+        new RegExp(
+          `<p class="plain-slot"[^>]*><slot_s[^>]*>(?:<!--[^>]*-->)*item ${i}</slot_s></p>`,
+        ),
       );
     });
     // fragments share one id sequence, so concurrent renders still get distinct ids
@@ -131,13 +133,13 @@ test.describe('reuseWindow', () => {
         reuseWindow: true,
       });
       expect(fragment).toMatch(
-        /<p class="plain-slot"[^>]*><slot[^>]*>(?:<!--[^>]*-->)*after<\/slot><\/p>/,
+        /<p class="plain-slot"[^>]*><slot_s[^>]*>(?:<!--[^>]*-->)*after<\/slot_s><\/p>/,
       );
       const page = await renderToString('<acme-plain-slot>page</acme-plain-slot>', {
         reuseWindow: true,
       });
       expect(page.html).toMatch(
-        /<p class="plain-slot"[^>]*><slot[^>]*>(?:<!--[^>]*-->)*page<\/slot><\/p>/,
+        /<p class="plain-slot"[^>]*><slot_s[^>]*>(?:<!--[^>]*-->)*page<\/slot_s><\/p>/,
       );
     } finally {
       setTagTransformer((tag: string) => tag);
@@ -271,7 +273,7 @@ test.describe('reuseWindow', () => {
       });
       const html = await render('<plain-slot-cmp>after</plain-slot-cmp>', { reuseWindow: true });
       expect(html).toMatch(
-        /<p class="plain-slot"[^>]*><slot[^>]*>(?:<!--[^>]*-->)*after<\/slot><\/p>/,
+        /<p class="plain-slot"[^>]*><slot_s[^>]*>(?:<!--[^>]*-->)*after<\/slot_s><\/p>/,
       );
     });
   });

@@ -86,10 +86,10 @@ describe('hydrate, shadow child', () => {
         <cmp-b class="hydrated" c-id="1.0.0.0" s-id="2">
           <!--r.2-->
           <!--o.1.1.-->
-          <slot c-id="2.0.0.0">
+          <slot_s c-id="2.0.0.0">
             <!--t.1.1.1.0-->
             light-dom
-          </slot>
+          </slot_s>
           <!--e.2-->
         </cmp-b>
         <!--e.1-->
@@ -151,7 +151,7 @@ describe('hydrate, shadow child', () => {
         <cmp-b class="hydrated" c-id="1.0.0.0" s-id="2">
           <!--r.2-->
           <header c-id="2.0.0.0"></header>
-          <slot c-id="2.1.0.1"></slot>
+          <slot_s c-id="2.1.0.1"></slot_s>
           <!--e.2-->
         </cmp-b>
         <!--e.1-->
@@ -214,7 +214,7 @@ describe('hydrate, shadow child', () => {
           <!--r.2-->
           <!--t.2.0.0.0-->
           shadow-header
-          <slot c-id="2.1.0.1"></slot>
+          <slot_s c-id="2.1.0.1"></slot_s>
           <!--e.2-->
         </cmp-b>
         <!--e.1-->
@@ -277,10 +277,10 @@ describe('hydrate, shadow child', () => {
           <!--r.2-->
           <!--o.1.1.-->
           <header c-id="2.0.0.0"></header>
-          <slot c-id="2.1.0.1">
+          <slot_s c-id="2.1.0.1">
             <!--t.1.1.1.0-->
             light-dom
-          </slot>
+          </slot_s>
           <!--e.2-->
         </cmp-b>
         <!--e.1-->
@@ -413,10 +413,10 @@ describe('hydrate, shadow child', () => {
           <!--r.2-->
           <!--o.1.1.-->
           <header c-id="2.0.0.0"></header>
-          <slot c-id="2.1.0.1">
+          <slot_s c-id="2.1.0.1">
             <!--t.1.1.1.0-->
             light-dom
-          </slot>
+          </slot_s>
           <footer c-id="2.2.0.2"></footer>
           <!--e.2-->
         </cmp-b>
@@ -498,13 +498,13 @@ describe('hydrate, shadow child', () => {
       <cmp-a class="hydrated" s-id="1">
         <!--r.1-->
         <!--o.0.2-->
-        <slot c-id="1.0.0.0">
+        <slot_s c-id="1.0.0.0">
           <cmp-b class="hydrated" s-id="2" c-id="0.2">
             <!--r.2-->
             <!--o.0.4.-->
             <!--o.0.5.-->
             <section c-id="2.0.0.0">
-              <slot c-id="2.1.1.0">
+              <slot_s c-id="2.1.1.0">
                 <!--t.0.4-->
                 cmp-b-top-text
                 <cmp-c class="hydrated" s-id="3" c-id="0.5">
@@ -515,11 +515,11 @@ describe('hydrate, shadow child', () => {
                   </article>
                   <!--e.3-->
                 </cmp-c>
-              </slot>
+              </slot_s>
             </section>
             <!--e.2-->
           </cmp-b>
-        </slot>
+        </slot_s>
         <!--e.1-->
       </cmp-a>
     `);
@@ -534,7 +534,7 @@ describe('hydrate, shadow child', () => {
     expect(clientHydrated.root).toEqualHtml(`
       <cmp-a class="hydrated">
         <!--r.1-->
-        <slot>
+        <slot_s>
           <cmp-b class="hydrated">
             <mock:shadow-root>
               <section>
@@ -550,7 +550,7 @@ describe('hydrate, shadow child', () => {
               </mock:shadow-root>
             </cmp-c>
           </cmp-b>
-        </slot>
+        </slot_s>
       </cmp-a>
     `);
   });
@@ -589,7 +589,7 @@ describe('hydrate, shadow child', () => {
         <!--o.0.4.-->
         <!--o.0.6.-->
         <!--o.0.7.-->
-        <slot c-id="1.0.0.0">
+        <slot_s c-id="1.0.0.0">
           <!--t.0.1-->
           A text node
           <!--c.0.2-->
@@ -601,11 +601,11 @@ describe('hydrate, shadow child', () => {
           <!-- another comment -->
           <!--t.0.7-->
           Another text node
-        </slot>
-        <slot-fb c-id="1.1.0.1">
+        </slot_s>
+        <slot_fb c-id="1.1.0.1">
           <!--t.1.2.1.0-->
           Shadow Content
-        </slot-fb>
+        </slot_fb>
         <!--e.1-->
       </cmp-a>
     `);

@@ -20,7 +20,7 @@ describe('scoped-slot-assigned-methods', () => {
     console.error = originalConsoleError;
   });
 
-  it('tests assignedElements method on a `<slot-fb>`', async () => {
+  it('tests assignedElements method on a `<slot_fb>`', async () => {
     const { root } = await render(
       <scoped-slot-assigned-methods>
         <p>My initial slotted content.</p>
@@ -57,7 +57,7 @@ describe('scoped-slot-assigned-methods', () => {
     expect(errorLogs.length).toEqual(2);
   });
 
-  it('tests assignedNodes method on a `<slot-fb>`', async () => {
+  it('tests assignedNodes method on a `<slot_fb>`', async () => {
     await render(
       <scoped-slot-assigned-methods>
         <p>My initial slotted content.</p>

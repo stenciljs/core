@@ -1,6 +1,6 @@
 import { render, h, describe, it, expect } from '@stencil/vitest';
 
-// `<slot-fb>` is `display: contents`, which `toBeVisible()` rejects: ask the browser about its content
+// `<slot_fb>` is `display: contents`, which `toBeVisible()` rejects: ask the browser about its content
 const fallbackShown = (slotFb: Element) => slotFb.firstElementChild!.checkVisibility();
 
 describe('slot-reorder', () => {
@@ -9,8 +9,8 @@ describe('slot-reorder', () => {
 
     /**
      * In the new slot model each <slot> is a real DOM element followed immediately
-     * by its <slot-fb> sibling. In "ordered" state the render order is:
-     *   slot(default), slot-fb(default), slot(slot-a), slot-fb(slot-a), slot(slot-b), slot-fb(slot-b)
+     * by its <slot_fb> sibling. In "ordered" state the render order is:
+     *   slot(default), slot_fb(default), slot(slot-a), slot_fb(slot-a), slot(slot-b), slot_fb(slot-b)
      * indices:   0           1               2               3               4            5
      */
     function ordered() {
@@ -29,7 +29,7 @@ describe('slot-reorder', () => {
       // results2 — default slot has content
       r = root.querySelector('.results2 div')!;
       expect(r.children[0].textContent!.trim()).toBe('default content'); // slot
-      expect(r.children[1].textContent!.trim()).toBe('fallback default'); // slot-fb hidden
+      expect(r.children[1].textContent!.trim()).toBe('fallback default'); // slot_fb hidden
       expect(fallbackShown(r.children[1])).toBe(false);
       expect(r.children[1].getAttribute('name')).toBeNull();
       expect(r.children[3].textContent!.trim()).toBe('fallback slot-a');
@@ -72,7 +72,7 @@ describe('slot-reorder', () => {
 
     /**
      * Reordered state render order:
-     *   slot(slot-b), slot-fb(slot-b), slot(default), slot-fb(default), slot(slot-a), slot-fb(slot-a)
+     *   slot(slot-b), slot_fb(slot-b), slot(default), slot_fb(default), slot(slot-a), slot_fb(slot-a)
      * indices:  0           1               2               3               4              5
      */
     function reordered() {

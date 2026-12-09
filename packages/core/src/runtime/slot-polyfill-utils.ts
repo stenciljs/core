@@ -159,13 +159,24 @@ export const getSlotName = (node: d.PatchedSlotNode) =>
     : (node.nodeType === 1 && (node as Element).getAttribute('slot')) || undefined;
 
 /**
- * Add `assignedElements` and `assignedNodes` methods on a `<slot>` element.
+ * Add `assignedElements`, `assignedNodes` and `name` to an `<slot_s>` element.
  * Content is now physically inside the slot, so these are trivial.
  *
  * @param node - slot node to patch
  */
 export function patchSlotNode(node: d.RenderNode) {
   if (!node['s-sr']) return;
+
+  // `<slot_s>` isn't an `HTMLSlotElement`: reflect `name` as a real slot does
+  Object.defineProperty(node, 'name', {
+    get() {
+      return this.getAttribute('name') ?? '';
+    },
+    set(value: string) {
+      this.setAttribute('name', value);
+    },
+    configurable: true,
+  });
 
   (node as any).assignedNodes = function (opts?: { flatten: boolean }) {
     if (opts?.flatten) {
@@ -195,13 +206,11 @@ export function patchSlotNode(node: d.RenderNode) {
 }
 
 /**
- * Dispatches a `slotchange` event on a fake `<slot />` node.
+ * Dispatches a `slotchange` event on an `<slot_s>` element.
  *
  * @param elm the slot node to dispatch the event from
  */
 export function dispatchSlotChangeEvent(elm: d.RenderNode) {
-  // Only set name for named slots — setting name='' adds a spurious empty attribute on default slots
-  if (elm['s-sn']) (elm as any).name = elm['s-sn'];
   elm.dispatchEvent(
     new CustomEvent('slotchange', { bubbles: false, cancelable: false, composed: false }),
   );

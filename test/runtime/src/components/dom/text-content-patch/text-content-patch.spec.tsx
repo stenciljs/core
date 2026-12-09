@@ -69,10 +69,10 @@ describe('textContent patch', () => {
       expect(root.textContent).toBe(markup);
       expect(root.childNodes.length).toBe(1);
       expect(root.childNodes[0].nodeType).toBe(Node.TEXT_NODE);
-      // the text is relocated into the default `<slot>`, between the two rendered paragraphs
+      // the text is relocated into the default `<slot_s>`, between the two rendered paragraphs
       const realChildNodes = Array.from((root as any).__childNodes as NodeListOf<ChildNode>);
       const slotIndex = realChildNodes.findIndex(
-        (n) => n.nodeName === 'SLOT' && n.textContent === markup,
+        (n) => n.nodeName === 'SLOT_S' && n.textContent === markup,
       );
       const topIndex = realChildNodes.findIndex((n) => n.textContent === 'Top content');
       const bottomIndex = realChildNodes.findIndex((n) => n.textContent === 'Bottom content');

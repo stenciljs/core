@@ -38,6 +38,27 @@ describe('testing a `scoped="true"` component `insertBefore` method', () => {
     );
   });
 
+  it('slots a node inserted before existing slotted content in front of it', async () => {
+    const { root: host } = await render(
+      <scoped-slot-insertbefore>
+        <p id='initial'>Initial.</p>
+      </scoped-slot-insertbefore>,
+    );
+    await waitForExist('scoped-slot-insertbefore.hydrated');
+    const slot = host.querySelector('#parentDiv .default-slot slot_s')!;
+    const initial = host.querySelector('#initial')!;
+
+    const before = document.createElement('p');
+    before.id = 'before';
+    host.insertBefore(before, initial);
+    const between = document.createElement('p');
+    between.id = 'between';
+    host.insertBefore(between, initial);
+
+    expect(Array.from(slot.children).map((el) => el.id)).toEqual(['before', 'between', 'initial']);
+    expect(Array.from(host.children).map((el) => el.id)).toEqual(['before', 'between', 'initial']);
+  });
+
   it('slots nodes in the correct slot despite the insertion order', async () => {
     await render(
       <scoped-slot-insertbefore>
@@ -138,7 +159,7 @@ describe('testing a `scoped="true"` component `insertBefore` method', () => {
 
       expect(appendChildCalls).toBe(1);
       // the three paragraphs are in the default `<slot>`
-      expect(host.querySelector('#parentDiv .default-slot slot')!.children.length).toBe(3);
+      expect(host.querySelector('#parentDiv .default-slot slot_s')!.children.length).toBe(3);
     });
   });
 

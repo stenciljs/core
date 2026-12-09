@@ -120,7 +120,7 @@ export const patchSlotRemoveChild = (ElementPrototype: any) => {
   ElementPrototype.__removeChild = ElementPrototype.removeChild;
 
   ElementPrototype.removeChild = function (this: d.RenderNode, toRemove: d.RenderNode) {
-    // a slotted node lives inside its `<slot>` element; SLOT_FB_CSS handles the fallback
+    // a slotted node lives inside its `<slot_s>` element; SLOT_FB_CSS handles the fallback
     const slotParent = toRemove && (internalCall(toRemove, 'parentNode') as d.RenderNode | null);
     if (slotParent?.['s-sr'] && toRemove.isConnected) {
       removeSlottedNode(toRemove);
@@ -250,7 +250,8 @@ export const patchInsertBefore = (HostElementPrototype: HTMLElement) => {
   ) {
     const { slotName, slotNode } = findSlotFromSlottedNode(newChild, this);
 
-    if (slotNode) {
+    // an original-location marker belongs to the host, never a slot
+    if (slotNode && !newChild['s-nr']) {
       if (currentChild === null) {
         // inserting before `null` appends; the patched appendChild method will correctly slot the node
         this.appendChild(newChild);
@@ -269,6 +270,14 @@ export const patchInsertBefore = (HostElementPrototype: HTMLElement) => {
         } else {
           // current child ('slot before' node) is 'in' the same slot
           addSlotRelocateNode(newChild, slotNode);
+          // keep the patched `childNodes` / `children` order: its location marker goes before the current child's
+          const orgLocation = currentChild['s-ol'];
+          if (newChild['s-ol'] && orgLocation?.parentNode) {
+            internalCall(orgLocation.parentNode as d.RenderNode, 'insertBefore')(
+              newChild['s-ol'],
+              orgLocation,
+            );
+          }
           patchSlottedNode(newChild);
 
           const parent = internalCall(currentChild, 'parentNode') as d.RenderNode;

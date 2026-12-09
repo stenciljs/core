@@ -307,6 +307,10 @@ export namespace Components {
     }
     interface EventListenerCapture {
     }
+    interface ExcludeComponentRoot {
+    }
+    interface ExcludedComponent {
+    }
     interface ExtendedCmp {
         /**
           * @default 'getter default value'
@@ -1026,6 +1030,12 @@ export namespace Components {
           * @default false
          */
         "renderHello": boolean;
+    }
+    interface ScopedForwardNowhere {
+    }
+    interface ScopedInShadowInner {
+    }
+    interface ScopedInShadowOuter {
     }
     interface ScopedSlotAppendAndPrepend {
     }
@@ -1903,6 +1913,18 @@ declare global {
         prototype: HTMLEventListenerCaptureElement;
         new (): HTMLEventListenerCaptureElement;
     };
+    interface HTMLExcludeComponentRootElement extends Components.ExcludeComponentRoot, HTMLStencilElement {
+    }
+    var HTMLExcludeComponentRootElement: {
+        prototype: HTMLExcludeComponentRootElement;
+        new (): HTMLExcludeComponentRootElement;
+    };
+    interface HTMLExcludedComponentElement extends Components.ExcludedComponent, HTMLStencilElement {
+    }
+    var HTMLExcludedComponentElement: {
+        prototype: HTMLExcludedComponentElement;
+        new (): HTMLExcludedComponentElement;
+    };
     interface HTMLExtendedCmpElement extends Components.ExtendedCmp, HTMLStencilElement {
     }
     var HTMLExtendedCmpElement: {
@@ -2749,6 +2771,24 @@ declare global {
         prototype: HTMLScopedConditionalElement;
         new (): HTMLScopedConditionalElement;
     };
+    interface HTMLScopedForwardNowhereElement extends Components.ScopedForwardNowhere, HTMLStencilElement {
+    }
+    var HTMLScopedForwardNowhereElement: {
+        prototype: HTMLScopedForwardNowhereElement;
+        new (): HTMLScopedForwardNowhereElement;
+    };
+    interface HTMLScopedInShadowInnerElement extends Components.ScopedInShadowInner, HTMLStencilElement {
+    }
+    var HTMLScopedInShadowInnerElement: {
+        prototype: HTMLScopedInShadowInnerElement;
+        new (): HTMLScopedInShadowInnerElement;
+    };
+    interface HTMLScopedInShadowOuterElement extends Components.ScopedInShadowOuter, HTMLStencilElement {
+    }
+    var HTMLScopedInShadowOuterElement: {
+        prototype: HTMLScopedInShadowOuterElement;
+        new (): HTMLScopedInShadowOuterElement;
+    };
     interface HTMLScopedSlotAppendAndPrependElement extends Components.ScopedSlotAppendAndPrepend, HTMLStencilElement {
     }
     var HTMLScopedSlotAppendAndPrependElement: {
@@ -3354,6 +3394,8 @@ declare global {
         "event-basic": HTMLEventBasicElement;
         "event-custom-type": HTMLEventCustomTypeElement;
         "event-listener-capture": HTMLEventListenerCaptureElement;
+        "exclude-component-root": HTMLExcludeComponentRootElement;
+        "excluded-component": HTMLExcludedComponentElement;
         "extended-cmp": HTMLExtendedCmpElement;
         "extended-cmp-cmp": HTMLExtendedCmpCmpElement;
         "extends-abstract": HTMLExtendsAbstractElement;
@@ -3457,6 +3499,9 @@ declare global {
         "scoped-basic": HTMLScopedBasicElement;
         "scoped-basic-root": HTMLScopedBasicRootElement;
         "scoped-conditional": HTMLScopedConditionalElement;
+        "scoped-forward-nowhere": HTMLScopedForwardNowhereElement;
+        "scoped-in-shadow-inner": HTMLScopedInShadowInnerElement;
+        "scoped-in-shadow-outer": HTMLScopedInShadowOuterElement;
         "scoped-slot-append-and-prepend": HTMLScopedSlotAppendAndPrependElement;
         "scoped-slot-assigned-methods": HTMLScopedSlotAssignedMethodsElement;
         "scoped-slot-children": HTMLScopedSlotChildrenElement;
@@ -3835,6 +3880,10 @@ declare namespace LocalJSX {
         "onTestEvent"?: (event: EventCustomTypeCustomEvent<TestEventDetail>) => void;
     }
     interface EventListenerCapture {
+    }
+    interface ExcludeComponentRoot {
+    }
+    interface ExcludedComponent {
     }
     interface ExtendedCmp {
         /**
@@ -4505,6 +4554,12 @@ declare namespace LocalJSX {
          */
         "renderHello"?: boolean;
     }
+    interface ScopedForwardNowhere {
+    }
+    interface ScopedInShadowInner {
+    }
+    interface ScopedInShadowOuter {
+    }
     interface ScopedSlotAppendAndPrepend {
     }
     interface ScopedSlotAssignedMethods {
@@ -5159,6 +5214,8 @@ declare namespace LocalJSX {
         "event-basic": EventBasic;
         "event-custom-type": EventCustomType;
         "event-listener-capture": EventListenerCapture;
+        "exclude-component-root": ExcludeComponentRoot;
+        "excluded-component": ExcludedComponent;
         "extended-cmp": Omit<ExtendedCmp, keyof ExtendedCmpAttributes> & { [K in keyof ExtendedCmp & keyof ExtendedCmpAttributes]?: ExtendedCmp[K] } & { [K in keyof ExtendedCmp & keyof ExtendedCmpAttributes as `attr:${K}`]?: ExtendedCmpAttributes[K] } & { [K in keyof ExtendedCmp & keyof ExtendedCmpAttributes as `prop:${K}`]?: ExtendedCmp[K] };
         "extended-cmp-cmp": Omit<ExtendedCmpCmp, keyof ExtendedCmpCmpAttributes> & { [K in keyof ExtendedCmpCmp & keyof ExtendedCmpCmpAttributes]?: ExtendedCmpCmp[K] } & { [K in keyof ExtendedCmpCmp & keyof ExtendedCmpCmpAttributes as `attr:${K}`]?: ExtendedCmpCmpAttributes[K] } & { [K in keyof ExtendedCmpCmp & keyof ExtendedCmpCmpAttributes as `prop:${K}`]?: ExtendedCmpCmp[K] };
         "extends-abstract": Omit<ExtendsAbstract, keyof ExtendsAbstractAttributes> & { [K in keyof ExtendsAbstract & keyof ExtendsAbstractAttributes]?: ExtendsAbstract[K] } & { [K in keyof ExtendsAbstract & keyof ExtendsAbstractAttributes as `attr:${K}`]?: ExtendsAbstractAttributes[K] } & { [K in keyof ExtendsAbstract & keyof ExtendsAbstractAttributes as `prop:${K}`]?: ExtendsAbstract[K] };
@@ -5262,6 +5319,9 @@ declare namespace LocalJSX {
         "scoped-basic": ScopedBasic;
         "scoped-basic-root": ScopedBasicRoot;
         "scoped-conditional": Omit<ScopedConditional, keyof ScopedConditionalAttributes> & { [K in keyof ScopedConditional & keyof ScopedConditionalAttributes]?: ScopedConditional[K] } & { [K in keyof ScopedConditional & keyof ScopedConditionalAttributes as `attr:${K}`]?: ScopedConditionalAttributes[K] } & { [K in keyof ScopedConditional & keyof ScopedConditionalAttributes as `prop:${K}`]?: ScopedConditional[K] };
+        "scoped-forward-nowhere": ScopedForwardNowhere;
+        "scoped-in-shadow-inner": ScopedInShadowInner;
+        "scoped-in-shadow-outer": ScopedInShadowOuter;
         "scoped-slot-append-and-prepend": ScopedSlotAppendAndPrepend;
         "scoped-slot-assigned-methods": ScopedSlotAssignedMethods;
         "scoped-slot-children": ScopedSlotChildren;
@@ -5435,6 +5495,8 @@ declare module "@stencil/core" {
             "event-basic": LocalJSX.IntrinsicElements["event-basic"] & JSXBase.HTMLAttributes<HTMLEventBasicElement>;
             "event-custom-type": LocalJSX.IntrinsicElements["event-custom-type"] & JSXBase.HTMLAttributes<HTMLEventCustomTypeElement>;
             "event-listener-capture": LocalJSX.IntrinsicElements["event-listener-capture"] & JSXBase.HTMLAttributes<HTMLEventListenerCaptureElement>;
+            "exclude-component-root": LocalJSX.IntrinsicElements["exclude-component-root"] & JSXBase.HTMLAttributes<HTMLExcludeComponentRootElement>;
+            "excluded-component": LocalJSX.IntrinsicElements["excluded-component"] & JSXBase.HTMLAttributes<HTMLExcludedComponentElement>;
             "extended-cmp": LocalJSX.IntrinsicElements["extended-cmp"] & JSXBase.HTMLAttributes<HTMLExtendedCmpElement>;
             "extended-cmp-cmp": LocalJSX.IntrinsicElements["extended-cmp-cmp"] & JSXBase.HTMLAttributes<HTMLExtendedCmpCmpElement>;
             /**
@@ -5637,6 +5699,9 @@ declare module "@stencil/core" {
             "scoped-basic": LocalJSX.IntrinsicElements["scoped-basic"] & JSXBase.HTMLAttributes<HTMLScopedBasicElement>;
             "scoped-basic-root": LocalJSX.IntrinsicElements["scoped-basic-root"] & JSXBase.HTMLAttributes<HTMLScopedBasicRootElement>;
             "scoped-conditional": LocalJSX.IntrinsicElements["scoped-conditional"] & JSXBase.HTMLAttributes<HTMLScopedConditionalElement>;
+            "scoped-forward-nowhere": LocalJSX.IntrinsicElements["scoped-forward-nowhere"] & JSXBase.HTMLAttributes<HTMLScopedForwardNowhereElement>;
+            "scoped-in-shadow-inner": LocalJSX.IntrinsicElements["scoped-in-shadow-inner"] & JSXBase.HTMLAttributes<HTMLScopedInShadowInnerElement>;
+            "scoped-in-shadow-outer": LocalJSX.IntrinsicElements["scoped-in-shadow-outer"] & JSXBase.HTMLAttributes<HTMLScopedInShadowOuterElement>;
             "scoped-slot-append-and-prepend": LocalJSX.IntrinsicElements["scoped-slot-append-and-prepend"] & JSXBase.HTMLAttributes<HTMLScopedSlotAppendAndPrependElement>;
             "scoped-slot-assigned-methods": LocalJSX.IntrinsicElements["scoped-slot-assigned-methods"] & JSXBase.HTMLAttributes<HTMLScopedSlotAssignedMethodsElement>;
             "scoped-slot-children": LocalJSX.IntrinsicElements["scoped-slot-children"] & JSXBase.HTMLAttributes<HTMLScopedSlotChildrenElement>;

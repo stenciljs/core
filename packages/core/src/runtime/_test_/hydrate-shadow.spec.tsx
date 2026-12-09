@@ -41,10 +41,10 @@ describe('hydrate, shadow', () => {
           <!--r.2-->
           <!--o.1.1.-->
           <article c-id="2.0.0.0">
-            <slot c-id="2.1.1.0">
+            <slot_s c-id="2.1.1.0">
               <!--t.1.1.1.0-->
               CmpALightDom
-            </slot>
+            </slot_s>
           </article>
           <!--e.2-->
         </cmp-b>
@@ -124,7 +124,7 @@ describe('hydrate, shadow', () => {
               <svg c-id="1.4.3.1"></svg>
             </header>
             <div c-id="1.5.2.1">
-              <slot c-id="1.6.3.0">
+              <slot_s c-id="1.6.3.0">
                 <div c-id="0.2">
                   <img>
                   <p>
@@ -136,7 +136,7 @@ describe('hydrate, shadow', () => {
                     </a>
                   </docs-button>
                 </div>
-              </slot>
+              </slot_s>
             </div>
           </section>
         </article>

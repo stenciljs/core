@@ -15,6 +15,7 @@ import {
   HYDRATE_ID,
   NODE_TYPE,
   ORG_LOCATION_ID,
+  SLOT_TAG,
   TEXT_NODE_ID,
 } from './runtime-constants';
 import { addSlotRelocateNode, patchSlotNode } from './slot-polyfill-utils';
@@ -46,7 +47,7 @@ export const initializeClientHydrate = (
   // children placed by SSR within this component but don't necessarily belong to it.
   // We need to keep tabs on them so we can move them to the right place later
   const childRenderNodes: RenderNodeData[] = [];
-  // nodes representing a `<slot>` element
+  // nodes representing a slot (`<slot_s>`) element
   const slotNodes: RenderNodeData[] = [];
   // nodes that make up this component's shadowDOM
   const shadowRootNodes: d.RenderNode[] = BUILD.shadowDom && shadowRoot ? [] : null;
@@ -118,7 +119,7 @@ export const initializeClientHydrate = (
       }
     } else if (
       childRenderNode.$tag$?.toString().includes('-') &&
-      childRenderNode.$tag$ !== 'slot-fb' &&
+      childRenderNode.$tag$ !== 'slot_fb' &&
       !childRenderNode.$elm$.shadowRoot
     ) {
       // if this child is a non-shadow component being added to a shadowDOM,
@@ -138,15 +139,15 @@ export const initializeClientHydrate = (
     }
 
     if (childRenderNode.$tag$ === 'slot') {
-      childRenderNode.$name$ = (node as HTMLSlotElement).name || null;
+      childRenderNode.$name$ = node.getAttribute('name') || null;
       if (!shadowRoot) {
         node['s-sr'] = true;
-        node['s-sn'] = (node as HTMLSlotElement).name || '';
+        node['s-sn'] = childRenderNode.$name$ || '';
         node['s-cr'] = hostElm['s-cr'];
         patchSlotNode(node);
         slotNodes.push(childRenderNode);
       }
-    } else if (childRenderNode.$tag$ === 'slot-fb') {
+    } else if (childRenderNode.$tag$ === 'slot_fb') {
       node['s-sn'] = node.getAttribute('name') || '';
     }
 
@@ -177,7 +178,7 @@ export const initializeClientHydrate = (
     }
   }
 
-  // For non-shadow: set s-sn on slotted content and create s-ol markers from <slot> children.
+  // For non-shadow: set s-sn on slotted content and create s-ol markers from <slot_s> children.
   // Text-position comments (<!--t.H.N.D.I-->) are cleaned up during the parent's clientHydrate pass.
   if (BUILD.slotRelocation && !shadowRoot && slotNodes.length) {
     let currentPos = 0;
@@ -205,7 +206,7 @@ export const initializeClientHydrate = (
 
   if (BUILD.scoped && scopeId && slotNodes.length) {
     slotNodes.forEach((slot) => {
-      // <slot> is now the direct parent of slotted nodes — add '-s' here
+      // <slot_s> is the direct parent of slotted nodes — add '-s' here
       slot.$elm$.classList.add(scopeId + '-s');
     });
   }
@@ -300,12 +301,26 @@ const clientHydrate = (
       childIdSplt = childNodeType.split('.');
 
       if (childIdSplt[0] === hostId || childIdSplt[0] === '0') {
+        let tag = node.tagName.toLowerCase();
+        if (BUILD.slotRelocation && tag === SLOT_TAG) {
+          tag = 'slot';
+          // a shadow component SSR'd as scoped: its slots move into the shadow root, so need to be real
+          if (BUILD.shadowDom && shadowRootNodes) {
+            const slotElm = win.document.createElement('slot') as unknown as d.RenderNode;
+            for (const attr of Array.from(node.attributes)) {
+              slotElm.setAttribute(attr.name, attr.value);
+            }
+            while (node.firstChild) slotElm.appendChild(node.firstChild);
+            node.parentNode.replaceChild(slotElm, node);
+            node = slotElm;
+          }
+        }
         childVNode = createSimpleVNode({
           $hostId$: childIdSplt[0],
           $nodeId$: childIdSplt[1],
           $depth$: childIdSplt[2],
           $index$: childIdSplt[3],
-          $tag$: node.tagName.toLowerCase(),
+          $tag$: tag,
           $elm$: node,
           // If we don't add the initial classes to the VNode, the first `vdom-render.ts` patch
           // won't try to reconcile them. Classes set on the node will be blown away.
@@ -328,7 +343,7 @@ const clientHydrate = (
         }
 
         // Test if this element was 'slotted' or is a 'slot' (with fallback). Recreate node attributes
-        if (childVNode.$tag$ === 'slot-fb' && BUILD.scoped && scopeId) {
+        if (childVNode.$tag$ === 'slot_fb' && BUILD.scoped && scopeId) {
           node.classList.add(scopeId);
         }
         if (childVNode.$index$ !== undefined) {

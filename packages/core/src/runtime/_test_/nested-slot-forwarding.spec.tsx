@@ -111,7 +111,7 @@ describe('nested named slot forwarding', () => {
     expect(defaultSlotDiv.textContent).not.toContain('appended');
   });
 
-  it('routes appendChild()-ed content through a forwarding tag with fallback content and an explicit `slot` attribute (element slot-fb ref)', async () => {
+  it('routes appendChild()-ed content through a forwarding tag with fallback content and an explicit `slot` attribute (element slot_fb ref)', async () => {
     @Component({
       tag: 'cmp-b',
       encapsulation: {
@@ -141,7 +141,7 @@ describe('nested named slot forwarding', () => {
     const defaultSlotDiv = page.doc.querySelector('.default-slot');
 
     expect(namedSlotDiv.textContent).toContain('initial');
-    expect(defaultSlotDiv.querySelector('slot-fb')).toBeNull();
+    expect(defaultSlotDiv.querySelector('slot_fb')).toBeNull();
 
     applyLightDomPatches(Object.getPrototypeOf(page.root));
 
@@ -185,7 +185,7 @@ describe('nested named slot forwarding', () => {
     // the content sits inside the forwarding `<slot>`, which has no home and is hidden
     const span = page.doc.querySelector<HTMLElement>('span[slot="named"]');
     const forwardingSlot = span.parentElement;
-    expect(forwardingSlot.tagName).toBe('SLOT');
+    expect(forwardingSlot.tagName).toBe('SLOT_S');
     expect(forwardingSlot.hidden).toBe(true);
   });
 

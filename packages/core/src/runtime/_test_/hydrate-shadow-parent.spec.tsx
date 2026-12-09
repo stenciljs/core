@@ -35,10 +35,10 @@ describe('hydrate, shadow parent', () => {
         <!--r.1-->
         <!--o.0.1.-->
         <div c-id="1.0.0.0">
-          <slot c-id="1.1.1.0">
+          <slot_s c-id="1.1.1.0">
             <!--t.0.1-->
             middle
-          </slot>
+          </slot_s>
         </div>
         <!--e.1-->
       </cmp-a>
@@ -96,10 +96,10 @@ describe('hydrate, shadow parent', () => {
         <!--o.0.1.-->
         <!--t.1.0.0.0-->
         top
-        <slot c-id="1.1.0.1">
+        <slot_s c-id="1.1.0.1">
           <!--t.0.1-->
           middle
-        </slot>
+        </slot_s>
         <!--t.1.2.0.2-->
         bottom
         <!--e.1-->
@@ -203,9 +203,9 @@ describe('hydrate, shadow parent', () => {
       <cmp-a class="hydrated" s-id="1">
         <!--r.1-->
         <div c-id="1.0.0.0">
-          <slot c-id="1.1.1.0"></slot>
+          <slot_s c-id="1.1.1.0"></slot_s>
         </div>
-        <slot name="fixed" c-id="1.2.0.1"></slot>
+        <slot_s name="fixed" c-id="1.2.0.1"></slot_s>
         <!--e.1-->
       </cmp-a>
     `);
@@ -264,10 +264,10 @@ describe('hydrate, shadow parent', () => {
         <cmp-b class="hydrated" c-id="1.0.0.0" s-id="2">
           <!--r.2-->
           <!--o.1.1-->
-          <slot c-id="2.0.0.0">
+          <slot_s c-id="2.0.0.0">
             <!--t.1.1.1.0-->
             cmp-a-light-dom
-          </slot>
+          </slot_s>
           <!--e.2-->
         </cmp-b>
         <!--e.1-->
@@ -286,9 +286,9 @@ describe('hydrate, shadow parent', () => {
         <mock:shadow-root>
           <cmp-b class="hydrated">
             <!--r.2-->
-            <slot>
+            <slot_s>
               cmp-a-light-dom
-            </slot>
+            </slot_s>
           </cmp-b>
         </mock:shadow-root>
       </cmp-a>
@@ -333,16 +333,16 @@ describe('hydrate, shadow parent', () => {
         <!--r.1-->
         <!--o.0.1.-->
         <section c-id="1.0.0.0">
-          <slot name="start" c-id="1.1.1.0"></slot>
-          <slot name="secondary" c-id="1.2.1.1"></slot>
+          <slot_s name="start" c-id="1.1.1.0"></slot_s>
+          <slot_s name="secondary" c-id="1.2.1.1"></slot_s>
           <div c-id="1.3.1.2">
-            <slot c-id="1.4.2.0">
+            <slot_s c-id="1.4.2.0">
               <!--t.0.1-->
               Title
-            </slot>
+            </slot_s>
           </div>
-          <slot name="primary" c-id="1.5.1.3"></slot>
-          <slot name="end" c-id="1.6.1.4"></slot>
+          <slot_s name="primary" c-id="1.5.1.3"></slot_s>
+          <slot_s name="end" c-id="1.6.1.4"></slot_s>
         </section>
         <!--e.1-->
       </cmp-a>
@@ -424,17 +424,17 @@ describe('hydrate, shadow parent', () => {
         <!--r.1-->
         <!--o.0.2.-->
         <a c-id="1.0.0.0">
-          <slot c-id="1.1.1.0">
+          <slot_s c-id="1.1.1.0">
             <ion-badge class="hydrated" s-id="2" c-id="0.2">
               <!--r.2-->
               <!--o.0.4.-->
-              <slot c-id="2.0.0.0">
+              <slot_s c-id="2.0.0.0">
                 <!--t.0.4-->
                 root-text
-              </slot>
+              </slot_s>
               <!--e.2-->
             </ion-badge>
-          </slot>
+          </slot_s>
           <ion-ripple-effect class="hydrated" c-id="1.2.1.1" s-id="3">
             <!--r.3-->
             <!--e.3-->
@@ -501,17 +501,17 @@ describe('hydrate, shadow parent', () => {
       <cmp-a class="hydrated" s-id="1">
         <!--r.1-->
         <!--o.0.1.-->
-        <slot c-id="1.0.0.0">
+        <slot_s c-id="1.0.0.0">
           <cmp-b class="hydrated" s-id="2" c-id="0.1">
             <!--r.2-->
             <!--o.0.2-->
-            <slot c-id="2.0.0.0">
+            <slot_s c-id="2.0.0.0">
               <!--t.0.2-->
               cmp-a-light-dom
-            </slot>
+            </slot_s>
             <!--e.2-->
           </cmp-b>
-        </slot>
+        </slot_s>
         <!--e.1-->
       </cmp-a>
     `);
@@ -530,9 +530,9 @@ describe('hydrate, shadow parent', () => {
         </mock:shadow-root>
         <cmp-b class="hydrated">
           <!--r.2-->
-          <slot>
+          <slot_s>
             cmp-a-light-dom
-          </slot>
+          </slot_s>
         </cmp-b>
       </cmp-a>
     `);
@@ -541,9 +541,9 @@ describe('hydrate, shadow parent', () => {
       <cmp-a class="hydrated">
         <cmp-b class="hydrated">
           <!--r.2-->
-          <slot>
+          <slot_s>
             cmp-a-light-dom
-          </slot>
+          </slot_s>
         </cmp-b>
       </cmp-a>
     `);

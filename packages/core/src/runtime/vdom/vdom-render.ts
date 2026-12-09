@@ -15,7 +15,7 @@ import { isDef } from '../../utils/helpers';
 import { patchSlottedNode } from '../dom-extras';
 import { getShadowRoot } from '../element';
 import { getHostRegistry } from '../registry';
-import { NODE_TYPE, PLATFORM_FLAGS, VNODE_FLAGS } from '../runtime-constants';
+import { NODE_TYPE, PLATFORM_FLAGS, SLOT_TAG, VNODE_FLAGS } from '../runtime-constants';
 import { effect } from '../signals';
 import {
   dispatchSlotChangeEvent,
@@ -134,7 +134,10 @@ const createElm = (oldParentVNode: d.VNode, newParentVNode: d.VNode, childIndex:
     }
 
     // create element
-    const tag = newVNode.$tag$ as string;
+    const tag =
+      BUILD.slotRelocation && !useNativeShadowDom && newVNode.$tag$ === 'slot'
+        ? SLOT_TAG
+        : (newVNode.$tag$ as string);
 
     const registryOpts =
       hostRegistry !== win.customElements && tag.includes('-')
@@ -194,7 +197,7 @@ const createElm = (oldParentVNode: d.VNode, newParentVNode: d.VNode, childIndex:
   // This needs to always happen so we can hide nodes that are projected
   // to another component but don't end up in a slot
   elm['s-hn'] = hostTagName;
-  if (BUILD.slotRelocation && !useNativeShadowDom && newVNode.$tag$ === 'slot-fb') {
+  if (BUILD.slotRelocation && !useNativeShadowDom && newVNode.$tag$ === 'slot_fb') {
     elm['s-sn'] = newVNode.$name$ || '';
     if (newVNode.$name$) elm.setAttribute('name', newVNode.$name$);
   }
@@ -236,14 +239,14 @@ const relocateToHostRoot = (parentElm: Element) => {
       Array.from((host as d.RenderNode).__childNodes || host.childNodes) as d.RenderNode[]
     ).find((ref) => ref['s-cr']);
 
-    // Walk <slot> elements inside parentElm and move their children back to the host root
+    // Walk <slot_s> elements inside parentElm and move their children back to the host root
     const childNodeArray = Array.from(
       (parentElm as d.RenderNode).__childNodes || parentElm.childNodes,
     ) as d.RenderNode[];
 
     for (const childNode of childNodeArray) {
       if (childNode['s-sr']) {
-        // this is a <slot> element — move its slotted children back to the host root
+        // this is an <slot_s> element — move its slotted children back to the host root
         const slotChildren = Array.from(childNode.childNodes) as d.RenderNode[];
         for (const slotChild of contentRefNode ? slotChildren.reverse() : slotChildren) {
           insertBefore(host, slotChild, contentRefNode ?? null);
@@ -265,7 +268,7 @@ const relocateToHostRoot = (parentElm: Element) => {
  */
 const putBackInOriginalLocation = (parentElm: d.RenderNode, recursive: boolean) => {
   plt.$flags$ |= PLATFORM_FLAGS.isTmpDisconnected;
-  // Content is now inside <slot> elements as children, not siblings — plain childNodes walk suffices
+  // Content is inside <slot_s> elements as children, not siblings — plain childNodes walk suffices
   const oldSlotChildNodes: ChildNode[] = Array.from(parentElm.__childNodes || parentElm.childNodes);
 
   for (let i = oldSlotChildNodes.length - 1; i >= 0; i--) {
@@ -732,10 +735,15 @@ export const patch = (oldVNode: d.VNode, newVNode: d.VNode, isInitialRender = fa
         // Use loose equality: null and undefined both mean "no name" for a default slot
         if (oldVNode.$name$ != newVNode.$name$) {
           newVNode.$elm$['s-sn'] = newVNode.$name$ || '';
+          if (newVNode.$name$) {
+            newVNode.$elm$.setAttribute('name', newVNode.$name$);
+          } else {
+            newVNode.$elm$.removeAttribute('name');
+          }
           relocateToHostRoot(newVNode.$elm$.parentElement);
         }
       }
-      if (BUILD.slotRelocation && tag === 'slot-fb' && !useNativeShadowDom) {
+      if (BUILD.slotRelocation && tag === 'slot_fb' && !useNativeShadowDom) {
         if (oldVNode.$name$ != newVNode.$name$) {
           newVNode.$elm$['s-sn'] = newVNode.$name$ || '';
           if (newVNode.$name$) {
@@ -1050,11 +1058,11 @@ const hostPatchesAll = (newNode: d.RenderNode, parent: Element) => {
 };
 
 /**
- * Adds the scoped-slot class (`scopeId + '-s'`) to the `<slot>` element itself.
- * Since `<slot>` is now the direct parent of slotted nodes, this replicates `::slotted()` selectors.
+ * Adds the scoped-slot class (`scopeId + '-s'`) to the `<slot_s>` element itself.
+ * Since `<slot_s>` is the direct parent of slotted nodes, this replicates `::slotted()` selectors.
  *
  * @param reference - Content Reference Node. Used to get the scope id of the parent component.
- * @param slotNode - the `<slot>` node to apply the class to
+ * @param slotNode - the `<slot_s>` node to apply the class to
  */
 function addSlotScopedClass(reference: d.RenderNode, slotNode: d.RenderNode) {
   let slotScopeId: string;
@@ -1066,7 +1074,7 @@ function addSlotScopedClass(reference: d.RenderNode, slotNode: d.RenderNode) {
     (reference.parentNode as d.RenderNode)['s-sc'] &&
     (slotScopeId = slotNode['s-si'] || (reference.parentNode as d.RenderNode)['s-sc'])
   ) {
-    // <slot> is now the direct parent of slotted nodes — add '-s' here
+    // <slot_s> is the direct parent of slotted nodes — add '-s' here
     slotNode.classList?.add(slotScopeId + '-s');
   }
 }
@@ -1081,7 +1089,7 @@ interface RelocateNodeData {
 
 /**
  * Split any `<slot>` vnode that carries fallback children into two consecutive
- * sibling vnodes: `<slot/>` (the container) and `<slot-fb>fallback</slot-fb>`.
+ * sibling vnodes: `<slot/>` (the container) and `<slot_fb>fallback</slot_fb>`.
  * This is done in-place on the vnode tree before patching so the vdom and DOM
  * always match 1:1 and `SLOT_FB_CSS` can drive fallback visibility without any JS traversal.
  * @param vnode the vnode to normalize
@@ -1096,7 +1104,7 @@ const normalizeSlotVNodes = (vnode: d.VNode): void => {
       const slotAttr = child.$attrs$?.slot;
       const fallbackVNode: d.VNode = {
         $flags$: 0,
-        $tag$: 'slot-fb',
+        $tag$: 'slot_fb',
         $children$: child.$children$,
         // a forwarded slot's fallback has to go where the slot goes
         $attrs$: slotAttr != null ? { slot: slotAttr } : null,
@@ -1264,20 +1272,41 @@ render() {
 
       for (const relocateData of relocateNodes) {
         const nodeToRelocate = relocateData.$nodeToRelocate$;
-        const slotRefNode = relocateData.$slotRefNode$; // the <slot> element
+        const slotRefNode = relocateData.$slotRefNode$; // the <slot_s> element
 
         if (nodeToRelocate.nodeType === NODE_TYPE.ElementNode && isInitialLoad) {
           nodeToRelocate['s-ih'] = !!nodeToRelocate.hidden;
         }
 
         if (slotRefNode) {
-          // Move the node into the <slot> element if it isn't already there.
-          // Forward iteration in markSlotContentForRelocation ensures source order is preserved.
+          // Move the node into the <slot_s> element if it isn't already there, keeping source order:
+          // after the nearest earlier node (by original location) already in this slot, else first.
           if (
             (nodeToRelocate as d.PatchedSlotNode).__parentNode !== slotRefNode &&
             nodeToRelocate.parentNode !== slotRefNode
           ) {
-            insertBefore(slotRefNode, nodeToRelocate, null, isInitialLoad);
+            let refNode = slotRefNode.firstChild as d.RenderNode | null;
+            let orgLocationNode = nodeToRelocate['s-ol'] as d.PatchedSlotNode | null | undefined;
+            while (
+              (orgLocationNode =
+                orgLocationNode &&
+                ('__previousSibling' in orgLocationNode
+                  ? orgLocationNode.__previousSibling
+                  : (orgLocationNode.previousSibling as d.RenderNode)))
+            ) {
+              const placed = orgLocationNode['s-nr'] as d.PatchedSlotNode | undefined;
+              if (
+                placed &&
+                (placed.__parentNode === slotRefNode || placed.parentNode === slotRefNode)
+              ) {
+                refNode =
+                  '__nextSibling' in placed
+                    ? placed.__nextSibling
+                    : (placed.nextSibling as d.RenderNode | null);
+                break;
+              }
+            }
+            insertBefore(slotRefNode, nodeToRelocate, refNode, isInitialLoad);
 
             if (
               nodeToRelocate.nodeType === NODE_TYPE.CommentNode &&

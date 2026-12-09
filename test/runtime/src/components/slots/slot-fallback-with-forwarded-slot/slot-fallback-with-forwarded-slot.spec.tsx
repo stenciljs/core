@@ -8,7 +8,7 @@ describe('slot-fallback-with-forwarded-slot', () => {
     await waitForExist('slot-forward-root.hydrated');
 
     const cmp = root;
-    const fb = cmp.querySelector('slot-fb') as HTMLElement;
+    const fb = cmp.querySelector('slot_fb') as HTMLElement;
 
     expect(fb).toHaveTextContent('Slot fallback via property');
     expect(fb).toBeVisible();
@@ -24,7 +24,7 @@ describe('slot-fallback-with-forwarded-slot', () => {
     expect(fb).not.toBeVisible();
   });
 
-  it('should hide slot-fb elements when slotted content exists', async () => {
+  it('should hide slot_fb elements when slotted content exists', async () => {
     const { root, waitForChanges } = await render(
       <slot-forward-root label='Slot fallback via property'>
         <div slot='label'>Slot content via slot</div>
@@ -33,7 +33,7 @@ describe('slot-fallback-with-forwarded-slot', () => {
     await waitForExist('slot-forward-root.hydrated');
 
     const cmp = root;
-    const fb = cmp.querySelector('slot-fb') as HTMLElement;
+    const fb = cmp.querySelector('slot_fb') as HTMLElement;
 
     expect(cmp).toHaveTextContent('Slot content via slot');
     expect(fb).toHaveTextContent('Slot fallback via property');

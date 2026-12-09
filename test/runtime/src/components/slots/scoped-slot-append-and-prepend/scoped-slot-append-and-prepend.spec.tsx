@@ -11,8 +11,8 @@ describe('scoped-slot-append-and-prepend', () => {
       await waitForExist('scoped-slot-append-and-prepend.hydrated');
       const host = root;
       const parentDiv = host.querySelector('#parentDiv')! as HTMLDivElement;
-      // slotted content lives inside <slot> which is a child of #parentDiv
-      const slot = parentDiv.querySelector('slot')!;
+      // slotted content lives inside <slot_s> which is a child of #parentDiv
+      const slot = parentDiv.querySelector('slot_s')!;
 
       expect(host).toBeDefined();
       expect(parentDiv).toBeDefined();
@@ -38,7 +38,7 @@ describe('scoped-slot-append-and-prepend', () => {
 
       const host = document.querySelector('scoped-slot-append-and-prepend')!;
       const parentDiv = host.querySelector('#parentDiv')! as HTMLDivElement;
-      const slot = parentDiv.querySelector('slot')!;
+      const slot = parentDiv.querySelector('slot_s')!;
 
       expect(host).toBeDefined();
       expect(parentDiv).toBeDefined();
@@ -64,7 +64,7 @@ describe('scoped-slot-append-and-prepend', () => {
 
       const host = document.querySelector('scoped-slot-append-and-prepend')!;
       const parentDiv = host.querySelector('#parentDiv')! as HTMLDivElement;
-      const slot = parentDiv.querySelector('slot')!;
+      const slot = parentDiv.querySelector('slot_s')!;
 
       expect(host).toBeDefined();
       expect(parentDiv).toBeDefined();

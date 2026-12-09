@@ -23,7 +23,7 @@ describe('scoped slot', () => {
 
     expect(root.firstElementChild.nodeName).toBe('SPIDER');
     expect(root.firstElementChild.childNodes).toHaveLength(1);
-    expect(root.firstElementChild.firstChild.nodeName).toBe('SLOT');
+    expect(root.firstElementChild.firstChild.nodeName).toBe('SLOT_S');
     expect(root.firstElementChild.firstChild.textContent).toBe('88');
   });
 
@@ -46,8 +46,8 @@ describe('scoped slot', () => {
 
     expect(root.firstElementChild.nodeName).toBe('SPIDER');
     expect(root.firstElementChild.children).toHaveLength(2);
-    expect(root.firstElementChild.children[0].nodeName).toBe('SLOT');
-    expect(root.firstElementChild.children[1].nodeName).toBe('SLOT-FB');
+    expect(root.firstElementChild.children[0].nodeName).toBe('SLOT_S');
+    expect(root.firstElementChild.children[1].nodeName).toBe('SLOT_FB');
     expect(root.firstElementChild.children[1].textContent).toBe('default content');
     expect(root.firstElementChild.children[1].childNodes).toHaveLength(1);
   });
@@ -72,8 +72,8 @@ describe('scoped slot', () => {
     });
 
     expect(root.firstElementChild.nodeName).toBe('SPIDER');
-    expect(root.firstElementChild.children[0].nodeName).toBe('SLOT');
-    expect(root.firstElementChild.children[1].nodeName).toBe('SLOT-FB');
+    expect(root.firstElementChild.children[0].nodeName).toBe('SLOT_S');
+    expect(root.firstElementChild.children[1].nodeName).toBe('SLOT_FB');
     expect(root.firstElementChild.children[1].firstElementChild.textContent).toBe(
       'default content',
     );
@@ -97,7 +97,7 @@ describe('scoped slot', () => {
     });
 
     expect(root.firstElementChild.nodeName).toBe('MONKEY');
-    expect(root.firstElementChild.firstElementChild.nodeName).toBe('SLOT');
+    expect(root.firstElementChild.firstElementChild.nodeName).toBe('SLOT_S');
     expect(root.firstElementChild.firstElementChild.getAttribute('name')).toBe('start');
     expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('TIGER');
     expect(root.firstElementChild.firstElementChild.firstElementChild.textContent).toBe('88');
@@ -132,7 +132,7 @@ describe('scoped slot', () => {
     expect(root.firstElementChild.nodeName).toBe('LION');
     expect(root.firstElementChild.firstElementChild.nodeName).toBe('ION-CHILD');
     expect(root.firstElementChild.firstElementChild.children).toHaveLength(1);
-    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT');
+    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT_S');
     expect(root.firstElementChild.firstElementChild.firstElementChild.children).toHaveLength(0);
   });
 
@@ -173,7 +173,7 @@ describe('scoped slot', () => {
     expect(root.firstElementChild.firstElementChild.firstElementChild.children).toHaveLength(1);
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.nodeName,
-    ).toBe('SLOT');
+    ).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.children,
     ).toHaveLength(0);
@@ -207,7 +207,7 @@ describe('scoped slot', () => {
 
     expect(root.firstElementChild.nodeName).toBe('HIPPO');
     expect(root.firstElementChild.firstElementChild.nodeName).toBe('ION-CHILD');
-    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT');
+    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.nodeName,
     ).toBe('AARDVARK');
@@ -246,7 +246,7 @@ describe('scoped slot', () => {
 
     expect(root.firstElementChild.nodeName).toBe('ION-CHILD');
     expect(root.firstElementChild.firstElementChild.nodeName).toBe('SECTION');
-    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT');
+    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.nodeName,
     ).toBe('H1');
@@ -257,7 +257,7 @@ describe('scoped slot', () => {
 
     expect(root.firstElementChild.nodeName).toBe('ION-CHILD');
     expect(root.firstElementChild.firstElementChild.nodeName).toBe('SECTION');
-    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT');
+    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.nodeName,
     ).toBe('H6');
@@ -269,7 +269,7 @@ describe('scoped slot', () => {
 
     expect(root.firstElementChild.nodeName).toBe('ION-CHILD');
     expect(root.firstElementChild.firstElementChild.nodeName).toBe('ARTICLE');
-    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT');
+    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.nodeName,
     ).toBe('H6');
@@ -317,7 +317,7 @@ describe('scoped slot', () => {
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.firstElementChild
         .nodeName,
-    ).toBe('SLOT');
+    ).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.firstElementChild
         .firstElementChild.nodeName,
@@ -339,7 +339,7 @@ describe('scoped slot', () => {
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.firstElementChild
         .nodeName,
-    ).toBe('SLOT');
+    ).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.firstElementChild
         .firstElementChild.nodeName,
@@ -445,7 +445,7 @@ describe('scoped slot', () => {
     expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('CHIPMUNK');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.nodeName,
-    ).toBe('SLOT');
+    ).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.firstElementChild
         .nodeName,
@@ -463,7 +463,7 @@ describe('scoped slot', () => {
     expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('CHIPMUNK');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.nodeName,
-    ).toBe('SLOT');
+    ).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.firstElementChild
         .nodeName,
@@ -481,7 +481,7 @@ describe('scoped slot', () => {
     expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('CHIPMUNK');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.nodeName,
-    ).toBe('SLOT');
+    ).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.firstElementChild
         .nodeName,
@@ -523,7 +523,7 @@ describe('scoped slot', () => {
 
     expect(root.firstElementChild.nodeName).toBe('ION-CHILD');
     expect(root.firstElementChild.firstElementChild.nodeName).toBe('BULL');
-    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT');
+    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.nodeName,
     ).toBe('WHALE');
@@ -536,7 +536,7 @@ describe('scoped slot', () => {
 
     expect(root.firstElementChild.nodeName).toBe('ION-CHILD');
     expect(root.firstElementChild.firstElementChild.nodeName).toBe('BULL');
-    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT');
+    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.nodeName,
     ).toBe('WHALE');
@@ -549,7 +549,7 @@ describe('scoped slot', () => {
 
     expect(root.firstElementChild.nodeName).toBe('ION-CHILD');
     expect(root.firstElementChild.firstElementChild.nodeName).toBe('BULL');
-    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT');
+    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.nodeName,
     ).toBe('WHALE');
@@ -594,8 +594,8 @@ describe('scoped slot', () => {
     // mouse has 3 slots: default, start, end — falcon+eagle go into the 'start' slot
     expect(root.firstElementChild.nodeName).toBe('ION-CHILD');
     expect(root.firstElementChild.firstElementChild.nodeName).toBe('MOUSE');
-    expect(root.firstElementChild.firstElementChild.children[0].nodeName).toBe('SLOT');
-    expect(root.firstElementChild.firstElementChild.children[1].nodeName).toBe('SLOT');
+    expect(root.firstElementChild.firstElementChild.children[0].nodeName).toBe('SLOT_S');
+    expect(root.firstElementChild.firstElementChild.children[1].nodeName).toBe('SLOT_S');
     expect(root.firstElementChild.firstElementChild.children[1].getAttribute('name')).toBe('start');
     expect(root.firstElementChild.firstElementChild.children[1].children[0].nodeName).toBe(
       'FALCON',
@@ -603,7 +603,7 @@ describe('scoped slot', () => {
     expect(root.firstElementChild.firstElementChild.children[1].children[0].textContent).toBe('1');
     expect(root.firstElementChild.firstElementChild.children[1].children[1].nodeName).toBe('EAGLE');
     expect(root.firstElementChild.firstElementChild.children[1].children[1].textContent).toBe('2');
-    expect(root.firstElementChild.firstElementChild.children[2].nodeName).toBe('SLOT');
+    expect(root.firstElementChild.firstElementChild.children[2].nodeName).toBe('SLOT_S');
     expect(root.firstElementChild.firstElementChild.children[2].getAttribute('name')).toBe('end');
 
     forceUpdate(root);
@@ -674,7 +674,7 @@ describe('scoped slot', () => {
     // bullfrog: [slot(end)] — fox in end slot
     expect(root.firstElementChild.nodeName).toBe('ION-CHILD');
     expect(root.firstElementChild.firstElementChild.nodeName).toBe('FLAMINGO');
-    expect(root.firstElementChild.firstElementChild.children[0].nodeName).toBe('SLOT');
+    expect(root.firstElementChild.firstElementChild.children[0].nodeName).toBe('SLOT_S');
     expect(root.firstElementChild.firstElementChild.children[0].getAttribute('name')).toBe('start');
     expect(root.firstElementChild.firstElementChild.children[0].firstElementChild.nodeName).toBe(
       'FERRET',
@@ -683,7 +683,9 @@ describe('scoped slot', () => {
       '3',
     );
     expect(root.firstElementChild.firstElementChild.children[1].nodeName).toBe('HORSE');
-    expect(root.firstElementChild.firstElementChild.children[1].children[0].nodeName).toBe('SLOT');
+    expect(root.firstElementChild.firstElementChild.children[1].children[0].nodeName).toBe(
+      'SLOT_S',
+    );
     expect(
       root.firstElementChild.firstElementChild.children[1].children[0].firstElementChild.nodeName,
     ).toBe('BUTTERFLY');
@@ -696,7 +698,7 @@ describe('scoped slot', () => {
     );
     expect(
       root.firstElementChild.firstElementChild.children[1].children[1].children[0].nodeName,
-    ).toBe('SLOT');
+    ).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.children[1].children[1].children[0].getAttribute(
         'name',
@@ -820,7 +822,7 @@ describe('scoped slot', () => {
     // test-1: seal > slot(default) > test-2 > goose > slot(default) > goat
     expect(root.firstElementChild.nodeName).toBe('TEST-1');
     expect(root.firstElementChild.firstElementChild.nodeName).toBe('SEAL');
-    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT');
+    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.nodeName,
     ).toBe('TEST-2');
@@ -831,7 +833,7 @@ describe('scoped slot', () => {
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.firstElementChild
         .firstElementChild.nodeName,
-    ).toBe('SLOT');
+    ).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.firstElementChild
         .firstElementChild.firstElementChild.nodeName,
@@ -846,7 +848,7 @@ describe('scoped slot', () => {
 
     expect(root.firstElementChild.nodeName).toBe('TEST-1');
     expect(root.firstElementChild.firstElementChild.nodeName).toBe('SEAL');
-    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT');
+    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.nodeName,
     ).toBe('TEST-2');
@@ -857,7 +859,7 @@ describe('scoped slot', () => {
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.firstElementChild
         .firstElementChild.nodeName,
-    ).toBe('SLOT');
+    ).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.firstElementChild
         .firstElementChild.firstElementChild.nodeName,
@@ -872,7 +874,7 @@ describe('scoped slot', () => {
 
     expect(root.firstElementChild.nodeName).toBe('TEST-1');
     expect(root.firstElementChild.firstElementChild.nodeName).toBe('SEAL');
-    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT');
+    expect(root.firstElementChild.firstElementChild.firstElementChild.nodeName).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.nodeName,
     ).toBe('TEST-2');
@@ -883,7 +885,7 @@ describe('scoped slot', () => {
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.firstElementChild
         .firstElementChild.nodeName,
-    ).toBe('SLOT');
+    ).toBe('SLOT_S');
     expect(
       root.firstElementChild.firstElementChild.firstElementChild.firstElementChild.firstElementChild
         .firstElementChild.firstElementChild.nodeName,
@@ -941,11 +943,11 @@ describe('scoped slot', () => {
 
     expect(root.firstElementChild.nodeName).toBe('TEST-1');
     expect(root.firstElementChild.firstElementChild.nodeName).toBe('SEAL');
-    // expect(root.firstElementChild.firstElementChild.children[0].nodeName).toBe('SLOT-FB');
+    // expect(root.firstElementChild.firstElementChild.children[0].nodeName).toBe('SLOT_FB');
     // expect(root.firstElementChild.firstElementChild.children[0].hasAttribute('hidden')).toBe(true);
     // expect(root.firstElementChild.firstElementChild.children[1].nodeName).toBe('TEST-2');
     // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.nodeName).toBe('GOOSE');
-    // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.children[0].nodeName).toBe('SLOT-FB');
+    // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.children[0].nodeName).toBe('SLOT_FB');
     // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.children[0].hasAttribute('hidden')).toBe(true);
     // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.children[1].nodeName).toBe('GOAT');
     // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.children[1].textContent).toBe('hey goat!');
@@ -955,11 +957,11 @@ describe('scoped slot', () => {
 
     // expect(root.firstElementChild.nodeName).toBe('TEST-1');
     // expect(root.firstElementChild.firstElementChild.nodeName).toBe('SEAL');
-    // expect(root.firstElementChild.firstElementChild.children[0].nodeName).toBe('SLOT-FB');
+    // expect(root.firstElementChild.firstElementChild.children[0].nodeName).toBe('SLOT_FB');
     // expect(root.firstElementChild.firstElementChild.children[0].hasAttribute('hidden')).toBe(true);
     // expect(root.firstElementChild.firstElementChild.children[1].nodeName).toBe('TEST-2');
     // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.nodeName).toBe('GOOSE');
-    // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.children[0].nodeName).toBe('SLOT-FB');
+    // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.children[0].nodeName).toBe('SLOT_FB');
     // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.children[0].hasAttribute('hidden')).toBe(true);
     // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.children[1].nodeName).toBe('GOAT');
     // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.children[1].textContent).toBe('hey goat!');
@@ -969,11 +971,11 @@ describe('scoped slot', () => {
 
     // expect(root.firstElementChild.nodeName).toBe('TEST-1');
     // expect(root.firstElementChild.firstElementChild.nodeName).toBe('SEAL');
-    // expect(root.firstElementChild.firstElementChild.children[0].nodeName).toBe('SLOT-FB');
+    // expect(root.firstElementChild.firstElementChild.children[0].nodeName).toBe('SLOT_FB');
     // expect(root.firstElementChild.firstElementChild.children[0].hasAttribute('hidden')).toBe(true);
     // expect(root.firstElementChild.firstElementChild.children[1].nodeName).toBe('TEST-2');
     // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.nodeName).toBe('GOOSE');
-    // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.children[0].nodeName).toBe('SLOT-FB');
+    // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.children[0].nodeName).toBe('SLOT_FB');
     // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.children[0].hasAttribute('hidden')).toBe(true);
     // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.children[1].nodeName).toBe('GOAT');
     // expect(root.firstElementChild.firstElementChild.children[1].firstElementChild.children[1].textContent).toBe('hey goat!');
@@ -997,10 +999,10 @@ describe('scoped slot', () => {
       html: `<fallback-test><span>Content</span></fallback-test>`,
     });
 
-    // <slot> contains the user content; <slot-fb> follows — CSS hides it when slot is non-empty
-    expect(root.firstElementChild.children[0].nodeName).toBe('SLOT');
+    // <slot> contains the user content; <slot_fb> follows — CSS hides it when slot is non-empty
+    expect(root.firstElementChild.children[0].nodeName).toBe('SLOT_S');
     expect(root.firstElementChild.children[0].firstElementChild.nodeName).toBe('SPAN');
-    expect(root.firstElementChild.children[1].nodeName).toBe('SLOT-FB');
+    expect(root.firstElementChild.children[1].nodeName).toBe('SLOT_FB');
   });
 
   it("should hide the slot's fallback content for a non-shadow component when slot content passed in", async () => {
@@ -1021,9 +1023,80 @@ describe('scoped slot', () => {
       html: `<fallback-test><span>Content</span></fallback-test>`,
     });
 
-    // <slot> contains the user content; <slot-fb> follows — CSS hides it when slot is non-empty
-    expect(root.firstElementChild.children[0].nodeName).toBe('SLOT');
+    // <slot> contains the user content; <slot_fb> follows — CSS hides it when slot is non-empty
+    expect(root.firstElementChild.children[0].nodeName).toBe('SLOT_S');
     expect(root.firstElementChild.children[0].firstElementChild.nodeName).toBe('SPAN');
-    expect(root.firstElementChild.children[1].nodeName).toBe('SLOT-FB');
+    expect(root.firstElementChild.children[1].nodeName).toBe('SLOT_FB');
+  });
+
+  describe('content slotted after the first render keeps source order', () => {
+    @Component({ tag: 'cmp-child', encapsulation: { type: 'scoped' } })
+    class CmpChild {
+      render() {
+        return (
+          <div>
+            <slot />
+          </div>
+        );
+      }
+    }
+
+    const slotted = (root: HTMLElement) =>
+      Array.from(root.querySelector('slot_s').children).map((el) => el.textContent);
+
+    it('inserts a conditional element before existing content', async () => {
+      @Component({ tag: 'cmp-parent', encapsulation: { type: 'scoped' } })
+      class CmpParent {
+        @Prop() show = false;
+        render() {
+          return (
+            <cmp-child>
+              {this.show && <h1>first</h1>}
+              <p>second</p>
+            </cmp-child>
+          );
+        }
+      }
+
+      const page = await newSpecPage({
+        components: [CmpParent, CmpChild],
+        html: `<cmp-parent></cmp-parent>`,
+      });
+      expect(slotted(page.root)).toEqual(['second']);
+
+      page.root.show = true;
+      await page.waitForChanges();
+      expect(slotted(page.root)).toEqual(['first', 'second']);
+    });
+
+    it('inserts keyed items before existing ones', async () => {
+      @Component({ tag: 'cmp-parent', encapsulation: { type: 'scoped' } })
+      class CmpParent {
+        @Prop() items = ['b'];
+        render() {
+          return (
+            <cmp-child>
+              {this.items.map((item) => (
+                <p key={item}>{item}</p>
+              ))}
+            </cmp-child>
+          );
+        }
+      }
+
+      const page = await newSpecPage({
+        components: [CmpParent, CmpChild],
+        html: `<cmp-parent></cmp-parent>`,
+      });
+      expect(slotted(page.root)).toEqual(['b']);
+
+      page.root.items = ['a', 'b'];
+      await page.waitForChanges();
+      expect(slotted(page.root)).toEqual(['a', 'b']);
+
+      page.root.items = ['a', 'c', 'b'];
+      await page.waitForChanges();
+      expect(slotted(page.root)).toEqual(['a', 'c', 'b']);
+    });
   });
 });

@@ -16,7 +16,7 @@ import { createTime } from './profile';
 import { HYDRATED_STYLE_ID, NODE_TYPE, SLOT_FB_CSS } from './runtime-constants';
 
 /** Applied-styles key of the shared slot fallback stylesheet. */
-const SLOT_FB_STYLE_ID = 'slot-fb';
+const SLOT_FB_STYLE_ID = 'slot_fb';
 
 export const rootAppliedStyles: d.RootAppliedStyleMap = /*@__PURE__*/ new WeakMap();
 
@@ -140,13 +140,40 @@ export const addStyle = (
   }
 
   applyStyle(styleContainerNode, scopeId, styles.get(scopeId), cmpMeta.$flags$, isClosedShadowSSR);
-
-  // shared by every non-shadow component in the same document / shadow root
-  if (BUILD.slotRelocation && cmpMeta.$flags$ & CMP_FLAGS.hasSlotRelocation) {
-    applyStyle(styleContainerNode, SLOT_FB_STYLE_ID, SLOT_FB_CSS, 0, false);
-  }
+  addSlotFbStyle(styleContainerNode, cmpMeta);
 
   return scopeId;
+};
+
+/**
+ * Add the slot polyfill CSS (`SLOT_FB_CSS`), shared by every component that needs it in the same
+ * document / shadow root. Needed by components that relocate slots, and by shadow components
+ * server rendered as scoped, which output `<slot_s>` / `<slot_fb>` too.
+ *
+ * @param styleContainerNode the component's root node: a shadow root, or anything else for the document
+ * @param cmpMeta runtime metadata for the component
+ */
+export const addSlotFbStyle = (styleContainerNode: Node, cmpMeta: d.ComponentRuntimeMeta) => {
+  const flags = cmpMeta.$flags$;
+  if (
+    BUILD.slotRelocation &&
+    win.document &&
+    (flags & CMP_FLAGS.hasSlotRelocation ||
+      (BUILD.hydrateServerSide &&
+        flags & CMP_FLAGS.shadowNeedsScopedCss &&
+        flags & CMP_FLAGS.hasSlot))
+  ) {
+    applyStyle(
+      // not the host itself (closed shadow SSR), where a `<style>` would be relocated as light DOM
+      styleContainerNode.nodeType === NODE_TYPE.DocumentFragment
+        ? styleContainerNode
+        : win.document,
+      SLOT_FB_STYLE_ID,
+      SLOT_FB_CSS,
+      0,
+      false,
+    );
+  }
 };
 
 /**

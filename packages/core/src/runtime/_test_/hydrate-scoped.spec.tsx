@@ -29,10 +29,10 @@ describe('hydrate scoped', () => {
         <!--r.1-->
         <!--o.0.1.-->
         <article c-id="1.0.0.0">
-          <slot c-id="1.1.1.0">
+          <slot_s c-id="1.1.1.0">
             <!--t.0.1-->
             88mph
-          </slot>
+          </slot_s>
         </article>
         <!--e.1-->
       </cmp-a>
@@ -81,10 +81,10 @@ describe('hydrate scoped', () => {
         <!--r.1-->
         <!--o.0.1.c-->
         <article c-id="1.0.0.0">
-          <slot c-id="1.1.1.0">
+          <slot_s c-id="1.1.1.0">
             <!--t.0.1-->
             88mph
-          </slot>
+          </slot_s>
         </article>
         <!--e.1-->
       </cmp-a>
@@ -104,9 +104,9 @@ describe('hydrate scoped', () => {
       <cmp-a class="hydrated sc-cmp-a-h">
         <!--r.1-->
         <article class="sc-cmp-a">
-          <slot class="sc-cmp-a-s sc-cmp-a">
+          <slot_s class="sc-cmp-a-s sc-cmp-a">
             88mph
-          </slot>
+          </slot_s>
         </article>
       </cmp-a>
     `);
@@ -186,11 +186,12 @@ describe('hydrate scoped', () => {
         <!--r.1-->
         <div class="wrapper" c-id="1.0.0.0">
           <p class="hi" c-id="1.1.1.0">
-            <slot c-id="1.2.2.0"></slot>
+            <slot_s c-id="1.2.2.0"></slot_s>
           </p>
         </div>
         <!--e.1-->
-      </cmp-a>`);
+      </cmp-a>
+    `);
 
     const clientHydrated = await newSpecPage({
       components: [CmpA],
@@ -204,10 +205,11 @@ describe('hydrate scoped', () => {
         <!--r.1-->
         <div class="wrapper sc-cmp-a">
           <p class="hi sc-cmp-a">
-            <slot class="sc-cmp-a-s sc-cmp-a"></slot>
+            <slot_s class="sc-cmp-a-s sc-cmp-a"></slot_s>
           </p>
         </div>
-      </cmp-a>`);
+      </cmp-a>
+    `);
   });
 
   it('adds scope classes to a styled shadow component serialized as scoped', async () => {

@@ -593,9 +593,9 @@ describe('render-vdom', () => {
     expect(root).toEqualHtml(`
       <cmp-a class="hydrated">
         <a href="#">
-          <slot>
+          <slot_s>
             Hello
-          </slot>
+          </slot_s>
         </a>
       </cmp-a>
     `);

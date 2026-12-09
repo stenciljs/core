@@ -41,12 +41,12 @@ describe('hydrate, shadow in shadow', () => {
         <cmp-b class="hydrated" c-id="1.0.0.0" s-id="2">
           <!--r.2-->
           <!--o.1.1.-->
-          <slot c-id="2.0.0.0">
-            <slot c-id="1.1.1.0">
+          <slot_s c-id="2.0.0.0">
+            <slot_s c-id="1.1.1.0">
               <!--t.0.1-->
               light-dom
-            </slot>
-          </slot>
+            </slot_s>
+          </slot_s>
           <!--e.2-->
         </cmp-b>
         <!--e.1-->
@@ -113,10 +113,10 @@ describe('hydrate, shadow in shadow', () => {
         <cmp-b class="hydrated" c-id="1.0.0.0" s-id="2">
           <!--r.2-->
           <!--o.1.1.-->
-          <slot c-id="2.0.0.0">
+          <slot_s c-id="2.0.0.0">
             <!--t.1.1.1.0-->
             light-dom
-          </slot>
+          </slot_s>
           <!--e.2-->
         </cmp-b>
         <!--e.1-->
@@ -179,7 +179,7 @@ describe('hydrate, shadow in shadow', () => {
         <cmp-b class="hydrated" c-id="1.0.0.0" s-id="2">
           <!--r.2-->
           <header c-id="2.0.0.0"></header>
-          <slot c-id="2.1.0.1"></slot>
+          <slot_s c-id="2.1.0.1"></slot_s>
           <!--e.2-->
         </cmp-b>
         <!--e.1-->
@@ -242,7 +242,7 @@ describe('hydrate, shadow in shadow', () => {
           <!--r.2-->
           <!--t.2.0.0.0-->
           shadow-header
-          <slot c-id="2.1.0.1"></slot>
+          <slot_s c-id="2.1.0.1"></slot_s>
           <!--e.2-->
         </cmp-b>
         <!--e.1-->
@@ -305,10 +305,10 @@ describe('hydrate, shadow in shadow', () => {
           <!--r.2-->
           <!--o.1.1.-->
           <header c-id="2.0.0.0"></header>
-          <slot c-id="2.1.0.1">
+          <slot_s c-id="2.1.0.1">
             <!--t.1.1.1.0-->
             light-dom
-          </slot>
+          </slot_s>
           <!--e.2-->
         </cmp-b>
         <!--e.1-->
@@ -441,10 +441,10 @@ describe('hydrate, shadow in shadow', () => {
           <!--r.2-->
           <!--o.1.1.-->
           <header c-id="2.0.0.0"></header>
-          <slot c-id="2.1.0.1">
+          <slot_s c-id="2.1.0.1">
             <!--t.1.1.1.0-->
             light-dom
-          </slot>
+          </slot_s>
           <footer c-id="2.2.0.2"></footer>
           <!--e.2-->
         </cmp-b>

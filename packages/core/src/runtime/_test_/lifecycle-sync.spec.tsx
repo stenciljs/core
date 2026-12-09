@@ -72,9 +72,9 @@ describe('lifecycle sync', () => {
     expect(root).toEqualHtml(`
       <cmp-b class="hydrated">
         <div>
-          <slot>
+          <slot_s>
             <cmp-a class="hydrated"></cmp-a>
-          </slot>
+          </slot_s>
         </div>
       </cmp-b>
     `);

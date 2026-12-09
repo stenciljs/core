@@ -45,47 +45,49 @@ describe('vdom-relocation', () => {
     });
 
     expect(root).toEqualHtml(`
-<my-root>
-  <my-child>
-    <div class="wrapper">
-      <slot>
-        <div>
-          1
-        </div>
-        <div>
-          2
-        </div>
-        <div>
-          3
-        </div>
-      </slot>
-    </div>
-  </my-child>
-</my-root>`);
+      <my-root>
+        <my-child>
+          <div class="wrapper">
+            <slot_s>
+              <div>
+                1
+              </div>
+              <div>
+                2
+              </div>
+              <div>
+                3
+              </div>
+            </slot_s>
+          </div>
+        </my-child>
+      </my-root>
+    `);
 
     root.click();
     await waitForChanges();
 
     expect(root).toEqualHtml(`
-  <my-root>
-    <my-child>
-      <div class="wrapper">
-        <slot>
-          <div>
-            1
+      <my-root>
+        <my-child>
+          <div class="wrapper">
+            <slot_s>
+              <div>
+                1
+              </div>
+              <div>
+                2
+              </div>
+              <div>
+                3
+              </div>
+              <div>
+                4
+              </div>
+            </slot_s>
           </div>
-          <div>
-            2
-          </div>
-          <div>
-            3
-          </div>
-          <div>
-            4
-          </div>
-        </slot>
-      </div>
-    </my-child>
-  </my-root>`);
+        </my-child>
+      </my-root>
+    `);
   });
 });

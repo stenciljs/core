@@ -1413,7 +1413,7 @@ export interface RenderNode extends HostElement {
   /**
    * Is a `slot` node when `shadow: false` (or `scoped: true`).
    *
-   * This is a node (either empty text-node or `<slot-fb>` element)
+   * This is a node (either empty text-node or `<slot_fb>` element)
    * that represents where a `<slot>` is located in the original JSX.
    */
   ['s-sr']?: boolean;
@@ -1586,7 +1586,7 @@ export interface PatchedSlotNode extends Node {
   /**
    * Is a `slot` node when `shadow: false` (or `scoped: true`).
    *
-   * This is a node (either empty text-node or `<slot-fb>` element)
+   * This is a node (either empty text-node or `<slot_fb>` element)
    * that represents where a `<slot>` is located in the original JSX.
    */
   ['s-sr']?: boolean;

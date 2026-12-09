@@ -59,7 +59,7 @@ test.describe('styles and modes', () => {
 
       await expect(page.locator('style[sty-id="sc-non-shadow-child"]')).toHaveCount(1);
       // one shared slot sheet, not one per component
-      await expect(page.locator('style[sty-id="slot-fb"]')).toHaveCount(1);
+      await expect(page.locator('style[sty-id="slot_fb"]')).toHaveCount(1);
 
       // scoped sheets stay in the head; only shadow components' sheets are adopted
       const adoptedRules = await page.evaluate(() =>
@@ -79,7 +79,7 @@ test.describe('styles and modes', () => {
 
       // the fragment carries the styles that a full document would have put in <head>
       expect(html || '').toMatch(
-        /^<style sty-id="slot-fb">[^<]*<\/style><style sty-id="sc-scoped-ssr-child-cmp">/,
+        /^<style sty-id="slot_fb">[^<]*<\/style><style sty-id="sc-scoped-ssr-child-cmp">/,
       );
 
       await page.setContent(html || '');
@@ -94,7 +94,9 @@ test.describe('styles and modes', () => {
         fullDocument: false,
         serializeShadowRoot: 'scoped',
       });
-      expect(html || '').toMatch(/^<style sty-id="sc-ssr-shadow-cmp">/);
+      expect(html || '').toMatch(
+        /^<style sty-id="slot_fb">[^<]*<\/style><style sty-id="sc-ssr-shadow-cmp">/,
+      );
     });
 
     test('does not move styles into the body of a full document', async () => {

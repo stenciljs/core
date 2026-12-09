@@ -6,7 +6,7 @@ import { CMP_FLAGS, HOST_FLAGS } from '../utils/constants';
 import { emitEvent } from './event-emitter';
 import { createTime } from './profile';
 import { PLATFORM_FLAGS } from './runtime-constants';
-import { attachStyles } from './styles';
+import { addSlotFbStyle, attachStyles } from './styles';
 import { renderVdom } from './vdom/vdom-render';
 
 /**
@@ -322,6 +322,9 @@ const updateComponent = (
   if (BUILD.style && isInitialLoad) {
     // DOM WRITE!
     attachStyles(hostRef);
+  } else if (BUILD.slotRelocation && isInitialLoad) {
+    // no component in the build has styles, but slots still need their CSS
+    addSlotFbStyle(elm.getRootNode(), hostRef.$cmpMeta$);
   }
 
   const endRender = createTime('render', hostRef.$cmpMeta$.$tagName$);

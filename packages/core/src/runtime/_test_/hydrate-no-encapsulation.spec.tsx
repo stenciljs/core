@@ -200,10 +200,10 @@ describe('hydrate no encapsulation', () => {
         <cmp-b class="hydrated" c-id="1.0.0.0" s-id="2">
           <!--r.2-->
           <!--o.1.1-->
-          <slot c-id="2.0.0.0">
+          <slot_s c-id="2.0.0.0">
             <!--t.1.1.1.0-->
             light-dom
-          </slot>
+          </slot_s>
           <footer c-id="2.1.0.1"></footer>
           <!--e.2-->
         </cmp-b>
@@ -222,9 +222,9 @@ describe('hydrate no encapsulation', () => {
         <!--r.1-->
         <cmp-b class="hydrated">
           <!--r.2-->
-          <slot>
+          <slot_s>
             light-dom
-          </slot>
+          </slot_s>
           <footer></footer>
         </cmp-b>
       </cmp-a>
@@ -264,10 +264,10 @@ describe('hydrate no encapsulation', () => {
         <cmp-b class="hydrated" c-id="1.0.0.0" s-id="2">
           <!--r.2-->
           <!--o.1.1-->
-          <slot c-id="2.0.0.0">
+          <slot_s c-id="2.0.0.0">
             <!--t.1.1.1.0-->
             light-dom
-          </slot>
+          </slot_s>
           <footer c-id="2.1.0.1"></footer>
           <!--e.2-->
         </cmp-b>
@@ -286,9 +286,9 @@ describe('hydrate no encapsulation', () => {
         <!--r.1-->
         <cmp-b class="hydrated">
           <!--r.2-->
-          <slot>
+          <slot_s>
             light-dom
-          </slot>
+          </slot_s>
           <footer></footer>
         </cmp-b>
       </cmp-a>
@@ -330,10 +330,10 @@ describe('hydrate no encapsulation', () => {
           <!--r.2-->
           <!--o.1.1-->
           <header c-id="2.0.0.0"></header>
-          <slot c-id="2.1.0.1">
+          <slot_s c-id="2.1.0.1">
             <!--t.1.1.1.0-->
             light-dom
-          </slot>
+          </slot_s>
           <!--e.2-->
         </cmp-b>
         <!--e.1-->
@@ -352,9 +352,9 @@ describe('hydrate no encapsulation', () => {
         <cmp-b class="hydrated">
           <!--r.2-->
           <header></header>
-          <slot>
+          <slot_s>
             light-dom
-          </slot>
+          </slot_s>
         </cmp-b>
       </cmp-a>
     `);
@@ -395,10 +395,10 @@ describe('hydrate no encapsulation', () => {
           <!--r.2-->
           <!--o.1.1-->
           <header c-id="2.0.0.0"></header>
-          <slot c-id="2.1.0.1">
+          <slot_s c-id="2.1.0.1">
             <!--t.1.1.1.0-->
             light-dom
-          </slot>
+          </slot_s>
           <footer c-id="2.2.0.2"></footer>
           <!--e.2-->
         </cmp-b>
@@ -418,9 +418,9 @@ describe('hydrate no encapsulation', () => {
         <cmp-b class="hydrated">
           <!--r.2-->
           <header></header>
-          <slot>
+          <slot_s>
             light-dom
-          </slot>
+          </slot_s>
           <footer></footer>
         </cmp-b>
       </cmp-a>
@@ -470,22 +470,22 @@ describe('hydrate no encapsulation', () => {
           <!--o.1.3-->
           <!--o.1.5-->
           <header c-id="2.0.0.0"></header>
-          <slot name="top" c-id="2.1.0.1">
+          <slot_s name="top" c-id="2.1.0.1">
             <div slot="top" c-id="1.3.1.1">
               <!--t.1.4.2.0-->
               top light-dom
             </div>
-          </slot>
-          <slot c-id="2.2.0.2">
+          </slot_s>
+          <slot_s c-id="2.2.0.2">
             <!--t.1.5.1.2-->
             middle light-dom
-          </slot>
-          <slot name="bottom" c-id="2.3.0.3">
+          </slot_s>
+          <slot_s name="bottom" c-id="2.3.0.3">
             <div slot="bottom" c-id="1.1.1.0">
               <!--t.1.2.2.0-->
               bottom light-dom
             </div>
-          </slot>
+          </slot_s>
           <footer c-id="2.4.0.4"></footer>
           <!--e.2-->
         </cmp-b>
@@ -505,19 +505,19 @@ describe('hydrate no encapsulation', () => {
         <cmp-b class="hydrated">
           <!--r.2-->
           <header></header>
-          <slot name="top">
+          <slot_s name="top">
             <div slot="top">
               top light-dom
             </div>
-          </slot>
-          <slot>
+          </slot_s>
+          <slot_s>
             middle light-dom
-          </slot>
-          <slot name="bottom">
+          </slot_s>
+          <slot_s name="bottom">
             <div slot="bottom">
               bottom light-dom
             </div>
-          </slot>
+          </slot_s>
           <footer></footer>
         </cmp-b>
       </cmp-a>
@@ -543,7 +543,7 @@ describe('hydrate no encapsulation', () => {
     // something between server and client (a minifier, a framework's HTML handling) drops the
     // whitespace-only text node, leaving its `<!--t.-->` annotation followed by the slot
     const html = serverHydrated.root.outerHTML.replace(/(<!--t\.1\.2\.0\.1-->) /, '$1');
-    expect(html).toContain('<!--t.1.2.0.1--><slot');
+    expect(html).toContain('<!--t.1.2.0.1--><slot_s');
 
     const clientHydrated = await newSpecPage({
       components: [CmpA],

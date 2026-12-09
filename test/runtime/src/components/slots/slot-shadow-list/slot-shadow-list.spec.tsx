@@ -10,14 +10,14 @@ describe('slot-shadow-list', () => {
     expect(button).toBeTruthy();
     expect(list).toBeTruthy();
 
-    // divs live inside <slot> which is inside .list-wrapper
-    let items = list!.shadowRoot!.querySelectorAll('.list-wrapper slot > div');
+    // divs live inside <slot_s> which is inside .list-wrapper
+    let items = list!.shadowRoot!.querySelectorAll('.list-wrapper slot_s > div');
     expect(items.length).toBe(0);
 
     button!.click();
     await waitForChanges();
 
-    items = list!.shadowRoot!.querySelectorAll('.list-wrapper slot > div');
+    items = list!.shadowRoot!.querySelectorAll('.list-wrapper slot_s > div');
     expect(items.length).toBe(4);
 
     expect(root.querySelector('[hidden]')).toBeNull();

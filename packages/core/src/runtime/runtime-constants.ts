@@ -78,14 +78,19 @@ export const DEFAULT_DOC_DATA = {
 };
 
 /**
- * CSS for the light DOM slot polyfill. `<slot>` gets `display:contents` (as the UA stylesheet
- * does, but explicit for SSR / test environments), and `[hidden]` has to be restated because an
- * author `display` beats the UA's `[hidden]{display:none}`. `<slot-fb>` shows unless its
- * preceding `<slot>` has content: an element other than an empty forwarded `<slot>`
+ * Tag of the element a `scoped` / `none` component renders for `<slot>`. Not a real `<slot>`: one
+ * inside a shadow tree would be assigned that shadow host's light DOM.
+ */
+export const SLOT_TAG = 'slot_s';
+
+/**
+ * CSS for the light DOM slot polyfill. `<slot_s>` gets `display:contents`, and `[hidden]` has to be
+ * restated because an author `display` beats the UA's `[hidden]{display:none}`. `<slot_fb>` shows
+ * unless its preceding `<slot_s>` has content: an element other than an empty forwarded `<slot_s>`
  * (`:has()` can't see text nodes), or only text (`:not(:empty):not(:has(*))`).
  */
 export const SLOT_FB_CSS =
-  'slot,slot-fb{display:contents}slot[hidden],slot-fb[hidden]{display:none}slot:has(:not(slot:empty))+slot-fb,slot:not(:empty):not(:has(*))+slot-fb{display:none}';
+  'slot_s,slot_fb{display:contents}slot_s[hidden],slot_fb[hidden]{display:none}slot_s:has(:not(slot_s:empty))+slot_fb,slot_s:not(:empty):not(:has(*))+slot_fb{display:none}';
 
 export const XLINK_NS = 'http://www.w3.org/1999/xlink';
 

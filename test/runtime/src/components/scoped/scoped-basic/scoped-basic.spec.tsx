@@ -28,7 +28,7 @@ describe('scoped-basic', () => {
     expect(scopedP.classList.toString()).toContain('sc-scoped-basic');
 
     // the slot element inside p should have the scoped slot class
-    const slotEl = scopedP.querySelector('slot')!;
+    const slotEl = scopedP.querySelector('slot_s')!;
     expect(slotEl.classList.toString()).toContain('sc-scoped-basic-s');
 
     const slottedSpan = scopedEl.querySelector('p span')!;

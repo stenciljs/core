@@ -32,15 +32,15 @@ describe('hydrate, slot fallback', () => {
       <cmp-a class="hydrated" s-id="1">
         <!--r.1-->
         <article c-id="1.0.0.0">
-          <slot c-id="1.1.1.0"></slot>
-          <slot-fb c-id="1.2.1.1">
+          <slot_s c-id="1.1.1.0"></slot_s>
+          <slot_fb c-id="1.2.1.1">
             <!--t.1.3.2.0-->
             Fallback text - should not be hidden
             <strong c-id="1.4.2.1">
               <!--t.1.5.3.0-->
               Fallback element
             </strong>
-          </slot-fb>
+          </slot_fb>
         </article>
         <!--e.1-->
       </cmp-a>
@@ -56,13 +56,13 @@ describe('hydrate, slot fallback', () => {
       <cmp-a class="hydrated sc-cmp-a-h">
         <!--r.1-->
         <article class="sc-cmp-a">
-          <slot class="sc-cmp-a-s sc-cmp-a"></slot>
-          <slot-fb class="sc-cmp-a">
+          <slot_s class="sc-cmp-a-s sc-cmp-a"></slot_s>
+          <slot_fb class="sc-cmp-a">
             Fallback text - should not be hidden
             <strong class="sc-cmp-a">
               Fallback element
             </strong>
-          </slot-fb>
+          </slot_fb>
         </article>
       </cmp-a>
     `);
@@ -96,15 +96,15 @@ describe('hydrate, slot fallback', () => {
       <cmp-a class="hydrated" s-id="1">
         <!--r.1-->
         <article c-id="1.0.0.0">
-          <slot c-id="1.1.1.0"></slot>
-          <slot-fb c-id="1.2.1.1">
+          <slot_s c-id="1.1.1.0"></slot_s>
+          <slot_fb c-id="1.2.1.1">
             <!--t.1.3.2.0-->
             Fallback text - should not be hidden
             <strong c-id="1.4.2.1">
               <!--t.1.5.3.0-->
               Fallback element
             </strong>
-          </slot-fb>
+          </slot_fb>
         </article>
         <!--e.1-->
       </cmp-a>
@@ -174,15 +174,15 @@ describe('hydrate, slot fallback', () => {
         <!--r.1-->
         <!--o.0.1.c-->
         <article c-id="1.0.0.0">
-          <slot c-id="1.1.1.0">
+          <slot_s c-id="1.1.1.0">
             <cmp-b class="hydrated" s-id="2" c-id="0.1">
               <!--r.2-->
               <section c-id="2.0.0.0">
-                <slot c-id="2.1.1.0"></slot>
-                <slot-fb c-id="2.2.1.1">
+                <slot_s c-id="2.1.1.0"></slot_s>
+                <slot_fb c-id="2.2.1.1">
                   <!--t.2.3.2.0-->
                   Fallback content child - should not be hidden
-                </slot-fb>
+                </slot_fb>
                 <p c-id="2.4.1.2">
                   <!--t.2.5.2.0-->
                   Non slot based content
@@ -190,11 +190,11 @@ describe('hydrate, slot fallback', () => {
               </section>
               <!--e.2-->
             </cmp-b>
-          </slot>
-          <slot-fb c-id="1.2.1.1">
+          </slot_s>
+          <slot_fb c-id="1.2.1.1">
             <!--t.1.3.2.0-->
             Fallback content parent - should be hidden
-          </slot-fb>
+          </slot_fb>
           <p c-id="1.4.1.2">
             <!--t.1.5.2.0-->
             Non slot based content
@@ -214,23 +214,23 @@ describe('hydrate, slot fallback', () => {
       <cmp-a class="hydrated sc-cmp-a-h">
         <!--r.1-->
         <article class="sc-cmp-a">
-          <slot class="sc-cmp-a-s sc-cmp-a">
+          <slot_s class="sc-cmp-a-s sc-cmp-a">
             <cmp-b class="hydrated sc-cmp-b-h">
               <!--r.2-->
               <section class="sc-cmp-b">
-                <slot class="sc-cmp-b-s sc-cmp-b"></slot>
-                <slot-fb class="sc-cmp-b">
+                <slot_s class="sc-cmp-b-s sc-cmp-b"></slot_s>
+                <slot_fb class="sc-cmp-b">
                   Fallback content child - should not be hidden
-                </slot-fb>
+                </slot_fb>
                 <p class="sc-cmp-b">
                   Non slot based content
                 </p>
               </section>
             </cmp-b>
-          </slot>
-          <slot-fb class="sc-cmp-a">
+          </slot_s>
+          <slot_fb class="sc-cmp-a">
             Fallback content parent - should be hidden
-          </slot-fb>
+          </slot_fb>
           <p class="sc-cmp-a">
             Non slot based content
           </p>
@@ -281,15 +281,15 @@ describe('hydrate, slot fallback', () => {
         <!--r.1-->
         <!--o.0.1.-->
         <article c-id="1.0.0.0">
-          <slot c-id="1.1.1.0">
+          <slot_s c-id="1.1.1.0">
             <cmp-b class="hydrated" s-id="2" c-id="0.1">
               <!--r.2-->
               <section c-id="2.0.0.0">
-                <slot c-id="2.1.1.0"></slot>
-                <slot-fb c-id="2.2.1.1">
+                <slot_s c-id="2.1.1.0"></slot_s>
+                <slot_fb c-id="2.2.1.1">
                   <!--t.2.3.2.0-->
                   Fallback content child - should not be hidden
-                </slot-fb>
+                </slot_fb>
                 <p c-id="2.4.1.2">
                   <!--t.2.5.2.0-->
                   Non slot based content
@@ -297,11 +297,11 @@ describe('hydrate, slot fallback', () => {
               </section>
               <!--e.2-->
             </cmp-b>
-          </slot>
-          <slot-fb c-id="1.2.1.1">
+          </slot_s>
+          <slot_fb c-id="1.2.1.1">
             <!--t.1.3.2.0-->
             Fallback content parent - should be hidden
-          </slot-fb>
+          </slot_fb>
           <p c-id="1.4.1.2">
             <!--t.1.5.2.0-->
             Non slot based content
@@ -400,8 +400,8 @@ describe('hydrate, slot fallback', () => {
             <!--o.1.2.-->
             <!--o.1.3.-->
             <section c-id="2.0.0.0">
-              <slot c-id="2.1.1.0">
-                <slot c-id="1.2.2.0">
+              <slot_s c-id="2.1.1.0">
+                <slot_s c-id="1.2.2.0">
                   <p c-id="0.2">
                     slotted item 1
                   </p>
@@ -411,16 +411,16 @@ describe('hydrate, slot fallback', () => {
                   <p c-id="0.6">
                     slotted item 3
                   </p>
-                </slot>
-                <slot-fb c-id="1.3.2.1">
+                </slot_s>
+                <slot_fb c-id="1.3.2.1">
                   <!--t.1.4.3.0-->
                   Fallback content parent - should be hidden
-                </slot-fb>
-              </slot>
-              <slot-fb c-id="2.2.1.1">
+                </slot_fb>
+              </slot_s>
+              <slot_fb c-id="2.2.1.1">
                 <!--t.2.3.2.0-->
                 Fallback content child - should be hidden
-              </slot-fb>
+              </slot_fb>
             </section>
             <!--e.2-->
           </cmp-b>
@@ -447,7 +447,7 @@ describe('hydrate, slot fallback', () => {
                 </slot>
               </section>
             </mock:shadow-root>
-            <slot class="sc-cmp-a-s sc-cmp-a">
+            <slot_s class="sc-cmp-a-s sc-cmp-a">
               <p>
                 slotted item 1
               </p>
@@ -457,10 +457,10 @@ describe('hydrate, slot fallback', () => {
               <p>
                 slotted item 3
               </p>
-            </slot>
-            <slot-fb class="sc-cmp-a">
+            </slot_s>
+            <slot_fb class="sc-cmp-a">
               Fallback content parent - should be hidden
-            </slot-fb>
+            </slot_fb>
           </cmp-b>
         </article>
       </cmp-a>
@@ -515,17 +515,17 @@ describe('hydrate, slot fallback', () => {
             <!--o.1.2.-->
             <!--o.1.3.-->
             <section c-id="2.0.0.0">
-              <slot c-id="2.1.1.0">
-                <slot c-id="1.2.2.0"></slot>
-                <slot-fb c-id="1.3.2.1">
+              <slot_s c-id="2.1.1.0">
+                <slot_s c-id="1.2.2.0"></slot_s>
+                <slot_fb c-id="1.3.2.1">
                   <!--t.1.4.3.0-->
                   Fallback content parent - should be hidden
-                </slot-fb>
-              </slot>
-              <slot-fb c-id="2.2.1.1">
+                </slot_fb>
+              </slot_s>
+              <slot_fb c-id="2.2.1.1">
                 <!--t.2.3.2.0-->
                 Fallback content child - should not be hidden
-              </slot-fb>
+              </slot_fb>
             </section>
             <!--e.2-->
           </cmp-b>
@@ -552,10 +552,10 @@ describe('hydrate, slot fallback', () => {
                 </slot>
               </section>
             </mock:shadow-root>
-            <slot class="sc-cmp-a-s sc-cmp-a"></slot>
-            <slot-fb class="sc-cmp-a">
+            <slot_s class="sc-cmp-a-s sc-cmp-a"></slot_s>
+            <slot_fb class="sc-cmp-a">
               Fallback content parent - should be hidden
-            </slot-fb>
+            </slot_fb>
           </cmp-b>
         </article>
       </cmp-a>

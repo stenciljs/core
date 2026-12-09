@@ -43,7 +43,7 @@ describe("hydrated components' slotted node order", () => {
         <!--o.0.5.-->
         <!--o.0.6.-->
         <main c-id="1.0.0.0">
-          <slot c-id="1.1.1.0">
+          <slot_s c-id="1.1.1.0">
             <p c-id="0.1">
               slotted item 1
             </p>
@@ -59,7 +59,7 @@ describe("hydrated components' slotted node order", () => {
             </p>
             <!--c.0.6-->
             <!-- another comment -->
-          </slot>
+          </slot_s>
         </main>
         <!--e.1-->
       </cmp-a>
@@ -140,21 +140,21 @@ describe("hydrated components' slotted node order", () => {
         <!--o.0.4.-->
         <main c-id="1.0.0.0">
           <aside c-id="1.1.1.0">
-            <slot name="second" c-id="1.2.2.0">
+            <slot_s name="second" c-id="1.2.2.0">
               <p slot="second" c-id="0.3">
                 second slot
               </p>
-            </slot>
+            </slot_s>
           </aside>
           <section c-id="1.3.1.1">
-            <slot c-id="1.4.2.0">
+            <slot_s c-id="1.4.2.0">
               <!--c.0.1-->
               <!-- comment node -->
               <!--t.0.2-->
               Default slot
               <!--c.0.4-->
               <!-- another comment node -->
-            </slot>
+            </slot_s>
           </section>
         </main>
         <!--e.1-->
@@ -242,7 +242,7 @@ describe("hydrated components' slotted node order", () => {
         <!--o.0.4.-->
         <!--o.0.5.-->
         <main c-id="1.0.0.0">
-          <slot c-id="1.1.1.0">
+          <slot_s c-id="1.1.1.0">
             <p c-id="0.1">
               slotted item 1a
             </p>
@@ -259,7 +259,7 @@ describe("hydrated components' slotted node order", () => {
               <!--o.0.8.-->
               <!--o.0.9.-->
               <section c-id="2.0.0.0">
-                <slot c-id="2.1.1.0">
+                <slot_s c-id="2.1.1.0">
                   <p c-id="0.6">
                     slotted item 1b
                   </p>
@@ -269,11 +269,11 @@ describe("hydrated components' slotted node order", () => {
                   B text node
                   <!--c.0.9-->
                   <!-- another comment b-->
-                </slot>
+                </slot_s>
               </section>
               <!--e.2-->
             </cmp-b>
-          </slot>
+          </slot_s>
         </main>
         <!--e.1-->
       </cmp-a>
@@ -330,7 +330,7 @@ describe("hydrated components' slotted node order", () => {
         <!--o.0.5.c-->
         <!--o.0.6.c-->
         <main c-id="1.0.0.0">
-          <slot c-id="1.1.1.0">
+          <slot_s c-id="1.1.1.0">
             <p c-id="0.1">
               slotted item 1
             </p>
@@ -346,7 +346,7 @@ describe("hydrated components' slotted node order", () => {
             </p>
             <!--c.0.6-->
             <!-- another comment -->
-          </slot>
+          </slot_s>
         </main>
         <!--e.1-->
       </cmp-a>
@@ -365,7 +365,7 @@ describe("hydrated components' slotted node order", () => {
       <cmp-a class="hydrated sc-cmp-a-h">
         <!--r.1-->
         <main class="sc-cmp-a">
-          <slot class="sc-cmp-a-s sc-cmp-a">
+          <slot_s class="sc-cmp-a-s sc-cmp-a">
             <p>
               slotted item 1
             </p>
@@ -378,7 +378,7 @@ describe("hydrated components' slotted node order", () => {
               slotted item 3
             </p>
             <!-- another comment -->
-          </slot>
+          </slot_s>
         </main>
       </cmp-a>
     `);
@@ -430,21 +430,21 @@ describe("hydrated components' slotted node order", () => {
         <!--o.0.4-->
         <main c-id="1.0.0.0">
           <aside c-id="1.1.1.0">
-            <slot name="second" c-id="1.2.2.0">
+            <slot_s name="second" c-id="1.2.2.0">
               <p slot="second" c-id="0.3">
                 second slot
               </p>
-            </slot>
+            </slot_s>
           </aside>
           <section c-id="1.3.1.1">
-            <slot c-id="1.4.2.0">
+            <slot_s c-id="1.4.2.0">
               <!--c.0.1-->
               <!-- comment node -->
               <!--t.0.2-->
               Default slot
               <!--c.0.4-->
               <!-- another comment node -->
-            </slot>
+            </slot_s>
           </section>
         </main>
         <!--e.1-->
@@ -514,7 +514,7 @@ describe("hydrated components' slotted node order", () => {
         <!--o.0.4-->
         <!--o.0.5-->
         <main c-id="1.0.0.0">
-          <slot c-id="1.1.1.0">
+          <slot_s c-id="1.1.1.0">
             <p c-id="0.1">
               slotted item 1a
             </p>
@@ -531,7 +531,7 @@ describe("hydrated components' slotted node order", () => {
               <!--o.0.8-->
               <!--o.0.9-->
               <section c-id="2.0.0.0">
-                <slot c-id="2.1.1.0">
+                <slot_s c-id="2.1.1.0">
                   <p c-id="0.6">
                     slotted item 1b
                   </p>
@@ -541,11 +541,11 @@ describe("hydrated components' slotted node order", () => {
                   B text node
                   <!--c.0.9-->
                   <!-- another comment b-->
-                </slot>
+                </slot_s>
               </section>
               <!--e.2-->
             </cmp-b>
-          </slot>
+          </slot_s>
         </main>
         <!--e.1-->
       </cmp-a>

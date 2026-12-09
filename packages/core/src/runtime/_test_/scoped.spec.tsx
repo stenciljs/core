@@ -41,17 +41,17 @@ describe('scoped', () => {
     });
 
     expect(page.root).toEqualHtml(`
-    <cmp-a class="sc-cmp-a-h hydrated">
-      <cmp-b class="sc-cmp-a sc-cmp-b-h hydrated">
-        <div class="sc-cmp-b">
-          <slot class="sc-cmp-b sc-cmp-b-s">
-            <span class="sc-cmp-a">
-              Hola
-            </span>
-          </slot>
-        </div>
-      </cmp-b>
-    </cmp-a>
+      <cmp-a class="sc-cmp-a-h hydrated">
+        <cmp-b class="sc-cmp-a sc-cmp-b-h hydrated">
+          <div class="sc-cmp-b">
+            <slot_s class="sc-cmp-b sc-cmp-b-s">
+              <span class="sc-cmp-a">
+                Hola
+              </span>
+            </slot_s>
+          </div>
+        </cmp-b>
+      </cmp-a>
     `);
   });
 
@@ -88,9 +88,9 @@ describe('scoped', () => {
       <cmp-b class="sc-cmp-b-h hydrated">
         <div class="sc-cmp-b">
           <div class="sc-cmp-b">
-            <slot class="sc-cmp-b sc-cmp-b-s">
+            <slot_s class="sc-cmp-b sc-cmp-b-s">
               hello
-            </slot>
+            </slot_s>
           </div>
         </div>
       </cmp-b>
@@ -337,6 +337,10 @@ describe('scoped', () => {
     });
 
     // a non-shadow `<slot>` is a real (empty) element
-    expect(page.root).toEqualHtml(`<cmp-a><slot></slot></cmp-a>`);
+    expect(page.root).toEqualHtml(`
+      <cmp-a>
+        <slot_s></slot_s>
+      </cmp-a>
+    `);
   });
 });

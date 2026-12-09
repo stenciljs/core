@@ -1,16 +1,16 @@
 <nested-cmp-parent custom-hydrate-flag="" s-id="1">
   <template shadowrootmode="open">
     <style sty-id="sc-nested-cmp-parent">
-      slot,slot-fb{display:contents}slot[hidden],slot-fb[hidden]{display:none}slot:has(:not(slot:empty))+slot-fb,slot:not(:empty):not(:has(*))+slot-fb{display:none}.sc-nested-scope-cmp-h{color:green}:host{display:inline-block}
+      slot_s,slot_fb{display:contents}slot_s[hidden],slot_fb[hidden]{display:none}slot_s:has(:not(slot_s:empty))+slot_fb,slot_s:not(:empty):not(:has(*))+slot_fb{display:none}.sc-nested-scope-cmp-h{color:green}:host{display:inline-block}
     </style>
     <div c-id="1.0.0.0" class="some-class">
       <nested-scope-cmp c-id="1.1.1.0" class="sc-nested-scope-cmp-h" custom-hydrate-flag="" s-id="3">
         <!--r.3-->
         <!--o.1.2.c-->
         <div c-id="3.0.0.0" class="sc-nested-scope-cmp some-scope-class">
-          <slot c-id="3.1.1.0" class="sc-nested-scope-cmp sc-nested-scope-cmp-s">
+          <slot_s c-id="3.1.1.0" class="sc-nested-scope-cmp sc-nested-scope-cmp-s">
             <slot c-id="1.2.2.0"></slot>
-          </slot>
+          </slot_s>
         </div>
         <!--e.3-->
       </nested-scope-cmp>

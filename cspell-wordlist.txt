@@ -168,6 +168,7 @@ shadowrootmode
 shadowrootdelegatesfocus
 shadowrootclonable
 shadowrootserializable
+shadowrootslotassignment
 clonable
 jsxmode
 jsxdev

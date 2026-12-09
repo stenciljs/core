@@ -58,7 +58,7 @@ describe('style', () => {
   });
 
   describe('slot CSS', () => {
-    const isSlotStyle = (style: Element) => style.textContent.includes('slot-fb{display:contents}');
+    const isSlotStyle = (style: Element) => style.textContent.includes('slot_fb{display:contents}');
 
     it('adds one shared sheet to the document, apart from component styles', async () => {
       @Component({ tag: 'cmp-a', encapsulation: { type: 'scoped' }, styles: 'div { color: red; }' })
@@ -93,13 +93,30 @@ describe('style', () => {
       const styles = Array.from(doc.head.querySelectorAll('style'));
       const slotStyles = styles.filter(isSlotStyle);
       expect(slotStyles).toHaveLength(1);
-      expect(slotStyles[0].getAttribute('sty-id')).toBe('slot-fb');
+      expect(slotStyles[0].getAttribute('sty-id')).toBe('slot_fb');
       expect(doc.head.querySelector('style[sty-id="sc-cmp-a"]').textContent).not.toContain(
-        'slot-fb',
+        'slot_fb',
       );
       expect(doc.head.querySelector('style[sty-id="sc-cmp-c"]').textContent).not.toContain(
-        'slot-fb',
+        'slot_fb',
       );
+    });
+
+    it('is added when no component in the build has styles', async () => {
+      @Component({ tag: 'cmp-a', encapsulation: { type: 'scoped' } })
+      class CmpA {
+        render() {
+          return <slot>fallback</slot>;
+        }
+      }
+
+      const { doc } = await newSpecPage({
+        components: [CmpA],
+        html: `<cmp-a>content</cmp-a>`,
+        strictBuild: true,
+      });
+
+      expect(Array.from(doc.head.querySelectorAll('style')).filter(isSlotStyle)).toHaveLength(1);
     });
 
     it('is not added when no component relocates slots', async () => {
@@ -158,7 +175,7 @@ describe('style', () => {
         flushQueue: false,
       });
       const serverStyle = page.doc.createElement('style');
-      serverStyle.setAttribute('sty-id', 'slot-fb');
+      serverStyle.setAttribute('sty-id', 'slot_fb');
       serverStyle.textContent = 'server-rendered-slot-style';
       page.doc.head.append(serverStyle);
 
@@ -166,7 +183,7 @@ describe('style', () => {
 
       const styles = Array.from(page.doc.head.querySelectorAll('style'));
       expect(styles.filter(isSlotStyle)).toHaveLength(0);
-      expect(page.doc.head.querySelectorAll('style[sty-id="slot-fb"]')).toHaveLength(1);
+      expect(page.doc.head.querySelectorAll('style[sty-id="slot_fb"]')).toHaveLength(1);
     });
   });
 

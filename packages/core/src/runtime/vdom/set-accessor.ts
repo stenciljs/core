@@ -263,7 +263,7 @@ export const setAccessor = (
         !isProp &&
         !isStandardAttr &&
         elm.tagName?.includes('-') &&
-        elm.tagName !== 'SLOT-FB' &&
+        elm.tagName !== 'SLOT_FB' &&
         !customElements.get(elm.tagName.toLowerCase());
 
       if (isUndefinedCE) {

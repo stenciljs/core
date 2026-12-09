@@ -1,3 +1,6 @@
+<style sty-id="slot_fb">
+  slot_s,slot_fb{display:contents}slot_s[hidden],slot_fb[hidden]{display:none}slot_s:has(:not(slot_s:empty))+slot_fb,slot_s:not(:empty):not(:has(*))+slot_fb{display:none}
+</style>
 <shadow-closed class="sc-shadow-closed-h" custom-hydrate-flag="">
   <style sty-id="sc-shadow-closed">
     /*!@:host*/.sc-shadow-closed-h {
@@ -17,10 +20,10 @@
       Closed Shadow DOM Content
     </strong>
   </div>
-  <slot class="sc-shadow-closed sc-shadow-closed-s"></slot>
-  <slot-fb class="sc-shadow-closed">
+  <slot_s class="sc-shadow-closed sc-shadow-closed-s"></slot_s>
+  <slot_fb class="sc-shadow-closed">
     <span class="sc-shadow-closed">
       Fallback slot content
     </span>
-  </slot-fb>
+  </slot_fb>
 </shadow-closed>
