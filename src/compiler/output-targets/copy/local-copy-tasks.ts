@@ -1,4 +1,4 @@
-import { join } from '@utils';
+import { clampPathWithinDir, join } from '@utils';
 import { isAbsolute } from 'path';
 
 import type * as d from '../../../declarations';
@@ -15,7 +15,9 @@ export const getDestAbsPath = (src: string, destAbsPath: string, destRelPath: st
     if (isAbsolute(destRelPath)) {
       return destRelPath;
     } else {
-      return join(destAbsPath, destRelPath);
+      // Clamp a `../` dest inside the output dir so a copy task cannot
+      // write outside the output tree (see #5486).
+      return clampPathWithinDir(destAbsPath, destRelPath);
     }
   }
 

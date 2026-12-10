@@ -1,4 +1,13 @@
-import { join, normalize, normalizeFsPathQuery, normalizePath, relative, resolve } from '../path';
+import {
+  clampPathWithinDir,
+  isPathWithinDir,
+  join,
+  normalize,
+  normalizeFsPathQuery,
+  normalizePath,
+  relative,
+  resolve,
+} from '../path';
 
 describe('normalizePath', () => {
   it('node module', () => {
@@ -174,6 +183,49 @@ describe('normalizeFsPathQuery', () => {
       expect(normalize('\\temp\\\\foo\\bar\\..\\')).toBe('/temp/foo');
       expect(normalize('/temp/foo//bar/../')).toBe('/temp/foo');
       expect(normalize('/foo/bar//baz/asdf/quux/..')).toBe('/foo/bar/baz/asdf');
+    });
+  });
+
+  describe('clampPathWithinDir (#5486)', () => {
+    it('keeps in-dir relative paths unchanged', () => {
+      expect(clampPathWithinDir('/out/dist/collection', 'components/cmp-a.css')).toBe(
+        '/out/dist/collection/components/cmp-a.css',
+      );
+    });
+
+    it('clamps ../ escape (monorepo out-of-srcDir stylesheet) inside dir', () => {
+      // styleUrls: ['../../../../../testme/assets/css/shared.css'] in a
+      // monorepo package yields this relPath from srcDir.
+      expect(clampPathWithinDir('/pkg/dist/collection', '../../testme/assets/css/shared.css')).toBe(
+        '/pkg/dist/collection/testme/assets/css/shared.css',
+      );
+    });
+
+    it('clamps absolute relPath inside dir', () => {
+      expect(clampPathWithinDir('/pkg/dist', '/etc/passwd')).toBe('/pkg/dist/etc/passwd');
+    });
+
+    it('returns dir for empty/dot relPath', () => {
+      expect(clampPathWithinDir('/pkg/dist', '.')).toBe('/pkg/dist');
+      expect(clampPathWithinDir('/pkg/dist', '')).toBe('/pkg/dist');
+    });
+
+    it('never escapes dir for mixed .. segments', () => {
+      const out = clampPathWithinDir('/pkg/dist/collection', '../../../shared.css');
+      expect(isPathWithinDir('/pkg/dist/collection', out)).toBe(true);
+      expect(out).toBe('/pkg/dist/collection/shared.css');
+    });
+  });
+
+  describe('isPathWithinDir (#5486)', () => {
+    it('true for dir itself and children', () => {
+      expect(isPathWithinDir('/a/b', '/a/b')).toBe(true);
+      expect(isPathWithinDir('/a/b', '/a/b/c.css')).toBe(true);
+    });
+
+    it('false for escapes and sibling prefixes', () => {
+      expect(isPathWithinDir('/a/b', '/a/c.css')).toBe(false);
+      expect(isPathWithinDir('/a/b', '/a/bc/d.css')).toBe(false);
     });
   });
 });

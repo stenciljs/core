@@ -101,5 +101,21 @@ describe('extTransformsPlugin', () => {
 
       expect(css).toBe(':host { text: pink; }');
     });
+
+    it('should clamp out-of-srcDir stylesheet inside collectionDir (#5486 monorepo)', async () => {
+      const { plugin, writeFileSpy } = setup();
+
+      // Stylesheet lives outside srcDir (`/some/stubbed/path`): in a monorepo
+      // package this is `../../../../../testme/assets/css/shared.css` via
+      // styleUrls. relative(srcDir, id) starts with `../`, which must not
+      // escape collectionDir (`dist/collectionDir`) into extraneous dirs.
+      // @ts-ignore the Rollup plugins expect to be called in a Rollup context
+      await plugin.transform('asdf', '/some/shared.css?tag=my-component');
+
+      const [path] = writeFileSpy.mock.calls[0];
+      const normalized = normalizePath(path);
+      expect(normalized).toBe('./dist/collectionDir/shared.css');
+      expect(normalized.startsWith('./dist/collectionDir/')).toBe(true);
+    });
   });
 });

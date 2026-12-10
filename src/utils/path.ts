@@ -273,3 +273,42 @@ export function normalize(toNormalize: string): string {
    */
   return normalizePath(path.normalize(toNormalize), false);
 }
+
+/**
+ * Join `relPath` onto `dir`, clamping the result inside `dir`.
+ *
+ * A relative path which traverses above `dir` (or an absolute path which
+ * points elsewhere) would otherwise escape the output tree — e.g. a
+ * component in a monorepo package referencing a stylesheet outside `srcDir`
+ * via `styleUrls: ['../../../../../shared.css']` would cause the build to
+ * write/copy files into extraneous directories outside the output dir.
+ * Strip leading `..` segments (and any leading `/`) from `relPath` so the
+ * result always stays within `dir`.
+ *
+ * @param dir the directory the result must stay inside
+ * @param relPath the path to join onto `dir`
+ * @returns the joined, clamped path
+ */
+export function clampPathWithinDir(dir: string, relPath: string): string {
+  const segments = normalizePath(relPath, false)
+    .split('/')
+    .filter((seg) => seg !== '' && seg !== '.' && seg !== '..');
+  return segments.length > 0 ? join(dir, ...segments) : normalizePath(dir, false);
+}
+
+/**
+ * Whether `target` is `dir` itself or contained within `dir`.
+ * Paths are normalized before comparison.
+ *
+ * @param dir candidate containing directory
+ * @param target candidate contained path
+ * @returns whether `target` is inside `dir`
+ */
+export function isPathWithinDir(dir: string, target: string): boolean {
+  const normalizedDir = normalizePath(dir, false);
+  const normalizedTarget = normalizePath(target, false);
+  return (
+    normalizedTarget === normalizedDir ||
+    normalizedTarget.startsWith(normalizedDir.endsWith('/') ? normalizedDir : `${normalizedDir}/`)
+  );
+}

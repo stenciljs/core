@@ -1,4 +1,4 @@
-import { join, normalizePath, relative } from '@utils';
+import { clampPathWithinDir, normalizePath, relative } from '@utils';
 import { dirname } from 'path';
 
 import type * as d from '../../../declarations';
@@ -25,7 +25,8 @@ export const getComponentAssetsCopyTasks = (
         cmp.assetsDirs.forEach((assetsMeta) => {
           copyTasks.push({
             src: assetsMeta.absolutePath,
-            dest: join(dest, assetsMeta.cmpRelativePath),
+            // Clamp: assetsDirs outside the component dir (monorepo) must not escape dest.
+            dest: clampPathWithinDir(dest, assetsMeta.cmpRelativePath),
             warn: false,
             ignore: undefined,
             keepDirStructure: false,
@@ -33,7 +34,7 @@ export const getComponentAssetsCopyTasks = (
         });
       } else if (!cmp.excludeFromCollection && !cmp.isCollectionDependency) {
         cmp.assetsDirs.forEach((assetsMeta) => {
-          const collectionDirDestination = join(dest, relative(config.srcDir, assetsMeta.absolutePath));
+          const collectionDirDestination = clampPathWithinDir(dest, relative(config.srcDir, assetsMeta.absolutePath));
           copyTasks.push({
             src: assetsMeta.absolutePath,
             dest: collectionDirDestination,

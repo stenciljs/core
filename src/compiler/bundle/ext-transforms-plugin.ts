@@ -1,4 +1,11 @@
-import { hasError, isOutputTargetDistCollection, join, mergeIntoWith, normalizeFsPath, relative } from '@utils';
+import {
+  clampPathWithinDir,
+  hasError,
+  isOutputTargetDistCollection,
+  mergeIntoWith,
+  normalizeFsPath,
+  relative,
+} from '@utils';
 import type { Plugin } from 'rollup';
 
 import type * as d from '../../declarations';
@@ -104,7 +111,10 @@ export const extTransformsPlugin = (
             // of `runPluginTransformsEsmImports`, above) to disk.
             await Promise.all(
               collectionDirs.map(async (outputTarget) => {
-                const collectionPath = join(outputTarget.collectionDir, relPath);
+                // Clamp inside collectionDir: a stylesheet outside srcDir
+                // (e.g. monorepo-shared CSS via `../../shared.css`) yields a
+                // `../` relPath that would otherwise write outside the tree.
+                const collectionPath = clampPathWithinDir(outputTarget.collectionDir, relPath);
                 await compilerCtx.fs.writeFile(collectionPath, pluginTransforms.code);
               }),
             );

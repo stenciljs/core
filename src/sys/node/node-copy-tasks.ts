@@ -1,4 +1,4 @@
-import { buildError, catchError, flatOne, isGlob, normalizePath } from '@utils';
+import { buildError, catchError, clampPathWithinDir, flatOne, isGlob, isPathWithinDir, normalizePath } from '@utils';
 import { glob } from 'glob';
 import path from 'path';
 
@@ -35,7 +35,16 @@ export async function nodeCopyTasks(copyTasks: Required<d.CopyTask>[], srcDir: s
     while (allCopyTasks.length > 0) {
       const tasks = allCopyTasks.splice(0, 100);
 
-      await Promise.all(tasks.map((copyTask) => copyFile(copyTask.src, copyTask.dest)));
+      await Promise.all(
+        tasks.map((copyTask) => {
+          // Skip self-copies: copying a file onto itself raises EBUSY on
+          // Windows (see #5486) when a clamped dest resolves back onto src.
+          if (normalizePath(copyTask.src) === normalizePath(copyTask.dest)) {
+            return undefined;
+          }
+          return copyFile(copyTask.src, copyTask.dest);
+        }),
+      );
     }
   } catch (e: any) {
     catchError(results.diagnostics, e);
@@ -50,7 +59,10 @@ async function processGlobs(copyTask: Required<d.CopyTask>, srcDir: string): Pro
     : [
         {
           src: getSrcAbsPath(srcDir, copyTask.src),
-          dest: copyTask.keepDirStructure ? path.join(copyTask.dest, copyTask.src) : copyTask.dest,
+          // Clamp keepDirStructure dest inside output dir: src such as
+          // `../../shared.css` (outside srcDir, monorepo) must not copy
+          // into extraneous dirs outside the output tree (#5486).
+          dest: copyTask.keepDirStructure ? clampPathWithinDir(copyTask.dest, copyTask.src) : copyTask.dest,
           warn: copyTask.warn,
           ignore: copyTask.ignore,
           keepDirStructure: copyTask.keepDirStructure,
@@ -75,7 +87,9 @@ async function processGlobTask(copyTask: Required<d.CopyTask>, srcDir: string): 
 }
 
 function createGlobCopyTask(copyTask: Required<d.CopyTask>, srcDir: string, globRelPath: string): Required<d.CopyTask> {
-  const dest = path.join(copyTask.dest, copyTask.keepDirStructure ? globRelPath : path.basename(globRelPath));
+  const dest = copyTask.keepDirStructure
+    ? clampPathWithinDir(copyTask.dest, globRelPath)
+    : path.join(copyTask.dest, path.basename(globRelPath));
   return {
     src: path.join(srcDir, globRelPath),
     dest,
@@ -89,6 +103,12 @@ async function processCopyTask(results: d.CopyResults, allCopyTasks: d.CopyTask[
   try {
     copyTask.src = normalizePath(copyTask.src);
     copyTask.dest = normalizePath(copyTask.dest);
+
+    // Drop self-copies early (src === dest): EBUSY source on Windows when
+    // an out-of-root src resolves back onto itself (#5486).
+    if (copyTask.src === copyTask.dest) {
+      return;
+    }
 
     // get the stats for this src to see if it's a directory or not
     const stats = await stat(copyTask.src);
@@ -125,7 +145,9 @@ async function processCopyTaskDirectory(results: d.CopyResults, allCopyTasks: d.
       dirItems.map(async (dirItem) => {
         const subCopyTask: d.CopyTask = {
           src: path.join(copyTask.src, dirItem),
-          dest: path.join(copyTask.dest, dirItem),
+          dest: isPathWithinDir(copyTask.dest, path.join(copyTask.dest, dirItem))
+            ? path.join(copyTask.dest, dirItem)
+            : clampPathWithinDir(copyTask.dest, dirItem),
           warn: copyTask.warn,
         };
 
