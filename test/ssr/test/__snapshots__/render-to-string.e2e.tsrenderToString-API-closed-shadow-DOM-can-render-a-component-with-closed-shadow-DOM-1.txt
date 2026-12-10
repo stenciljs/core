@@ -1,16 +1,4 @@
 <shadow-closed class="sc-shadow-closed-h sc-shadow-closed-s" custom-hydrate-flag="">
-  <!--org-location for <style> (host=undefined)-->
-  <!---->
-  <div class="closed-content sc-shadow-closed">
-    <strong class="sc-shadow-closed">
-      Closed Shadow DOM Content
-    </strong>
-  </div>
-  <slot-fb class="sc-shadow-closed" hidden="">
-    <span class="sc-shadow-closed">
-      Fallback slot content
-    </span>
-  </slot-fb>
   <style sty-id="sc-shadow-closed">
     /*!@:host*/.sc-shadow-closed-h {
       display: block;
@@ -23,4 +11,15 @@
       padding: 5px;
     }
   </style>
+  <!---->
+  <div class="closed-content sc-shadow-closed">
+    <strong class="sc-shadow-closed">
+      Closed Shadow DOM Content
+    </strong>
+  </div>
+  <slot-fb class="sc-shadow-closed">
+    <span class="sc-shadow-closed">
+      Fallback slot content
+    </span>
+  </slot-fb>
 </shadow-closed>

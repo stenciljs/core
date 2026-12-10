@@ -11,7 +11,7 @@ import {
   getSlotChildSiblings,
   getSlotName,
   getSlottedChildNodes,
-  updateFallbackSlotVisibility,
+  updateSlotFallbackVisibility,
 } from './slot-polyfill-utils';
 
 /// HOST ELEMENTS ///
@@ -116,7 +116,7 @@ export const patchSlotAppendChild = (HostElementPrototype: any) => {
 
       // Fallback visibility only changes when a slot goes from empty to having content
       if (slotWasEmpty) {
-        updateFallbackSlotVisibility(this);
+        updateSlotFallbackVisibility(slotNode);
       }
 
       return insertedNode;
@@ -143,9 +143,8 @@ export const patchSlotRemoveChild = (ElementPrototype: any) => {
       if (slotNode && toRemove.isConnected) {
         removeSlottedNode(toRemove);
         dispatchSlotChangeEvent(slotNode);
-        // Check if there is fallback content that should be displayed if that
-        // was the last node in the slot
-        updateFallbackSlotVisibility(this);
+        // show the fallback if that was the slot's last node
+        updateSlotFallbackVisibility(slotNode);
         return;
       }
     }
@@ -607,12 +606,11 @@ const patchSlottedRemove = (node: Node) => {
   (child as any).__remove = child.remove;
 
   child.remove = function (this: d.PatchedSlotNode) {
-    const host = this['s-ol']?.parentElement;
     const { slotNode } = findSlotFromSlottedNode(this);
     removeSlottedNode(this as d.RenderNode);
     if (slotNode && !(plt.$flags$ & PLATFORM_FLAGS.isTmpDisconnected)) {
       dispatchSlotChangeEvent(slotNode);
-      updateFallbackSlotVisibility(host);
+      updateSlotFallbackVisibility(slotNode);
     }
   };
 };

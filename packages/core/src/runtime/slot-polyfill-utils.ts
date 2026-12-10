@@ -51,6 +51,35 @@ export const updateFallbackSlotVisibility = (elm: d.RenderNode) => {
 };
 
 /**
+ * Show or hide the fallback of a slot whose content changed, and of each slot it's forwarded
+ * into. A slot with fallback content has a `<slot-fb>` as its reference node; a forwarded
+ * slot's reference node sits after the reference node of the slot it's forwarded into.
+ *
+ * @param slotNode the slot's reference node
+ */
+export const updateSlotFallbackVisibility = (slotNode: d.RenderNode) => {
+  for (let slot: d.RenderNode | null = slotNode; slot; ) {
+    const hostName = slot['s-hn'];
+    if (slot.tagName === 'SLOT-FB') {
+      const slotName = getSlotName(slot);
+      let node: d.RenderNode = slot;
+      let hasContent = false;
+      while (!hasContent && (node = node.nextSibling as d.RenderNode)) {
+        hasContent = !node['s-sr'] && getSlotName(node) === slotName;
+      }
+      slot.hidden = hasContent;
+    }
+    // the slot this one is forwarded into, if any
+    let prev: d.RenderNode | null = slot;
+    while (
+      (prev = prev.previousSibling as d.RenderNode) &&
+      !(prev['s-sr'] && prev['s-hn'] !== hostName)
+    );
+    slot = prev;
+  }
+};
+
+/**
  * Get's the child nodes of a component that are actually slotted.
  * It does this by using root nodes of a component; for each slotted node there is a
  * corresponding slot location node which points to the slotted node (via `['s-nr']`).
