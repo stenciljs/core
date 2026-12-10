@@ -100,6 +100,8 @@ export namespace Components {
      */
     interface LightSlotWrapCmp {
     }
+    interface LoadCountCmp {
+    }
     interface MyCmp {
         /**
           * bar prop
@@ -196,6 +198,8 @@ export namespace Components {
     }
     interface RenderThrowCmp {
         "item"?: { name: string };
+    }
+    interface RerenderParentCmp {
     }
     interface RuntimeDecorators {
         /**
@@ -504,6 +508,12 @@ declare global {
         prototype: HTMLLightSlotWrapCmpElement;
         new (): HTMLLightSlotWrapCmpElement;
     };
+    interface HTMLLoadCountCmpElement extends Components.LoadCountCmp, HTMLStencilElement {
+    }
+    var HTMLLoadCountCmpElement: {
+        prototype: HTMLLoadCountCmpElement;
+        new (): HTMLLoadCountCmpElement;
+    };
     interface HTMLMyCmpElement extends Components.MyCmp, HTMLStencilElement {
     }
     var HTMLMyCmpElement: {
@@ -621,6 +631,12 @@ declare global {
     var HTMLRenderThrowCmpElement: {
         prototype: HTMLRenderThrowCmpElement;
         new (): HTMLRenderThrowCmpElement;
+    };
+    interface HTMLRerenderParentCmpElement extends Components.RerenderParentCmp, HTMLStencilElement {
+    }
+    var HTMLRerenderParentCmpElement: {
+        prototype: HTMLRerenderParentCmpElement;
+        new (): HTMLRerenderParentCmpElement;
     };
     interface HTMLRuntimeDecoratorsElement extends Components.RuntimeDecorators, HTMLStencilElement {
     }
@@ -862,6 +878,7 @@ declare global {
         "hydrated-slotchange": HTMLHydratedSlotchangeElement;
         "light-slot-page-cmp": HTMLLightSlotPageCmpElement;
         "light-slot-wrap-cmp": HTMLLightSlotWrapCmpElement;
+        "load-count-cmp": HTMLLoadCountCmpElement;
         "my-cmp": HTMLMyCmpElement;
         "my-jsx-cmp": HTMLMyJsxCmpElement;
         "nested-child-cmp": HTMLNestedChildCmpElement;
@@ -880,6 +897,7 @@ declare global {
         "render-ok-cmp": HTMLRenderOkCmpElement;
         "render-reject-cmp": HTMLRenderRejectCmpElement;
         "render-throw-cmp": HTMLRenderThrowCmpElement;
+        "rerender-parent-cmp": HTMLRerenderParentCmpElement;
         "runtime-decorators": HTMLRuntimeDecoratorsElement;
         "scoped-car-detail": HTMLScopedCarDetailElement;
         "scoped-car-list": HTMLScopedCarListElement;
@@ -1007,6 +1025,8 @@ declare namespace LocalJSX {
      */
     interface LightSlotWrapCmp {
     }
+    interface LoadCountCmp {
+    }
     interface MyCmp {
         /**
           * bar prop
@@ -1103,6 +1123,8 @@ declare namespace LocalJSX {
     }
     interface RenderThrowCmp {
         "item"?: { name: string };
+    }
+    interface RerenderParentCmp {
     }
     interface RuntimeDecorators {
         /**
@@ -1377,6 +1399,7 @@ declare namespace LocalJSX {
         "hydrated-slotchange": HydratedSlotchange;
         "light-slot-page-cmp": LightSlotPageCmp;
         "light-slot-wrap-cmp": LightSlotWrapCmp;
+        "load-count-cmp": LoadCountCmp;
         "my-cmp": Omit<MyCmp, keyof MyCmpAttributes> & { [K in keyof MyCmp & keyof MyCmpAttributes]?: MyCmp[K] } & { [K in keyof MyCmp & keyof MyCmpAttributes as `attr:${K}`]?: MyCmpAttributes[K] } & { [K in keyof MyCmp & keyof MyCmpAttributes as `prop:${K}`]?: MyCmp[K] };
         "my-jsx-cmp": Omit<MyJsxCmp, keyof MyJsxCmpAttributes> & { [K in keyof MyJsxCmp & keyof MyJsxCmpAttributes]?: MyJsxCmp[K] } & { [K in keyof MyJsxCmp & keyof MyJsxCmpAttributes as `attr:${K}`]?: MyJsxCmpAttributes[K] } & { [K in keyof MyJsxCmp & keyof MyJsxCmpAttributes as `prop:${K}`]?: MyJsxCmp[K] };
         "nested-child-cmp": NestedChildCmp;
@@ -1395,6 +1418,7 @@ declare namespace LocalJSX {
         "render-ok-cmp": Omit<RenderOkCmp, keyof RenderOkCmpAttributes> & { [K in keyof RenderOkCmp & keyof RenderOkCmpAttributes]?: RenderOkCmp[K] } & { [K in keyof RenderOkCmp & keyof RenderOkCmpAttributes as `attr:${K}`]?: RenderOkCmpAttributes[K] } & { [K in keyof RenderOkCmp & keyof RenderOkCmpAttributes as `prop:${K}`]?: RenderOkCmp[K] };
         "render-reject-cmp": RenderRejectCmp;
         "render-throw-cmp": RenderThrowCmp;
+        "rerender-parent-cmp": RerenderParentCmp;
         "runtime-decorators": Omit<RuntimeDecorators, keyof RuntimeDecoratorsAttributes> & { [K in keyof RuntimeDecorators & keyof RuntimeDecoratorsAttributes]?: RuntimeDecorators[K] } & { [K in keyof RuntimeDecorators & keyof RuntimeDecoratorsAttributes as `attr:${K}`]?: RuntimeDecoratorsAttributes[K] } & { [K in keyof RuntimeDecorators & keyof RuntimeDecoratorsAttributes as `prop:${K}`]?: RuntimeDecorators[K] };
         "scoped-car-detail": Omit<ScopedCarDetail, keyof ScopedCarDetailAttributes> & { [K in keyof ScopedCarDetail & keyof ScopedCarDetailAttributes]?: ScopedCarDetail[K] } & { [K in keyof ScopedCarDetail & keyof ScopedCarDetailAttributes as `attr:${K}`]?: ScopedCarDetailAttributes[K] } & { [K in keyof ScopedCarDetail & keyof ScopedCarDetailAttributes as `prop:${K}`]?: ScopedCarDetail[K] };
         "scoped-car-list": Omit<ScopedCarList, keyof ScopedCarListAttributes> & { [K in keyof ScopedCarList & keyof ScopedCarListAttributes]?: ScopedCarList[K] } & { [K in keyof ScopedCarList & keyof ScopedCarListAttributes as `attr:${K}`]?: ScopedCarListAttributes[K] } & { [K in keyof ScopedCarList & keyof ScopedCarListAttributes as `prop:${K}`]?: ScopedCarList[K] };
@@ -1459,6 +1483,7 @@ declare module "@stencil/core" {
              * No encapsulation, with a default slot directly under the host.
              */
             "light-slot-wrap-cmp": LocalJSX.IntrinsicElements["light-slot-wrap-cmp"] & JSXBase.HTMLAttributes<HTMLLightSlotWrapCmpElement>;
+            "load-count-cmp": LocalJSX.IntrinsicElements["load-count-cmp"] & JSXBase.HTMLAttributes<HTMLLoadCountCmpElement>;
             "my-cmp": LocalJSX.IntrinsicElements["my-cmp"] & JSXBase.HTMLAttributes<HTMLMyCmpElement>;
             "my-jsx-cmp": LocalJSX.IntrinsicElements["my-jsx-cmp"] & JSXBase.HTMLAttributes<HTMLMyJsxCmpElement>;
             "nested-child-cmp": LocalJSX.IntrinsicElements["nested-child-cmp"] & JSXBase.HTMLAttributes<HTMLNestedChildCmpElement>;
@@ -1487,6 +1512,7 @@ declare module "@stencil/core" {
             "render-ok-cmp": LocalJSX.IntrinsicElements["render-ok-cmp"] & JSXBase.HTMLAttributes<HTMLRenderOkCmpElement>;
             "render-reject-cmp": LocalJSX.IntrinsicElements["render-reject-cmp"] & JSXBase.HTMLAttributes<HTMLRenderRejectCmpElement>;
             "render-throw-cmp": LocalJSX.IntrinsicElements["render-throw-cmp"] & JSXBase.HTMLAttributes<HTMLRenderThrowCmpElement>;
+            "rerender-parent-cmp": LocalJSX.IntrinsicElements["rerender-parent-cmp"] & JSXBase.HTMLAttributes<HTMLRerenderParentCmpElement>;
             "runtime-decorators": LocalJSX.IntrinsicElements["runtime-decorators"] & JSXBase.HTMLAttributes<HTMLRuntimeDecoratorsElement>;
             "scoped-car-detail": LocalJSX.IntrinsicElements["scoped-car-detail"] & JSXBase.HTMLAttributes<HTMLScopedCarDetailElement>;
             /**

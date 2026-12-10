@@ -370,7 +370,9 @@ const afterRender = (
     }
   }
 
-  if (BUILD.asyncLoading && rc) {
+  // with async (SSR) renders an update can start before the initial render finishes,
+  // capturing the same `s-rc` - only the first to finish may fire it
+  if (BUILD.asyncLoading && rc && elm['s-rc'] === rc) {
     // ok, so turns out there are some child host elements
     // waiting on this parent element to load
     // let's fire off all update callbacks waiting

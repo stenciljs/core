@@ -36,5 +36,7 @@ export {
   Mixin,
   ReactiveControllerHost,
   getRenderingRef,
+  setTagTransformer,
+  transformTag,
 } from '../runtime';
 export type { NewSpecPageOptions, SpecPage } from '@stencil/core';
