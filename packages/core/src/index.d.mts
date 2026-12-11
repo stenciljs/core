@@ -3,7 +3,7 @@
 export type {
   StencilConfig as Config,
   PrerenderConfig,
-} from './declarations/stencil-public-compiler';
+} from './declarations/stencil-public-compiler.js';
 
 export type {
   ChildNode,
@@ -34,7 +34,7 @@ export type {
   TagTransformer,
   VNode,
   VNodeData,
-} from './declarations/stencil-public-runtime';
+} from './declarations/stencil-public-runtime.js';
 
 export {
   AttrDeserialize,
@@ -75,4 +75,4 @@ export {
   unregisterSideEffectStyleTarget,
   Watch,
   writeTask,
-} from './declarations/stencil-public-runtime';
+} from './declarations/stencil-public-runtime.js';

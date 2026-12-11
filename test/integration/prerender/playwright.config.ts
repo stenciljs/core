@@ -1,4 +1,8 @@
+import { createRequire } from 'node:module';
 import { defineConfig } from '@playwright/test';
+
+// Run via node rather than npx: on Windows, npx -> .cmd shim can mis-resolve %~dp0
+const serveBin = createRequire(import.meta.url).resolve('serve/build/main.js');
 
 export default defineConfig({
   testDir: '.',
@@ -21,7 +25,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npx serve www -l 3334',
+    command: `"${process.execPath}" "${serveBin}" www -l 3334`,
     port: 3334,
     reuseExistingServer: !process.env.CI,
     cwd: import.meta.dirname,

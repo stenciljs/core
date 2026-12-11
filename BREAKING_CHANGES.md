@@ -23,6 +23,7 @@ Stencil recently had its 10th birthday - this release is a consolidation, organi
   - [`loader-bundle` and `ssr` No Longer Generate CommonJS by Default](#loader-bundle-and-ssr-no-longer-generate-commonjs-by-default)
   - [ES5 Builds & Legacy Polyfills Removed](#es5-builds--legacy-polyfills-removed)
   - [`scriptDataOpts` and Legacy `patchBrowser` Removed](#scriptdataopts-and-legacy-patchbrowser-removed)
+  - [`defineCustomElements()` No Longer Accepts `resourcesUrl`](#definecustomelements-no-longer-accepts-resourcesurl)
   - [Internal Package Restructuring](#internal-package-restructuring)
   - [`openBrowser` Defaults to `false`](#openbrowser-defaults-to-false)
   - [`@Watch` Handlers No Longer Fire Before the Component Has Rendered](#watch-handlers-no-longer-fire-before-the-component-has-rendered)
@@ -158,6 +159,19 @@ To migrate:
 The deprecated `scriptDataOpts` option (which had the runtime scan the `<script>` tag that loaded the bundle for a `data-opts`/`data-stencil-namespace` attribute to source bootstrap options) and the legacy `patchBrowser()` client bootstrap path it lived on (which also carried an IE11-era `cloneNode()` polyfill for slot-polyfilled components) have been removed entirely, with no replacement.
 
 To migrate, remove any `<script data-opts="...">` attributes and any `scriptDataOpts` config option - they no longer have any effect.
+
+#### `defineCustomElements()` No Longer Accepts `resourcesUrl`
+
+The `loader-bundle`'s `defineCustomElements(win, { resourcesUrl })` option has been removed. It is no longer typed, and a value passed from untyped code is ignored. The asset base (used by `getAssetPath()`) now defaults to the directory of the lazy build itself, rather than the page's `document.baseURI`, so assets shipped next to the build resolve without any configuration.
+
+To migrate, set a different asset base with `setAssetPath()` before `defineCustomElements()` (the loader exports it when any component declares assets). `setAssetPath()` takes the URL as-is, so resolve a relative path yourself:
+
+```ts
+import { defineCustomElements, setAssetPath } from 'my-lib/loader';
+
+setAssetPath(new URL('/static/my-lib/', document.baseURI).href);
+defineCustomElements(window);
+```
 
 #### Internal Package Restructuring
 
@@ -382,7 +396,7 @@ Additional related changes:
 - `collectionDir` and `typesDir` removed from `loader-bundle` config entirely.
 - `dist-custom-elements.isPrimaryPackageOutputTarget` removed - choose your own default export in `package.json` (CLI hints will guide you based on your configured outputs). `validatePrimaryPackageOutputTarget` config option removed (`stencil migrate` removes it) - `package.json` validation is now automatic.
 - `dist-custom-elements.generateTypeDeclarations` removed - types are now always generated and written to `types.dir`.
-- `dist.esmLoaderPath` renamed to `loaderPath` - and its path is now calculated relative to `dist/loader-bundle` instead of `dist` (use `loaderPath: '../'` to reproduce the old resolved path).
+- `dist.esmLoaderPath` renamed to `loaderPath` - and its path is now calculated relative to `dist/loader-bundle` instead of `dist` (use `loaderPath: '../'` to reproduce the old resolved path). With `generateExportMaps` the loader dir is only written when `loaderPath` is set explicitly, since the generated `./loader` export points straight at `esm/loader.js`.
 - Export map generation now uses smart defaults: `loader-bundle` takes priority over `standalone` for the root package export, and types always come from the `types` output target.
 
 To migrate, `stencil migrate` detects the deprecated output target types and config options and rewrites them automatically. Afterwards, double check your `package.json` `exports`/`main`/`module` fields against the new default directories - you may need to set an explicit `dir` on an output target to preserve an old path, or set `buildDir: '../'` on `loader-bundle` if you want its CDN-facing path to remain at the project's `dist/` root rather than `dist/loader-bundle/`.

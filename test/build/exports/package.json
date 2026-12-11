@@ -5,11 +5,12 @@
   "description": "Validates @stencil/core package exports resolve correctly",
   "type": "module",
   "scripts": {
-    "test": "node ./test-exports.js"
+    "test": "node ./test-exports.js && tsc -p tsconfig.json"
   },
   "devDependencies": {
     "@stencil/cli": "workspace:*",
-    "@stencil/core": "workspace:*"
+    "@stencil/core": "workspace:*",
+    "typescript": "catalog:"
   },
   "volta": {
     "extends": "../../../package.json"

@@ -13,11 +13,11 @@ catalogs:
       specifier: ^1.14.4
       version: 1.14.4
     '@stencil/playwright':
-      specifier: ~0.4.3
-      version: 0.4.3
+      specifier: ~0.6.2
+      version: 0.6.2
     '@stencil/vitest':
-      specifier: ^1.14.0
-      version: 1.14.0
+      specifier: ^1.16.3
+      version: 1.16.3
     '@vitest/browser':
       specifier: ^4.1.10
       version: 4.1.10
@@ -37,8 +37,8 @@ catalogs:
       specifier: ^4.1.10
       version: 4.1.10
     vitest-environment-stencil:
-      specifier: ^1.14.0
-      version: 1.14.0
+      specifier: ^1.16.3
+      version: 1.16.3
 
 overrides:
   '@stencil/core': workspace:*
@@ -177,7 +177,7 @@ importers:
         version: 4.0.0(prettier@3.9.6)
       '@stencil/vitest':
         specifier: 'catalog:'
-        version: 1.14.0(@stencil/mock-doc@packages+mock-doc)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+        version: 1.16.3(@stencil/mock-doc@packages+mock-doc)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
       prettier:
         specifier: ^3.9.6
         version: 3.9.6
@@ -189,7 +189,7 @@ importers:
         version: 4.1.10(@types/node@26.2.0)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(vite@8.2.1(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.8.1)(sass-embedded@1.100.0)(sass@1.102.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.0))
       vitest-environment-stencil:
         specifier: 'catalog:'
-        version: 1.14.0(@stencil/mock-doc@packages+mock-doc)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+        version: 1.16.3(@stencil/mock-doc@packages+mock-doc)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
 
   packages/dev-server:
     dependencies:
@@ -223,7 +223,7 @@ importers:
         version: 4.1.10(@types/node@26.2.0)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(vite@8.2.1(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.8.1)(sass-embedded@1.100.0)(sass@1.102.0)(terser@5.51.2)(tsx@4.23.12)(yaml@2.9.0))
       vitest-environment-stencil:
         specifier: 'catalog:'
-        version: 1.14.0(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+        version: 1.16.3(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
 
   packages/mock-doc:
     dependencies:
@@ -236,7 +236,7 @@ importers:
     devDependencies:
       '@stencil/vitest':
         specifier: 'catalog:'
-        version: 1.14.0(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+        version: 1.16.3(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
       tsdown:
         specifier: 'catalog:'
         version: 0.22.14(@tsdown/css@0.22.14)(oxc-resolver@11.24.2)(tsx@4.23.12)(typescript@6.0.3)(unrun@0.2.34(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3))
@@ -264,7 +264,7 @@ importers:
         version: 1.14.4
       '@stencil/playwright':
         specifier: 'catalog:'
-        version: 0.4.3(@playwright/test@1.65.0)(@stencil/core@packages+core)
+        version: 0.6.2(@playwright/test@1.65.0)(@stencil/core@packages+core)
       os-browserify:
         specifier: ^0.3.0
         version: 0.3.0
@@ -434,6 +434,9 @@ importers:
       '@stencil/core':
         specifier: workspace:*
         version: link:../../../packages/core
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
 
   test/build/global-style:
     dependencies:
@@ -540,7 +543,7 @@ importers:
         version: link:../../../packages/mock-doc
       '@stencil/playwright':
         specifier: 'catalog:'
-        version: 0.4.3(@playwright/test@1.65.0)(@stencil/core@packages+core)
+        version: 0.6.2(@playwright/test@1.65.0)(@stencil/core@packages+core)
       '@stencil/react-output-target':
         specifier: ^0.0.9
         version: 0.0.9(@stencil/core@packages+core)
@@ -584,8 +587,6 @@ importers:
         specifier: ^2.3.0
         version: 2.3.0
 
-  test/integration/e2e/dist/loader-bundle/cjs: {}
-
   test/integration/ionic-app:
     dependencies:
       '@ionic/core':
@@ -600,10 +601,10 @@ importers:
         version: 1.65.0
       '@stencil/playwright':
         specifier: 'catalog:'
-        version: 0.4.3(@playwright/test@1.65.0)(@stencil/core@packages+core)
+        version: 0.6.2(@playwright/test@1.65.0)(@stencil/core@packages+core)
       '@stencil/vitest':
         specifier: 'catalog:'
-        version: 1.14.0(@playwright/test@1.65.0)(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+        version: 1.16.3(@playwright/test@1.65.0)(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
       vitest:
         specifier: 'catalog:'
         version: 4.1.10(@types/node@26.2.0)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(vite@8.2.1(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.8.1)(sass-embedded@1.100.0)(sass@1.102.0)(terser@5.51.2)(tsx@4.23.12)(yaml@2.9.0))
@@ -622,7 +623,7 @@ importers:
         version: 1.65.0
       '@stencil/playwright':
         specifier: 'catalog:'
-        version: 0.4.3(@playwright/test@1.65.0)(@stencil/core@packages+core)
+        version: 0.6.2(@playwright/test@1.65.0)(@stencil/core@packages+core)
 
   test/integration/prerender:
     devDependencies:
@@ -692,7 +693,7 @@ importers:
         version: 3.3.3(@stencil/core@packages+core)
       '@stencil/vitest':
         specifier: 'catalog:'
-        version: 1.14.0(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+        version: 1.16.3(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
       '@vitest/browser':
         specifier: 'catalog:'
         version: 4.1.10(vite@8.2.1(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.8.1)(sass-embedded@1.100.0)(sass@1.102.0)(terser@5.51.2)(tsx@4.23.12)(yaml@2.9.0))(vitest@4.1.10)
@@ -728,10 +729,10 @@ importers:
         version: 1.65.0
       '@stencil/playwright':
         specifier: 'catalog:'
-        version: 0.4.3(@playwright/test@1.65.0)(@stencil/core@packages+core)
+        version: 0.6.2(@playwright/test@1.65.0)(@stencil/core@packages+core)
       '@stencil/vitest':
         specifier: 'catalog:'
-        version: 1.14.0(@playwright/test@1.65.0)(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+        version: 1.16.3(@playwright/test@1.65.0)(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
       '@vitest/browser':
         specifier: 'catalog:'
         version: 4.1.10(vite@8.2.1(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.8.1)(sass-embedded@1.100.0)(sass@1.102.0)(terser@5.51.2)(tsx@4.23.12)(yaml@2.9.0))(vitest@4.1.10)
@@ -750,7 +751,7 @@ importers:
     devDependencies:
       '@stencil/vitest':
         specifier: 'catalog:'
-        version: 1.14.0(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+        version: 1.16.3(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
       '@vitest/browser':
         specifier: 'catalog:'
         version: 4.1.10(vite@8.2.1(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.8.1)(sass-embedded@1.100.0)(sass@1.102.0)(terser@5.51.2)(tsx@4.23.12)(yaml@2.9.0))(vitest@4.1.10)
@@ -771,7 +772,7 @@ importers:
         version: link:../../../packages/core
       '@stencil/playwright':
         specifier: 'catalog:'
-        version: 0.4.3(@playwright/test@1.65.0)(@stencil/core@packages+core)
+        version: 0.6.2(@playwright/test@1.65.0)(@stencil/core@packages+core)
 
   test/special-config/no-config:
     dependencies:
@@ -784,7 +785,7 @@ importers:
         version: 1.65.0
       '@stencil/playwright':
         specifier: 'catalog:'
-        version: 0.4.3(@playwright/test@1.65.0)(@stencil/core@packages+core)
+        version: 0.6.2(@playwright/test@1.65.0)(@stencil/core@packages+core)
 
   test/special-config/signals:
     dependencies:
@@ -797,10 +798,10 @@ importers:
         version: 1.65.0
       '@stencil/playwright':
         specifier: 'catalog:'
-        version: 0.4.3(@playwright/test@1.65.0)(@stencil/core@packages+core)
+        version: 0.6.2(@playwright/test@1.65.0)(@stencil/core@packages+core)
       '@stencil/vitest':
         specifier: 'catalog:'
-        version: 1.14.0(@playwright/test@1.65.0)(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+        version: 1.16.3(@playwright/test@1.65.0)(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
       '@vitest/browser':
         specifier: 'catalog:'
         version: 4.1.10(vite@8.2.1(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.8.1)(sass-embedded@1.100.0)(sass@1.102.0)(terser@5.51.2)(tsx@4.23.12)(yaml@2.9.0))(vitest@4.1.10)
@@ -819,7 +820,7 @@ importers:
     devDependencies:
       '@stencil/vitest':
         specifier: 'catalog:'
-        version: 1.14.0(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+        version: 1.16.3(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
       '@vitest/browser':
         specifier: 'catalog:'
         version: 4.1.10(vite@8.2.1(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.8.1)(sass-embedded@1.100.0)(sass@1.102.0)(terser@5.51.2)(tsx@4.23.12)(yaml@2.9.0))(vitest@4.1.10)
@@ -846,7 +847,7 @@ importers:
         version: link:../../packages/core
       '@stencil/playwright':
         specifier: 'catalog:'
-        version: 0.4.3(@playwright/test@1.65.0)(@stencil/core@packages+core)
+        version: 0.6.2(@playwright/test@1.65.0)(@stencil/core@packages+core)
       file-saver:
         specifier: ^2.0.5
         version: 2.0.5
@@ -2787,9 +2788,9 @@ packages:
     peerDependencies:
       '@stencil/core': workspace:*
 
-  '@stencil/playwright@0.4.3':
-    resolution: {integrity: sha512-p5VWjPUTStntdLYjnQdoMhh/FpdTbl9oV8wVAFkY9fjstCS7zB/CADYfillDKNtfsb7VGNbD1SkJaQ7ez2yQhA==}
-    engines: {node: '>=12.0.0', npm: '>=6.0.0'}
+  '@stencil/playwright@0.6.2':
+    resolution: {integrity: sha512-/5pmqWFcaWLz2p2WqyrB3xoA9eFBa95M5EKRasfXHY9h6b2RHPE9cc2fJ5RjKIS4XlUya2YYbpEqGHTPX7q+QQ==}
+    engines: {node: '>=22.0.0'}
     peerDependencies:
       '@playwright/test': '>=1.50.0'
       '@stencil/core': workspace:*
@@ -2805,9 +2806,9 @@ packages:
     peerDependencies:
       '@stencil/core': workspace:*
 
-  '@stencil/vitest@1.14.0':
-    resolution: {integrity: sha512-EWxS/pDzRI3krlgNq1/EJejzX59DLLdE7+xzKhGjDgxV4VJJrKgFWlELPsMo3KRS7wKCd8r1xi1gFLXj5fWPkw==}
-    engines: {node: ^20.0.0 || ^22.0.0 || >=24.0.0}
+  '@stencil/vitest@1.16.3':
+    resolution: {integrity: sha512-iC7SuDVzN55xSEgHGDdHTXs10dh+ln//JBaZTRiDbT0z6jCO5ZxdxUTWGCDV+qxSHZItDrLMSrL2yPiZIkzD9Q==}
+    engines: {node: ^22.12.0 || ^24.0.0 || >=26.0.0}
     hasBin: true
     peerDependencies:
       '@playwright/test': '*'
@@ -2820,7 +2821,7 @@ packages:
       happy-dom: '*'
       jsdom: '*'
       playwright: '*'
-      vitest: ^4.0.0 || ^3.0.0 || ^2.0.0
+      vitest: ^5.0.0 || ^4.0.0 || ^3.0.0 || ^2.0.0
     peerDependenciesMeta:
       '@playwright/test':
         optional: true
@@ -4687,6 +4688,10 @@ packages:
     resolution: {integrity: sha512-++gUqRDEvcnN6Zhqrr+y/CkVEHhlrR96vZn3nZZPYzMcBUyBtTKzB9NadClFIsIVSsu+3i9tfk/erqy9kAmt7Q==}
     engines: {node: '>=14'}
 
+  local-pkg@2.0.0:
+    resolution: {integrity: sha512-xvTNwM27EpU+fkLSpo33Pq/nm8m5zNf0aU/hF4W4ZM9RHQjVZa5KTmmXIzEzVsdI09NOUqj0djHhTv96sUowSQ==}
+    engines: {node: '>=20.19.0'}
+
   locate-path@3.0.0:
     resolution: {integrity: sha512-7AO748wWnIhNqAuaty2ZWHkQHRSNfPVIsPIfwEOWO22AmaoVrWavlOcMR5nzTLNYvp36X220/maaRsrec1G65A==}
     engines: {node: '>=6'}
@@ -6233,8 +6238,8 @@ packages:
       yaml:
         optional: true
 
-  vitest-environment-stencil@1.14.0:
-    resolution: {integrity: sha512-Co2JA54ls4VeKzH4dqSWMKCnYCbPd/SCx/6FcWnZFLRsUr6VfeswUV5/+mEjFLOBPpNy9gW872k1Qu8gCQD1oQ==}
+  vitest-environment-stencil@1.16.3:
+    resolution: {integrity: sha512-1lDJeh3p1jsS3673CN19zDxCTuLF1OG3ghuyLfhkT1AkSHRFVHA2Bs1nZbRXWSkePUyeBpnBJwSsgLvP2ief0g==}
     peerDependencies:
       '@stencil/core': workspace:*
 
@@ -7981,11 +7986,12 @@ snapshots:
       '@stencil/core': link:packages/core
       postcss: 8.4.49
 
-  '@stencil/playwright@0.4.3(@playwright/test@1.65.0)(@stencil/core@packages+core)':
+  '@stencil/playwright@0.6.2(@playwright/test@1.65.0)(@stencil/core@packages+core)':
     dependencies:
       '@playwright/test': 1.65.0
       '@stencil/core': link:packages/core
       deepmerge: 4.3.1
+      fast-deep-equal: 3.1.3
       find-up: 8.0.0
 
   '@stencil/react-output-target@0.0.9(@stencil/core@packages+core)':
@@ -7997,49 +8003,49 @@ snapshots:
       '@stencil/core': link:packages/core
       sass-embedded: 1.100.0
 
-  '@stencil/vitest@1.14.0(@playwright/test@1.65.0)(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)':
+  '@stencil/vitest@1.16.3(@playwright/test@1.65.0)(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)':
     dependencies:
       '@stencil/core': link:packages/core
       jiti: 2.7.0
-      local-pkg: 1.2.1
+      local-pkg: 2.0.0
       vitest: 4.1.10(@types/node@26.2.0)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(vite@8.2.1(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.8.1)(sass-embedded@1.100.0)(sass@1.102.0)(terser@5.51.2)(tsx@4.23.12)(yaml@2.9.0))
-      vitest-environment-stencil: 1.14.0(@playwright/test@1.65.0)(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+      vitest-environment-stencil: 1.16.3(@playwright/test@1.65.0)(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
     optionalDependencies:
       '@playwright/test': 1.65.0
       '@vitest/browser-playwright': 4.1.10(playwright@1.65.0)(vite@8.2.1(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.8.1)(sass-embedded@1.100.0)(sass@1.102.0)(terser@5.51.2)(tsx@4.23.12)(yaml@2.9.0))(vitest@4.1.10)
       jsdom: 28.0.0
       playwright: 1.65.0
 
-  '@stencil/vitest@1.14.0(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)':
+  '@stencil/vitest@1.16.3(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)':
     dependencies:
       '@stencil/core': link:packages/core
       jiti: 2.7.0
-      local-pkg: 1.2.1
+      local-pkg: 2.0.0
       vitest: 4.1.10(@types/node@26.2.0)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(vite@8.2.1(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.8.1)(sass-embedded@1.100.0)(sass@1.102.0)(terser@5.51.2)(tsx@4.23.12)(yaml@2.9.0))
-      vitest-environment-stencil: 1.14.0(@stencil/core@packages+core)
+      vitest-environment-stencil: 1.16.3(@stencil/core@packages+core)
     optionalDependencies:
       '@vitest/browser-playwright': 4.1.10(playwright@1.65.0)(vite@8.2.1(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.8.1)(sass-embedded@1.100.0)(sass@1.102.0)(terser@5.51.2)(tsx@4.23.12)(yaml@2.9.0))(vitest@4.1.10)
       jsdom: 28.0.0
       playwright: 1.65.0
 
-  '@stencil/vitest@1.14.0(@stencil/mock-doc@packages+mock-doc)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)':
+  '@stencil/vitest@1.16.3(@stencil/mock-doc@packages+mock-doc)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)':
     dependencies:
       jiti: 2.7.0
-      local-pkg: 1.2.1
+      local-pkg: 2.0.0
       vitest: 4.1.10(@types/node@26.2.0)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(vite@8.2.1(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.8.1)(sass-embedded@1.100.0)(sass@1.102.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.0))
-      vitest-environment-stencil: 1.14.0(@stencil/mock-doc@packages+mock-doc)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+      vitest-environment-stencil: 1.16.3(@stencil/mock-doc@packages+mock-doc)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
     optionalDependencies:
       '@stencil/mock-doc': link:packages/mock-doc
       '@vitest/browser-playwright': 4.1.10(playwright@1.65.0)(vite@8.2.1(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.8.1)(sass-embedded@1.100.0)(sass@1.102.0)(terser@5.50.0)(tsx@4.23.12)(yaml@2.9.0))(vitest@4.1.10)
       jsdom: 28.0.0
       playwright: 1.65.0
 
-  '@stencil/vitest@1.14.0(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)':
+  '@stencil/vitest@1.16.3(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)':
     dependencies:
       jiti: 2.7.0
-      local-pkg: 1.2.1
+      local-pkg: 2.0.0
       vitest: 4.1.10(@types/node@26.2.0)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(vite@8.2.1(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.8.1)(sass-embedded@1.100.0)(sass@1.102.0)(terser@5.51.2)(tsx@4.23.12)(yaml@2.9.0))
-      vitest-environment-stencil: 1.14.0(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+      vitest-environment-stencil: 1.16.3(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
     optionalDependencies:
       '@vitest/browser-playwright': 4.1.10(playwright@1.65.0)(vite@8.2.1(@types/node@26.2.0)(esbuild@0.28.2)(jiti@2.7.0)(less@4.8.1)(sass-embedded@1.100.0)(sass@1.102.0)(terser@5.51.2)(tsx@4.23.12)(yaml@2.9.0))(vitest@4.1.10)
       jsdom: 28.0.0
@@ -10108,6 +10114,12 @@ snapshots:
       pkg-types: 2.3.1
       quansync: 0.2.11
 
+  local-pkg@2.0.0:
+    dependencies:
+      mlly: 1.8.2
+      pkg-types: 2.3.1
+      quansync: 1.0.0
+
   locate-path@3.0.0:
     dependencies:
       p-locate: 3.0.0
@@ -11640,10 +11652,10 @@ snapshots:
       tsx: 4.23.12
       yaml: 2.9.0
 
-  vitest-environment-stencil@1.14.0(@playwright/test@1.65.0)(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10):
+  vitest-environment-stencil@1.16.3(@playwright/test@1.65.0)(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10):
     dependencies:
       '@stencil/core': link:packages/core
-      '@stencil/vitest': 1.14.0(@playwright/test@1.65.0)(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+      '@stencil/vitest': 1.16.3(@playwright/test@1.65.0)(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
     transitivePeerDependencies:
       - '@playwright/test'
       - '@stencil/mock-doc'
@@ -11656,15 +11668,15 @@ snapshots:
       - playwright
       - vitest
 
-  vitest-environment-stencil@1.14.0(@stencil/core@packages+core):
+  vitest-environment-stencil@1.16.3(@stencil/core@packages+core):
     dependencies:
       '@stencil/core': link:packages/core
-      '@stencil/vitest': 1.14.0(@playwright/test@1.65.0)(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+      '@stencil/vitest': 1.16.3(@playwright/test@1.65.0)(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
 
-  vitest-environment-stencil@1.14.0(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10):
+  vitest-environment-stencil@1.16.3(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10):
     dependencies:
       '@stencil/core': link:packages/core
-      '@stencil/vitest': 1.14.0(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+      '@stencil/vitest': 1.16.3(@stencil/core@packages+core)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
     transitivePeerDependencies:
       - '@playwright/test'
       - '@stencil/mock-doc'
@@ -11677,9 +11689,9 @@ snapshots:
       - playwright
       - vitest
 
-  vitest-environment-stencil@1.14.0(@stencil/mock-doc@packages+mock-doc)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10):
+  vitest-environment-stencil@1.16.3(@stencil/mock-doc@packages+mock-doc)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10):
     dependencies:
-      '@stencil/vitest': 1.14.0(@stencil/mock-doc@packages+mock-doc)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+      '@stencil/vitest': 1.16.3(@stencil/mock-doc@packages+mock-doc)(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
     transitivePeerDependencies:
       - '@playwright/test'
       - '@stencil/mock-doc'
@@ -11692,9 +11704,9 @@ snapshots:
       - playwright
       - vitest
 
-  vitest-environment-stencil@1.14.0(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10):
+  vitest-environment-stencil@1.16.3(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10):
     dependencies:
-      '@stencil/vitest': 1.14.0(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
+      '@stencil/vitest': 1.16.3(@vitest/browser-playwright@4.1.10)(jsdom@28.0.0)(playwright@1.65.0)(vitest@4.1.10)
     transitivePeerDependencies:
       - '@playwright/test'
       - '@stencil/mock-doc'

@@ -8,10 +8,21 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Get Playwright version
-      id: playwright-version
+    # Invoke the CLI via node rather than npx: on Windows, npx -> .cmd shim can mis-resolve %~dp0
+    - name: Resolve Playwright CLI
+      id: playwright
       working-directory: ${{ inputs.working-directory }}
-      run: echo "version=$(npx playwright --version)" >> $GITHUB_OUTPUT
+      run: |
+        cli=$(node -p "
+          const path = require('node:path');
+          const pkg = ['@playwright/test', 'playwright'].find((p) => { try { require.resolve(p + '/package.json'); return true; } catch {} });
+          const json = require.resolve(pkg + '/package.json');
+          path.join(path.dirname(json), require(json).bin.playwright);
+        ")
+        version=$(node "$cli" --version)
+        test -n "$version"
+        echo "cli=$cli" >> $GITHUB_OUTPUT
+        echo "version=$version" >> $GITHUB_OUTPUT
       shell: bash
 
     - name: Cache Playwright browsers
@@ -22,16 +33,16 @@ runs:
           ~/.cache/ms-playwright
           ~/Library/Caches/ms-playwright
           ~/AppData/Local/ms-playwright
-        key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
 
     - name: Install Playwright Browsers
       if: steps.playwright-cache.outputs.cache-hit != 'true'
       working-directory: ${{ inputs.working-directory }}
-      run: npx playwright install --with-deps chromium
+      run: node "${{ steps.playwright.outputs.cli }}" install --with-deps chromium
       shell: bash
 
     - name: Install Playwright system deps (cache hit)
       if: steps.playwright-cache.outputs.cache-hit == 'true' && runner.os == 'Linux'
       working-directory: ${{ inputs.working-directory }}
-      run: npx playwright install-deps chromium
+      run: node "${{ steps.playwright.outputs.cli }}" install-deps chromium
       shell: bash

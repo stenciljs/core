@@ -2047,7 +2047,8 @@ export interface OutputTargetLoaderBundle extends OutputTargetBaseNext {
    * in an initiation script within your application to register all your components for
    * lazy loading.
    *
-   * @default 'loader' (relative to output directory)
+   * @default 'loader' (relative to output directory). Not written with `generateExportMaps`
+   * (its `./loader` export points at `esm/loader.js`) unless set explicitly.
    */
   loaderPath?: string;
 

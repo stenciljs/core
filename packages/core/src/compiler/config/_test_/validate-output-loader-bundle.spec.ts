@@ -86,6 +86,38 @@ describe('validateLoaderBundleOutputTarget', () => {
     expect(distributionBundle.cjsDir).toBe(join(rootDir, 'my-dist', 'cjs'));
   });
 
+  describe('loaderDir', () => {
+    const getLoaderDir = (
+      loaderBundle: d.OutputTargetLoaderBundle,
+      generateExportMaps: boolean,
+    ) => {
+      const prodConfig = mockConfig({ devMode: false, fsNamespace: 'testing' });
+      prodConfig.outputTargets = [loaderBundle];
+      prodConfig.generateExportMaps = generateExportMaps;
+      const { config } = validateConfig(prodConfig, mockLoadConfigInit());
+      const distribution = config.outputTargets.find(
+        (o) => o.type === DIST_LAZY && (o as d.OutputTargetDistLazy).esmIndexFile,
+      ) as d.OutputTargetDistLazy;
+      return distribution.loaderDir;
+    };
+
+    it('writes the default loader dir without export maps', () => {
+      expect(getLoaderDir({ type: LOADER_BUNDLE, dir: 'my-dist' }, false)).toBe(
+        join(rootDir, 'my-dist', 'loader'),
+      );
+    });
+
+    it('skips the loader dir with export maps', () => {
+      expect(getLoaderDir({ type: LOADER_BUNDLE, dir: 'my-dist' }, true)).toBeUndefined();
+    });
+
+    it('writes an explicit loaderPath with export maps', () => {
+      expect(
+        getLoaderDir({ type: LOADER_BUNDLE, dir: 'my-dist', loaderPath: 'my-loader' }, true),
+      ).toBe(join(rootDir, 'my-dist', 'my-loader'));
+    });
+  });
+
   it('should set defaults when outputTargets loader-bundle is empty', () => {
     userConfig.outputTargets = [{ type: LOADER_BUNDLE }];
     const { config } = validateConfig(userConfig, mockLoadConfigInit());
