@@ -1,5 +1,4 @@
 import { createRequire } from 'node:module';
-
 import { defineConfig } from '@playwright/test';
 
 // Run via node rather than npx: on Windows, npx -> .cmd shim can mis-resolve %~dp0
