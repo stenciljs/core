@@ -5,7 +5,7 @@ packages:
 catalog:
   '@playwright/test': ^1.65.0
   '@preact/signals-core': ^1.14.4
-  '@stencil/playwright': '~0.4.3'
+  '@stencil/playwright': '~0.6.2'
   '@stencil/vitest': '^1.16.3'
   '@vitest/browser': ^4.1.10
   '@vitest/browser-playwright': ^4.1.10
