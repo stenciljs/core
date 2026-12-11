@@ -87,7 +87,12 @@ export const validateLoaderBundle = (
           ? join(loaderBundleOutput.dir, 'index.cjs')
           : undefined,
         esmIndexFile: join(loaderBundleOutput.dir, 'index.js'),
-        loaderDir: join(loaderBundleOutput.dir, loaderBundleOutput.loaderPath),
+        // with export maps `./loader` points straight at `esm/loader.js`, so the forwarding
+        // dir is only written when asked for
+        loaderDir:
+          config.generateExportMaps && !isString(outputTarget.loaderPath)
+            ? undefined
+            : join(loaderBundleOutput.dir, loaderBundleOutput.loaderPath),
         typesDir,
         empty: loaderBundleOutput.empty,
         externalRuntime: loaderBundleOutput.externalRuntime,

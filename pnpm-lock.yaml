@@ -434,6 +434,9 @@ importers:
       '@stencil/core':
         specifier: workspace:*
         version: link:../../../packages/core
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
 
   test/build/global-style:
     dependencies:
@@ -583,8 +586,6 @@ importers:
       why-is-node-running:
         specifier: ^2.3.0
         version: 2.3.0
-
-  test/integration/e2e/dist/loader-bundle/cjs: {}
 
   test/integration/ionic-app:
     dependencies:
