@@ -232,7 +232,7 @@ export class MockDocument extends MockHTMLElement {
   override appendChild(newNode: MockElement) {
     newNode.remove();
     newNode.parentNode = this;
-    this.childNodes.push(newNode);
+    this._childNodes.push(newNode);
     return newNode;
   }
 

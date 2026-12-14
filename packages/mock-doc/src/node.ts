@@ -31,7 +31,8 @@ export class MockNode {
   nodeType: number;
   ownerDocument: any;
   parentNode: MockNode | null;
-  private _childNodes: MockNode[] = [];
+  /** @internal backing list; mutate this, not `childNodes`, which the runtime may patch */
+  _childNodes: MockNode[] = [];
 
   constructor(
     ownerDocument: any,
@@ -62,7 +63,7 @@ export class MockNode {
     } else {
       newNode.remove();
       newNode.parentNode = this;
-      this.childNodes.push(newNode);
+      this._childNodes.push(newNode);
       connectNode(this.ownerDocument, newNode);
     }
     return newNode;
@@ -173,7 +174,7 @@ export class MockNode {
   }
 
   get firstChild(): MockNode | null {
-    return this.childNodes[0] || null;
+    return this._childNodes[0] || null;
   }
 
   insertBefore(newNode: MockNode, referenceNode: MockNode | null) {
@@ -210,16 +211,16 @@ export class MockNode {
   }
 
   get lastChild(): MockNode | null {
-    return this.childNodes[this.childNodes.length - 1] || null;
+    return this._childNodes[this._childNodes.length - 1] || null;
   }
 
   get nextSibling(): MockNode | null {
     if (this.parentNode != null) {
-      const selfIndex = this.parentNode.childNodes.indexOf(this);
+      const selfIndex = this.parentNode._childNodes.indexOf(this);
       if (selfIndex === -1) {
         return null;
       }
-      return this.parentNode.childNodes[selfIndex + 1] || null;
+      return this.parentNode._childNodes[selfIndex + 1] || null;
     }
     return null;
   }
@@ -240,8 +241,8 @@ export class MockNode {
 
   get previousSibling(): MockNode | null {
     if (this.parentNode != null) {
-      const index = this.parentNode.childNodes.indexOf(this) - 1;
-      return this.parentNode.childNodes[index] || null;
+      const index = this.parentNode._childNodes.indexOf(this) - 1;
+      return this.parentNode._childNodes[index] || null;
     }
     return null;
   }
@@ -259,9 +260,9 @@ export class MockNode {
   }
 
   removeChild(childNode: MockNode) {
-    const index = this.childNodes.indexOf(childNode);
+    const index = this._childNodes.indexOf(childNode);
     if (index > -1) {
-      this.childNodes.splice(index, 1);
+      this._childNodes.splice(index, 1);
 
       if (this.nodeType === NODE_TYPES.ELEMENT_NODE) {
         const wasConnected = this.isConnected;
@@ -1370,14 +1371,14 @@ function insertBefore(parentNode: MockNode, newNode: MockNode, referenceNode: Mo
     newNode.ownerDocument = parentNode.ownerDocument;
 
     if (referenceNode != null) {
-      const index = parentNode.childNodes.indexOf(referenceNode);
+      const index = parentNode._childNodes.indexOf(referenceNode);
       if (index > -1) {
-        parentNode.childNodes.splice(index, 0, newNode);
+        parentNode._childNodes.splice(index, 0, newNode);
       } else {
         throw new Error(`referenceNode not found in parentNode.childNodes`);
       }
     } else {
-      parentNode.childNodes.push(newNode);
+      parentNode._childNodes.push(newNode);
     }
 
     connectNode(parentNode.ownerDocument, newNode);
