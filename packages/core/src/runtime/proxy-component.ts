@@ -7,7 +7,7 @@ import { getPropertyDescriptor } from '../utils/get-prop-descriptor';
 import { isComplexType } from '../utils/helpers';
 import { normalizeWatchers } from './normalize-watchers';
 import { FORM_ASSOCIATED_CUSTOM_ELEMENT_CALLBACKS, PROXY_FLAGS } from './runtime-constants';
-import { getValue, setValue } from './set-value';
+import { getValue, isSerializedReflection, setValue } from './set-value';
 
 /**
  * Serialize a prop value the way `setAccessor()` does when it reflects it, so the runtime can
@@ -164,6 +164,8 @@ export const proxyComponent = (
             if (!ref) {
               return;
             }
+            // before any class setter, which would otherwise receive the serialized value
+            if (isSerializedReflection(ref, memberName, newValue)) return;
 
             // only during dev
             if (BUILD.isDev) {
@@ -285,17 +287,7 @@ export const proxyComponent = (
           const propName = attrNameToPropName.get(attrName);
           const hostRef = getHostRef(this);
 
-          if (
-            BUILD.serializer &&
-            hostRef.$flags$ & HOST_FLAGS.isReflecting &&
-            hostRef.$serializerValues$.has(propName) &&
-            hostRef.$serializerValues$.get(propName) === newValue
-          ) {
-            // The runtime is reflecting the serialized value back onto the host.
-            // The prop can be intentionally different from the attribute;
-            //  updating the underlying prop here can cause an infinite loop.
-            return;
-          }
+          if (isSerializedReflection(hostRef, propName, newValue)) return;
 
           //  In a web component lifecycle the attributeChangedCallback runs prior to connectedCallback
           //  in the case where an attribute was set inline.

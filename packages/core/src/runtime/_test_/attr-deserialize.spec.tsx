@@ -263,4 +263,43 @@ describe('attribute deserialization', () => {
     expect(root.value.toISOString()).toBe('2026-10-15T00:00:00.000Z');
     expect(root.shadowRoot.querySelector('span').textContent).toBe('2026-10-15');
   });
+
+  it('keeps a get / set prop with a serializer from receiving its own serialized value', async () => {
+    @Component({ tag: 'cmp-a' })
+    class CmpA {
+      setterCalls: unknown[] = [];
+      private _items: string[] = ['default'];
+
+      @Prop({ serialize: 'json' })
+      get items() {
+        return this._items;
+      }
+      set items(v: string[]) {
+        this.setterCalls.push(v);
+        this._items = v;
+      }
+
+      render() {
+        return <p>{this.items.join(',')}</p>;
+      }
+    }
+
+    const { root, rootInstance, waitForChanges } = await newSpecPage({
+      components: [CmpA],
+      html: `<cmp-a items='["x"]'></cmp-a>`,
+    });
+    expect(root.items).toEqual(['x']);
+
+    root.items = ['a', 'b'];
+    await waitForChanges();
+    expect(root.items).toEqual(['a', 'b']);
+    expect(root.getAttribute('items')).toBe('["a","b"]');
+    expect(root.textContent).toBe('a,b');
+    expect(rootInstance.setterCalls).toEqual([['x'], ['a', 'b']]);
+
+    root.setAttribute('items', '["c"]');
+    await waitForChanges();
+    expect(root.items).toEqual(['c']);
+    expect(root.textContent).toBe('c');
+  });
 });

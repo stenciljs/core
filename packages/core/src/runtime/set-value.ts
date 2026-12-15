@@ -21,6 +21,28 @@ export const getReflectedValue = (hostRef: d.HostRef, propName: string, val: any
     : val;
 
 /**
+ * Whether a write is the runtime reflecting a prop's serialized value onto its host, which can
+ * re-enter the prop's setter and `attributeChangedCallback()`. The prop can be intentionally
+ * different from its attribute, so the write must not reach the prop.
+ * @param hostRef the component's host ref
+ * @param propName the prop
+ * @param val the value being written
+ * @returns true if the write should be ignored
+ */
+export const isSerializedReflection = (
+  hostRef: d.HostRef | undefined,
+  propName: string,
+  val: any,
+) =>
+  !!(
+    BUILD.serializer &&
+    hostRef &&
+    hostRef.$flags$ & HOST_FLAGS.isReflecting &&
+    hostRef.$serializerValues$.has(propName) &&
+    hostRef.$serializerValues$.get(propName) === val
+  );
+
+/**
  * Write a reflected prop's attribute as soon as the prop changes, like native elements do,
  * so it agrees with the prop before watchers run. Until the first render, rendering reflects it.
  * @param hostRef the component's host ref
@@ -93,17 +115,7 @@ export const setValue = (
   // check our new property value against our internal value
   const hostRef = getHostRef(ref);
 
-  if (
-    BUILD.serializer &&
-    hostRef?.$flags$ & HOST_FLAGS.isReflecting &&
-    hostRef.$serializerValues$.has(propName) &&
-    hostRef.$serializerValues$.get(propName) === newVal
-  ) {
-    // The runtime is reflecting the serialized value back onto the host.
-    // The prop can be intentionally different from the attribute;
-    // updating the underlying prop here can cause an infinite loop.
-    return;
-  }
+  if (isSerializedReflection(hostRef, propName, newVal)) return;
 
   if (BUILD.signalBacking) {
     const sig = hostRef?.$signalValues$?.get(propName);
