@@ -99,6 +99,13 @@ export namespace Components {
         "nuAttr"?: number;
         "strAttr"?: string;
     }
+    interface AttributeJsonGetSet {
+        "getSetterCalls": () => Promise<unknown[]>;
+        /**
+          * @default ['default']
+         */
+        "items": string[];
+    }
     interface BadSharedJsx {
     }
     interface BuildData {
@@ -306,6 +313,10 @@ export namespace Components {
     interface EventCustomType {
     }
     interface EventListenerCapture {
+    }
+    interface ExcludeComponentRoot {
+    }
+    interface ExcludedComponent {
     }
     interface ExtendedCmp {
         /**
@@ -1446,6 +1457,12 @@ declare global {
         prototype: HTMLAttributeHtmlRootElement;
         new (): HTMLAttributeHtmlRootElement;
     };
+    interface HTMLAttributeJsonGetSetElement extends Components.AttributeJsonGetSet, HTMLStencilElement {
+    }
+    var HTMLAttributeJsonGetSetElement: {
+        prototype: HTMLAttributeJsonGetSetElement;
+        new (): HTMLAttributeJsonGetSetElement;
+    };
     interface HTMLBadSharedJsxElement extends Components.BadSharedJsx, HTMLStencilElement {
     }
     var HTMLBadSharedJsxElement: {
@@ -1902,6 +1919,18 @@ declare global {
     var HTMLEventListenerCaptureElement: {
         prototype: HTMLEventListenerCaptureElement;
         new (): HTMLEventListenerCaptureElement;
+    };
+    interface HTMLExcludeComponentRootElement extends Components.ExcludeComponentRoot, HTMLStencilElement {
+    }
+    var HTMLExcludeComponentRootElement: {
+        prototype: HTMLExcludeComponentRootElement;
+        new (): HTMLExcludeComponentRootElement;
+    };
+    interface HTMLExcludedComponentElement extends Components.ExcludedComponent, HTMLStencilElement {
+    }
+    var HTMLExcludedComponentElement: {
+        prototype: HTMLExcludedComponentElement;
+        new (): HTMLExcludedComponentElement;
     };
     interface HTMLExtendedCmpElement extends Components.ExtendedCmp, HTMLStencilElement {
     }
@@ -3290,6 +3319,7 @@ declare global {
         "attribute-deserializer": HTMLAttributeDeserializerElement;
         "attribute-host": HTMLAttributeHostElement;
         "attribute-html-root": HTMLAttributeHtmlRootElement;
+        "attribute-json-get-set": HTMLAttributeJsonGetSetElement;
         "bad-shared-jsx": HTMLBadSharedJsxElement;
         "build-data": HTMLBuildDataElement;
         "car-detail": HTMLCarDetailElement;
@@ -3354,6 +3384,8 @@ declare global {
         "event-basic": HTMLEventBasicElement;
         "event-custom-type": HTMLEventCustomTypeElement;
         "event-listener-capture": HTMLEventListenerCaptureElement;
+        "exclude-component-root": HTMLExcludeComponentRootElement;
+        "excluded-component": HTMLExcludedComponentElement;
         "extended-cmp": HTMLExtendedCmpElement;
         "extended-cmp-cmp": HTMLExtendedCmpCmpElement;
         "extends-abstract": HTMLExtendsAbstractElement;
@@ -3626,6 +3658,12 @@ declare namespace LocalJSX {
         "nuAttr"?: number;
         "strAttr"?: string;
     }
+    interface AttributeJsonGetSet {
+        /**
+          * @default ['default']
+         */
+        "items"?: string[];
+    }
     interface BadSharedJsx {
     }
     interface BuildData {
@@ -3835,6 +3873,10 @@ declare namespace LocalJSX {
         "onTestEvent"?: (event: EventCustomTypeCustomEvent<TestEventDetail>) => void;
     }
     interface EventListenerCapture {
+    }
+    interface ExcludeComponentRoot {
+    }
+    interface ExcludedComponent {
     }
     interface ExtendedCmp {
         /**
@@ -4825,6 +4867,9 @@ declare namespace LocalJSX {
         "anyAttr": string;
         "nuAttr": number;
     }
+    interface AttributeJsonGetSetAttributes {
+        "items": string;
+    }
     interface CarDetailAttributes {
         "car": string;
     }
@@ -5095,6 +5140,7 @@ declare namespace LocalJSX {
         "attribute-deserializer": Omit<AttributeDeserializer, keyof AttributeDeserializerAttributes> & { [K in keyof AttributeDeserializer & keyof AttributeDeserializerAttributes]?: AttributeDeserializer[K] } & { [K in keyof AttributeDeserializer & keyof AttributeDeserializerAttributes as `attr:${K}`]?: AttributeDeserializerAttributes[K] } & { [K in keyof AttributeDeserializer & keyof AttributeDeserializerAttributes as `prop:${K}`]?: AttributeDeserializer[K] };
         "attribute-host": AttributeHost;
         "attribute-html-root": Omit<AttributeHtmlRoot, keyof AttributeHtmlRootAttributes> & { [K in keyof AttributeHtmlRoot & keyof AttributeHtmlRootAttributes]?: AttributeHtmlRoot[K] } & { [K in keyof AttributeHtmlRoot & keyof AttributeHtmlRootAttributes as `attr:${K}`]?: AttributeHtmlRootAttributes[K] } & { [K in keyof AttributeHtmlRoot & keyof AttributeHtmlRootAttributes as `prop:${K}`]?: AttributeHtmlRoot[K] };
+        "attribute-json-get-set": Omit<AttributeJsonGetSet, keyof AttributeJsonGetSetAttributes> & { [K in keyof AttributeJsonGetSet & keyof AttributeJsonGetSetAttributes]?: AttributeJsonGetSet[K] } & { [K in keyof AttributeJsonGetSet & keyof AttributeJsonGetSetAttributes as `attr:${K}`]?: AttributeJsonGetSetAttributes[K] } & { [K in keyof AttributeJsonGetSet & keyof AttributeJsonGetSetAttributes as `prop:${K}`]?: AttributeJsonGetSet[K] };
         "bad-shared-jsx": BadSharedJsx;
         "build-data": BuildData;
         "car-detail": Omit<CarDetail, keyof CarDetailAttributes> & { [K in keyof CarDetail & keyof CarDetailAttributes]?: CarDetail[K] } & { [K in keyof CarDetail & keyof CarDetailAttributes as `attr:${K}`]?: CarDetailAttributes[K] } & { [K in keyof CarDetail & keyof CarDetailAttributes as `prop:${K}`]?: CarDetail[K] };
@@ -5159,6 +5205,8 @@ declare namespace LocalJSX {
         "event-basic": EventBasic;
         "event-custom-type": EventCustomType;
         "event-listener-capture": EventListenerCapture;
+        "exclude-component-root": ExcludeComponentRoot;
+        "excluded-component": ExcludedComponent;
         "extended-cmp": Omit<ExtendedCmp, keyof ExtendedCmpAttributes> & { [K in keyof ExtendedCmp & keyof ExtendedCmpAttributes]?: ExtendedCmp[K] } & { [K in keyof ExtendedCmp & keyof ExtendedCmpAttributes as `attr:${K}`]?: ExtendedCmpAttributes[K] } & { [K in keyof ExtendedCmp & keyof ExtendedCmpAttributes as `prop:${K}`]?: ExtendedCmp[K] };
         "extended-cmp-cmp": Omit<ExtendedCmpCmp, keyof ExtendedCmpCmpAttributes> & { [K in keyof ExtendedCmpCmp & keyof ExtendedCmpCmpAttributes]?: ExtendedCmpCmp[K] } & { [K in keyof ExtendedCmpCmp & keyof ExtendedCmpCmpAttributes as `attr:${K}`]?: ExtendedCmpCmpAttributes[K] } & { [K in keyof ExtendedCmpCmp & keyof ExtendedCmpCmpAttributes as `prop:${K}`]?: ExtendedCmpCmp[K] };
         "extends-abstract": Omit<ExtendsAbstract, keyof ExtendsAbstractAttributes> & { [K in keyof ExtendsAbstract & keyof ExtendsAbstractAttributes]?: ExtendsAbstract[K] } & { [K in keyof ExtendsAbstract & keyof ExtendsAbstractAttributes as `attr:${K}`]?: ExtendsAbstractAttributes[K] } & { [K in keyof ExtendsAbstract & keyof ExtendsAbstractAttributes as `prop:${K}`]?: ExtendsAbstract[K] };
@@ -5364,6 +5412,7 @@ declare module "@stencil/core" {
             "attribute-deserializer": LocalJSX.IntrinsicElements["attribute-deserializer"] & JSXBase.HTMLAttributes<HTMLAttributeDeserializerElement>;
             "attribute-host": LocalJSX.IntrinsicElements["attribute-host"] & JSXBase.HTMLAttributes<HTMLAttributeHostElement>;
             "attribute-html-root": LocalJSX.IntrinsicElements["attribute-html-root"] & JSXBase.HTMLAttributes<HTMLAttributeHtmlRootElement>;
+            "attribute-json-get-set": LocalJSX.IntrinsicElements["attribute-json-get-set"] & JSXBase.HTMLAttributes<HTMLAttributeJsonGetSetElement>;
             "bad-shared-jsx": LocalJSX.IntrinsicElements["bad-shared-jsx"] & JSXBase.HTMLAttributes<HTMLBadSharedJsxElement>;
             "build-data": LocalJSX.IntrinsicElements["build-data"] & JSXBase.HTMLAttributes<HTMLBuildDataElement>;
             "car-detail": LocalJSX.IntrinsicElements["car-detail"] & JSXBase.HTMLAttributes<HTMLCarDetailElement>;
@@ -5435,6 +5484,8 @@ declare module "@stencil/core" {
             "event-basic": LocalJSX.IntrinsicElements["event-basic"] & JSXBase.HTMLAttributes<HTMLEventBasicElement>;
             "event-custom-type": LocalJSX.IntrinsicElements["event-custom-type"] & JSXBase.HTMLAttributes<HTMLEventCustomTypeElement>;
             "event-listener-capture": LocalJSX.IntrinsicElements["event-listener-capture"] & JSXBase.HTMLAttributes<HTMLEventListenerCaptureElement>;
+            "exclude-component-root": LocalJSX.IntrinsicElements["exclude-component-root"] & JSXBase.HTMLAttributes<HTMLExcludeComponentRootElement>;
+            "excluded-component": LocalJSX.IntrinsicElements["excluded-component"] & JSXBase.HTMLAttributes<HTMLExcludedComponentElement>;
             "extended-cmp": LocalJSX.IntrinsicElements["extended-cmp"] & JSXBase.HTMLAttributes<HTMLExtendedCmpElement>;
             "extended-cmp-cmp": LocalJSX.IntrinsicElements["extended-cmp-cmp"] & JSXBase.HTMLAttributes<HTMLExtendedCmpCmpElement>;
             /**
