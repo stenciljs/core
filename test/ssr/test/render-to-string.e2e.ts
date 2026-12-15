@@ -175,6 +175,17 @@ test.describe('renderToString API', () => {
     expect(html).toBe('<cmp-with-slot custom-hydrate-flag=""><!---->Hello World</cmp-with-slot>');
   });
 
+  for (const tag of ['shadow-child', 'non-shadow-child']) {
+    test(`keeps a template slotted into ${tag}`, async () => {
+      const { html } = await renderToString(
+        `<${tag}><template id="a"></template><template id="b"><i>c</i></template></${tag}>`,
+        { fullDocument: false },
+      );
+      expect(html).toContain('<template id="a"');
+      expect(html).toMatch(/<template id="b"[^>]*><i>c<\/i><\/template>/);
+    });
+  }
+
   test('does not render the shadow root twice', async () => {
     const { html } = await renderToString(
       `

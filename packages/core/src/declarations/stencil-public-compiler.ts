@@ -6,9 +6,11 @@ import type {
   Cache,
   CompilerCtx,
   ComponentCompilerMeta,
+  DocData,
   InMemoryFileSystem,
   PrerenderUrlResults,
   PrintLine,
+  SsrResults,
 } from './stencil-private';
 import type {
   JsonDocs,
@@ -1097,6 +1099,15 @@ export interface SerializeDocumentOptions extends SsrDocumentOptions {
   modes?: ResolutionHandler[];
 }
 
+export interface StreamToStringOptions extends SerializeDocumentOptions {
+  /**
+   * Called with the results of each render, including its diagnostics. Given a stream,
+   * `streamToString()` renders once for each chunk that completes a component, so this can be
+   * called several times, and `html` is `null`.
+   */
+  onResults?(results: SsrResults): void;
+}
+
 export interface SsrFactoryOptions extends SerializeDocumentOptions {
   serializeToHtml: boolean;
   destroyWindow: boolean;
@@ -1107,6 +1118,11 @@ export interface SsrFactoryOptions extends SerializeDocumentOptions {
    * @internal
    */
   serializeShadowRootKey?: string;
+  /**
+   * Hydration id counters to render with, instead of the default for `fullDocument`.
+   * @internal
+   */
+  docData?: DocData;
 }
 
 /**

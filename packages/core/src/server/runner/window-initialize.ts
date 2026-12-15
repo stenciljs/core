@@ -4,7 +4,7 @@ import type * as d from '@stencil/core';
 import { STENCIL_DOC_DATA } from '../../runtime/runtime-constants';
 import { runtimeLogging } from './runtime-log';
 
-const createDocData = (): d.DocData =>
+export const createDocData = (): d.DocData =>
   ({
     hostIds: 0,
     rootLevelIds: 0,
@@ -90,8 +90,9 @@ export function initializeWindow(
 
   runtimeLogging(win, opts, results);
 
+  const factoryOpts = opts as d.SsrFactoryOptions;
   (doc as d.StencilDocument)[STENCIL_DOC_DATA] =
-    (opts as d.SsrFactoryOptions).fullDocument === false ? fragmentDocData : createDocData();
+    factoryOpts.docData ?? (factoryOpts.fullDocument === false ? fragmentDocData : createDocData());
 
   return win;
 }

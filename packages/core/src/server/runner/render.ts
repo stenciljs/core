@@ -72,47 +72,25 @@ export function renderToString(
   html: string | any,
   options?: SerializeDocumentOptions,
 ): Promise<SsrResults> {
+  return ssrDocument(html, normalizeRenderToStringOptions(options));
+}
+
+/**
+ * The defaults `renderToString()` applies on top of `ssrDocument()`'s.
+ * @param options the caller's options
+ * @returns the normalized options
+ */
+export function normalizeRenderToStringOptions(options?: SerializeDocumentOptions) {
   const opts = normalizeHydrateOptions(options);
-  /**
-   * Makes the rendered DOM not being rendered to a string.
-   */
   opts.serializeToHtml = true;
-  /**
-   * Set the flag whether or not we like to render into a declarative shadow root.
-   */
   opts.fullDocument = typeof opts.fullDocument === 'boolean' ? opts.fullDocument : true;
-  /**
-   * Defines whether we render the shadow root as a declarative shadow root or as scoped shadow root.
-   */
   opts.serializeShadowRoot =
     typeof opts.serializeShadowRoot === 'undefined'
       ? 'declarative-shadow-dom'
       : opts.serializeShadowRoot;
-  /**
-   * Make sure we wait for components to be hydrated.
-   */
+  // wait for components to finish rendering
   opts.constrainTimeouts = false;
-
-  return ssrDocument(html, opts);
-}
-
-/**
- * Renders HTML and returns a web-standard ReadableStream.
- * Works in Node 22+, Cloudflare Workers, Deno, Bun, and any WinterCG-compatible runtime.
- * @param html - the HTML string or document to render
- * @param options - serialization options
- * @returns a ReadableStream
- */
-export function streamToString(
-  html: string | any,
-  options?: SerializeDocumentOptions,
-): ReadableStream<string> {
-  return new ReadableStream<string>({
-    async start(controller) {
-      controller.enqueue((await renderToString(html, options)).html);
-      controller.close();
-    },
-  });
+  return opts;
 }
 
 /**
@@ -190,7 +168,7 @@ export function ssrDocument(doc: any | string, options?: SsrDocumentOptions): Pr
  */
 export const hydrateDocument = ssrDocument;
 
-async function render(win: MockWindow, opts: SsrFactoryOptions, results: SsrResults) {
+export async function render(win: MockWindow, opts: SsrFactoryOptions, results: SsrResults) {
   if (
     'process' in globalThis &&
     typeof process.on === 'function' &&
@@ -343,7 +321,11 @@ function destroyWindow(
 }
 
 export function serializeDocumentToString(doc: Document, opts: SsrFactoryOptions) {
-  return serializeNodeToHtml(doc, {
+  return serializeNodeToHtml(doc, serializeOptions(opts));
+}
+
+export function serializeOptions(opts: SsrFactoryOptions) {
+  return {
     approximateLineWidth: opts.approximateLineWidth,
     outerHtml: false,
     prettyHtml: opts.prettyHtml,
@@ -353,7 +335,7 @@ export function serializeDocumentToString(doc: Document, opts: SsrFactoryOptions
     removeHtmlComments: opts.removeHtmlComments,
     serializeShadowRoot: opts.serializeShadowRoot,
     fullDocument: opts.fullDocument,
-  });
+  };
 }
 
 /**

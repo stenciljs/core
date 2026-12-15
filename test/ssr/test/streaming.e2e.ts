@@ -7,6 +7,7 @@ import { test } from '@stencil/playwright';
 // @ts-ignore may not be existing when project hasn't been built
 type HydrateModule = typeof import('../dist/ssr/index.js');
 let renderToString: HydrateModule['renderToString'];
+let streamToString: HydrateModule['streamToString'];
 
 const WWW = join(import.meta.dirname, '..', 'www');
 const MIME: Record<string, string> = { '.js': 'text/javascript', '.css': 'text/css' };
@@ -101,6 +102,21 @@ const splitBefore = (html: string, markers: string[]) => {
   return chunks;
 };
 
+/** the output chunks of `streamToString()` given `chunks` as a stream */
+const streamRender = async (chunks: string[]) => {
+  const input = new ReadableStream<string>({
+    start(controller) {
+      chunks.forEach((chunk) => controller.enqueue(chunk));
+      controller.close();
+    },
+  });
+  const out: string[] = [];
+  for await (const chunk of streamToString(input) as unknown as AsyncIterable<string>) {
+    out.push(chunk);
+  }
+  return out;
+};
+
 /**
  * Load `url` and report when `cmp-dsd` hydrated (lost `s-id`) and when the stream's tail `<p>`
  * arrived. Timed in the page: Playwright's own polling can stall until the stream moves on.
@@ -139,6 +155,7 @@ for (const loader of ['lazy', 'standalone'] as const) {
       // @ts-ignore may not be existing when project hasn't been built
       const mod = await import('../dist/ssr/index.js');
       renderToString = mod.renderToString;
+      streamToString = mod.streamToString;
       mod.resetSsrDocData();
     });
 
@@ -333,5 +350,73 @@ for (const loader of ['lazy', 'standalone'] as const) {
         expect(messages.filter((m) => /declarative shadow root|error/i.test(m))).toEqual([]);
       });
     }
+
+    test('hydrates components rendered from a stream by `streamToString()`', async ({ page }) => {
+      const tags = ['cmp-dsd', 'scoped-ssr-parent-cmp'];
+      const started = await startServer({
+        tags,
+        loader,
+        chunks: await streamRender([
+          '<main><cmp-dsd initial-cou',
+          'nter="5"></cmp-dsd><p>between</p>',
+          '<scoped-ssr-parent-cmp><p>scoped default</p>',
+          '<p slot="things">scoped things</p></scoped-ssr-parent-cmp></main>',
+        ]),
+      });
+      server = started.server;
+
+      const messages: string[] = [];
+      page.on('console', (m) => messages.push(m.text()));
+      page.on('pageerror', (e) => messages.push(e.message));
+
+      await page.goto(started.url);
+      const button = page.locator('cmp-dsd').locator('button');
+      await expect(button).toHaveText('Count me: 5!');
+      await expect(page.locator('scoped-ssr-parent-cmp')).toHaveAttribute('custom-hydrate-flag');
+      await expect(page.locator('scoped-ssr-parent-cmp')).toContainText('scoped things');
+
+      await button.click();
+      await expect(button).toHaveText('Count me: 6!');
+      expect(messages.filter((m) => /declarative shadow root|error/i.test(m))).toEqual([]);
+    });
+
+    test('a scoped slot takes content a framework swaps in after the host hydrated', async ({
+      page,
+    }) => {
+      // a minimal version of how React replaces a suspended boundary's fallback
+      const swap = `<script>
+        const tpl = document.getElementById('B:0');
+        const src = document.getElementById('S:0');
+        src.remove();
+        let n = tpl.nextSibling;
+        while (n && !(n.nodeType === 8 && n.data === '/$')) {
+          const next = n.nextSibling;
+          n.remove();
+          n = next;
+        }
+        while (src.firstChild) n.parentNode.insertBefore(src.firstChild, n);
+        tpl.previousSibling.data = '$';
+      </script>`;
+      const started = await startServer({
+        tags: ['non-shadow-child'],
+        loader,
+        chunks: await streamRender([
+          '<non-shadow-child><!--$?--><template id="B:0"></template><span>loading</span><!--/$--></non-shadow-child>',
+          `<div hidden id="S:0"><span>loaded</span></div>${swap}`,
+        ]),
+      });
+      server = started.server;
+
+      const messages: string[] = [];
+      page.on('pageerror', (e) => messages.push(e.message));
+
+      await page.goto(started.url);
+      const host = page.locator('non-shadow-child');
+      await expect(host).toHaveAttribute('custom-hydrate-flag');
+      await page.waitForLoadState('load');
+
+      expect(await host.innerText()).toMatch(/Start\s+loaded\s*Nested Non-Shadow Component End/);
+      expect(messages).toEqual([]);
+    });
   });
 }

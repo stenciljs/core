@@ -355,6 +355,11 @@ export namespace Components {
      */
     interface StreamChildrenCmp {
     }
+    /**
+     * Renders what it reads from its ancestors, so a render that loses them shows.
+     */
+    interface StreamContextCmp {
+    }
     interface WrapSsrShadowCmp {
         "selected": boolean;
     }
@@ -854,6 +859,15 @@ declare global {
         prototype: HTMLStreamChildrenCmpElement;
         new (): HTMLStreamChildrenCmpElement;
     };
+    /**
+     * Renders what it reads from its ancestors, so a render that loses them shows.
+     */
+    interface HTMLStreamContextCmpElement extends Components.StreamContextCmp, HTMLStencilElement {
+    }
+    var HTMLStreamContextCmpElement: {
+        prototype: HTMLStreamContextCmpElement;
+        new (): HTMLStreamContextCmpElement;
+    };
     interface HTMLWrapSsrShadowCmpElement extends Components.WrapSsrShadowCmp, HTMLStencilElement {
     }
     var HTMLWrapSsrShadowCmpElement: {
@@ -926,6 +940,7 @@ declare global {
         "ssr-style-scoped-cmp": HTMLSsrStyleScopedCmpElement;
         "ssr-style-shadow-cmp": HTMLSsrStyleShadowCmpElement;
         "stream-children-cmp": HTMLStreamChildrenCmpElement;
+        "stream-context-cmp": HTMLStreamContextCmpElement;
         "wrap-ssr-shadow-cmp": HTMLWrapSsrShadowCmpElement;
     }
 }
@@ -1278,6 +1293,11 @@ declare namespace LocalJSX {
      */
     interface StreamChildrenCmp {
     }
+    /**
+     * Renders what it reads from its ancestors, so a render that loses them shows.
+     */
+    interface StreamContextCmp {
+    }
     interface WrapSsrShadowCmp {
         "selected"?: boolean;
     }
@@ -1447,6 +1467,7 @@ declare namespace LocalJSX {
         "ssr-style-scoped-cmp": SsrStyleScopedCmp;
         "ssr-style-shadow-cmp": SsrStyleShadowCmp;
         "stream-children-cmp": StreamChildrenCmp;
+        "stream-context-cmp": StreamContextCmp;
         "wrap-ssr-shadow-cmp": Omit<WrapSsrShadowCmp, keyof WrapSsrShadowCmpAttributes> & { [K in keyof WrapSsrShadowCmp & keyof WrapSsrShadowCmpAttributes]?: WrapSsrShadowCmp[K] } & { [K in keyof WrapSsrShadowCmp & keyof WrapSsrShadowCmpAttributes as `attr:${K}`]?: WrapSsrShadowCmpAttributes[K] } & { [K in keyof WrapSsrShadowCmp & keyof WrapSsrShadowCmpAttributes as `prop:${K}`]?: WrapSsrShadowCmp[K] };
     }
 }
@@ -1578,6 +1599,10 @@ declare module "@stencil/core" {
              * Renders its light DOM child count, so hydrating before the children are parsed shows.
              */
             "stream-children-cmp": LocalJSX.IntrinsicElements["stream-children-cmp"] & JSXBase.HTMLAttributes<HTMLStreamChildrenCmpElement>;
+            /**
+             * Renders what it reads from its ancestors, so a render that loses them shows.
+             */
+            "stream-context-cmp": LocalJSX.IntrinsicElements["stream-context-cmp"] & JSXBase.HTMLAttributes<HTMLStreamContextCmpElement>;
             "wrap-ssr-shadow-cmp": LocalJSX.IntrinsicElements["wrap-ssr-shadow-cmp"] & JSXBase.HTMLAttributes<HTMLWrapSsrShadowCmpElement>;
         }
     }

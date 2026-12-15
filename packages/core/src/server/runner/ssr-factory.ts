@@ -32,6 +32,11 @@ export function ssrFactory<DocOptions extends d.SerializeDocumentOptions>(
 }
 
 /**
+ * Stub: replaced during compilation with the tag names of every component in the SSR build.
+ */
+export const ssrComponentTags: string[] = [];
+
+/**
  * These are stub exports that will be replaced during compilation with the actual
  * tag transform functions from the factory bundle.
  */
