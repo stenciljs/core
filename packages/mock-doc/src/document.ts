@@ -7,7 +7,7 @@ import { MockDocumentFragment } from './document-fragment';
 import { MockDocumentTypeNode } from './document-type-node';
 import { createElement, createElementNS, MockBaseElement } from './element';
 import { resetEventListeners } from './event';
-import { MockElement, MockHTMLElement, MockTextNode, resetElement } from './node';
+import { MockElement, MockHTMLElement, MockNode, MockTextNode, resetElement } from './node';
 import { parseHtmlToFragment } from './parse-html';
 import { parseDocumentUtil } from './parse-util';
 import { MockTreeWalker } from './tree-walker';
@@ -337,7 +337,9 @@ export function resetDocument(doc: Document) {
       for (let i = 0, ii = documentElement.childNodes.length; i < ii; i++) {
         const childNode = documentElement.childNodes[i];
         resetElement(childNode as any);
-        (childNode.childNodes as any).length = 0;
+        if (childNode instanceof MockNode) {
+          childNode._childNodes.length = 0;
+        }
       }
     }
 
