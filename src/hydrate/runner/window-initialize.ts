@@ -14,6 +14,19 @@ const docData: d.DocData = {
   staticComponents: new Set<string>(),
 } as d.DocData;
 
+/**
+ * Restart the hydration ids (`s-id`, `c-id`) shared across hydration runs.
+ *
+ * Optional - ids only need to be unique within a page, and they are without it. Call it once at
+ * the start of each request, to get the same output for the same input. Never call it between
+ * renders whose output ends up in the same page, or their ids will collide.
+ */
+export function resetSsrDocData() {
+  docData.hostIds = 0;
+  docData.rootLevelIds = 0;
+  docData.staticComponents.clear();
+}
+
 export function initializeWindow(
   win: MockWindow,
   doc: Document,

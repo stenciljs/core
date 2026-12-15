@@ -6,12 +6,31 @@ const beetle = new CarData('VW', 'Beetle', 2023);
 // @ts-ignore may not be existing when project hasn't been built
 type HydrateModule = typeof import('../../hydrate');
 let renderToString: HydrateModule['renderToString'];
+let resetSsrDocData: HydrateModule['resetSsrDocData'];
 
 describe('renderToString', () => {
   beforeAll(async () => {
     // @ts-ignore may not be existing when project hasn't been built
     const mod = await import('../../hydrate');
     renderToString = mod.renderToString;
+    resetSsrDocData = mod.resetSsrDocData;
+  });
+
+  describe('resetSsrDocData', () => {
+    const markup = `<car-list cars=${JSON.stringify([vento, beetle])}></car-list>`;
+    const hydrationIds = (html: string) => html.match(/\b(?:s-id|c-id)="[^"]*"/g);
+
+    it('continues the hydration ids across renders until reset', async () => {
+      resetSsrDocData();
+      const first = await renderToString(markup, { fullDocument: false });
+      const second = await renderToString(markup, { fullDocument: false });
+      expect(hydrationIds(first.html)).not.toEqual(hydrationIds(second.html));
+
+      resetSsrDocData();
+      const third = await renderToString(markup, { fullDocument: false });
+      expect(hydrationIds(third.html)).toEqual(hydrationIds(first.html));
+      expect(third.html).toBe(first.html);
+    });
   });
 
   it('allows to hydrate whole HTML page', async () => {
