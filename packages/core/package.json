@@ -134,6 +134,7 @@
   "devDependencies": {
     "@ionic/prettier-config": "^4.0.0",
     "@stencil/vitest": "catalog:",
+    "parse5": "^8.0.1",
     "prettier": "^3.9.6",
     "tsdown": "catalog:",
     "vitest": "catalog:",

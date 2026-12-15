@@ -244,6 +244,18 @@ describe('serializeNodeToHtml', () => {
     expect(elm.outerHTML).not.toContain('shadowrootreferencetarget');
   });
 
+  it("skips a hydrated host's declarative shadow root but keeps its other templates", () => {
+    const elm = doc.createElement('div');
+
+    elm.innerHTML =
+      `<my-cmp s-id="1"><template shadowrootmode="open"><b>old</b></template>` +
+      `<template id="a"></template><template id="b"><i>c</i></template></my-cmp>`;
+
+    expect(serializeNodeToHtml(elm)).toBe(
+      `<my-cmp s-id="1"><template id="a"></template><template id="b"><i>c</i></template></my-cmp>`,
+    );
+  });
+
   it('treat an element with only removed comments as empty, pretty', () => {
     const elm = doc.createElement('div');
 

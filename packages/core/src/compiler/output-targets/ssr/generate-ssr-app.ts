@@ -182,8 +182,14 @@ export const generateSsrFactory = async (
         if (!buildCtx.hasError && rolldownOutput != null && Array.isArray(rolldownOutput.output)) {
           const [chunk] = rolldownOutput.output;
           const { imports, body } = hoistImports(chunk.code);
+          const tags = buildCtx.components.map((cmp) => cmp.tagName);
           return {
-            code: imports + SSR_FACTORY_INTRO + body + SSR_FACTORY_OUTRO,
+            code:
+              imports +
+              SSR_FACTORY_INTRO +
+              body +
+              SSR_FACTORY_OUTRO +
+              `export const ssrComponentTags = ${JSON.stringify(tags)};\n`,
             imports: chunk.imports,
           };
         }

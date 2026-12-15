@@ -362,10 +362,11 @@ function serializeToBuffer(
                * will be serializing the shadow root of the component again.
                *
                * We know it is a hydrated Stencil component by checking if the `HYDRATE_ID`
-               * is set on the node.
+               * is set on the node. Other templates are light DOM content, kept as is.
                */
               const isStencilDeclarativeShadowDOM =
                 childNodes[i].nodeName.toLowerCase() === 'template' &&
+                (childNodes[i] as HTMLTemplateElement).hasAttribute('shadowrootmode') &&
                 (node as HTMLElement).attributes.getNamedItem(HYDRATE_ID);
               if (isStencilDeclarativeShadowDOM) {
                 continue;

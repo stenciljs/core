@@ -1,11 +1,6 @@
 export { createWindowFromHtml } from './create-window';
-export {
-  hydrateDocument,
-  ssrDocument,
-  renderToString,
-  serializeDocumentToString,
-  streamToString,
-} from './render';
+export { hydrateDocument, ssrDocument, renderToString, serializeDocumentToString } from './render';
+export { streamToString } from './render-stream';
 export { resetReusableWindows } from './reusable-window';
 export { resetSsrDocData } from './window-initialize';
 
