@@ -26,14 +26,13 @@ export class MockDocumentFragment extends MockHTMLElement {
     const cloned = new MockDocumentFragment(null);
 
     if (deep) {
-      for (let i = 0, ii = this.childNodes.length; i < ii; i++) {
-        const childNode = this.childNodes[i];
+      for (const childNode of this._childNodes) {
         if (
           childNode.nodeType === NODE_TYPES.ELEMENT_NODE ||
           childNode.nodeType === NODE_TYPES.TEXT_NODE ||
           childNode.nodeType === NODE_TYPES.COMMENT_NODE
         ) {
-          const clonedChildNode = this.childNodes[i].cloneNode(true);
+          const clonedChildNode = childNode.cloneNode(true);
           cloned.appendChild(clonedChildNode);
         }
       }

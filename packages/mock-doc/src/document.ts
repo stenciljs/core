@@ -7,7 +7,14 @@ import { MockDocumentFragment } from './document-fragment';
 import { MockDocumentTypeNode } from './document-type-node';
 import { createElement, createElementNS, MockBaseElement } from './element';
 import { resetEventListeners } from './event';
-import { MockElement, MockHTMLElement, MockNode, MockTextNode, resetElement } from './node';
+import {
+  elementChildren,
+  MockElement,
+  MockHTMLElement,
+  MockNode,
+  MockTextNode,
+  resetElement,
+} from './node';
 import { parseHtmlToFragment } from './parse-html';
 import { parseDocumentUtil } from './parse-util';
 import { MockTreeWalker } from './tree-walker';
@@ -418,7 +425,7 @@ const DOC_KEY_KEEPERS = new Set([
 ]);
 
 export function getElementById(elm: MockElement, id: string): MockElement | null {
-  const children = elm.children;
+  const children = elementChildren(elm);
   for (let i = 0, ii = children.length; i < ii; i++) {
     const childElm = children[i];
     if (childElm.id === id) {
@@ -433,7 +440,7 @@ export function getElementById(elm: MockElement, id: string): MockElement | null
 }
 
 function getElementsByName(elm: MockElement, elmName: string, foundElms: MockElement[] = []) {
-  const children = elm.children;
+  const children = elementChildren(elm);
   for (let i = 0, ii = children.length; i < ii; i++) {
     const childElm = children[i];
     if ((childElm as any).name && (childElm as any).name.toLowerCase() === elmName) {
@@ -445,11 +452,11 @@ function getElementsByName(elm: MockElement, elmName: string, foundElms: MockEle
 }
 
 function setOwnerDocument(elm: MockElement, ownerDocument: any) {
-  for (let i = 0, ii = elm.childNodes.length; i < ii; i++) {
-    elm.childNodes[i].ownerDocument = ownerDocument;
+  for (const childNode of elm._childNodes) {
+    childNode.ownerDocument = ownerDocument;
 
-    if (elm.childNodes[i].nodeType === NODE_TYPES.ELEMENT_NODE) {
-      setOwnerDocument(elm.childNodes[i] as any, ownerDocument);
+    if (childNode.nodeType === NODE_TYPES.ELEMENT_NODE) {
+      setOwnerDocument(childNode as MockElement, ownerDocument);
     }
   }
 }

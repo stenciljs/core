@@ -160,7 +160,7 @@ export class MockNode {
     const thisChild = thisAncestors[i];
     const otherChild = otherAncestors[i];
 
-    for (const child of commonParent.childNodes) {
+    for (const child of commonParent._childNodes) {
       if (child === thisChild) {
         return DOCUMENT_POSITION_FOLLOWING;
       }
@@ -251,12 +251,7 @@ export class MockNode {
     if (otherNode === this) {
       return true;
     }
-    const childNodes = Array.from(this.childNodes);
-    if (childNodes.includes(otherNode)) {
-      return true;
-    }
-
-    return childNodes.some((node) => this.contains.bind(node)(otherNode));
+    return this._childNodes.some((node) => node.contains(otherNode));
   }
 
   removeChild(childNode: MockNode) {
@@ -671,8 +666,8 @@ export class MockElement extends MockNode {
     if (NON_ESCAPABLE_CONTENT.has(this.nodeName ?? '') === true) {
       setTextContent(this, html);
     } else {
-      for (let i = this.childNodes.length - 1; i >= 0; i--) {
-        this.removeChild(this.childNodes[i]);
+      for (let i = this._childNodes.length - 1; i >= 0; i--) {
+        this.removeChild(this._childNodes[i]);
       }
 
       if (typeof html === 'string') {
@@ -800,19 +795,19 @@ export class MockElement extends MockNode {
   }
 
   get nextElementSibling() {
-    const parentElement = this.parentElement;
+    const parentNode = this.parentNode;
     if (
-      parentElement != null &&
-      (parentElement.nodeType === NODE_TYPES.ELEMENT_NODE ||
-        parentElement.nodeType === NODE_TYPES.DOCUMENT_FRAGMENT_NODE ||
-        parentElement.nodeType === NODE_TYPES.DOCUMENT_NODE)
+      parentNode != null &&
+      (parentNode.nodeType === NODE_TYPES.ELEMENT_NODE ||
+        parentNode.nodeType === NODE_TYPES.DOCUMENT_FRAGMENT_NODE ||
+        parentNode.nodeType === NODE_TYPES.DOCUMENT_NODE)
     ) {
-      const children = parentElement.children;
+      const children = elementChildren(parentNode);
       const selfIndex = children.indexOf(this);
       if (selfIndex === -1) {
         return null;
       }
-      return parentElement.children[selfIndex + 1] || null;
+      return children[selfIndex + 1] || null;
     }
     return null;
   }
@@ -826,19 +821,19 @@ export class MockElement extends MockNode {
   }
 
   get previousElementSibling() {
-    const parentElement = this.parentElement;
+    const parentNode = this.parentNode;
     if (
-      parentElement != null &&
-      (parentElement.nodeType === NODE_TYPES.ELEMENT_NODE ||
-        parentElement.nodeType === NODE_TYPES.DOCUMENT_FRAGMENT_NODE ||
-        parentElement.nodeType === NODE_TYPES.DOCUMENT_NODE)
+      parentNode != null &&
+      (parentNode.nodeType === NODE_TYPES.ELEMENT_NODE ||
+        parentNode.nodeType === NODE_TYPES.DOCUMENT_FRAGMENT_NODE ||
+        parentNode.nodeType === NODE_TYPES.DOCUMENT_NODE)
     ) {
-      const children = parentElement.children;
+      const children = elementChildren(parentNode);
       const selfIndex = children.indexOf(this);
       if (selfIndex === -1) {
         return null;
       }
-      return parentElement.children[selfIndex - 1] || null;
+      return children[selfIndex - 1] || null;
     }
     return null;
   }
@@ -1333,8 +1328,17 @@ export class MockElement extends MockNode {
   }
 }
 
+/**
+ * Element children from the real child list, ignoring patched accessors.
+ * @param node the parent node
+ * @returns its element children
+ */
+export function elementChildren(node: MockNode): MockElement[] {
+  return node._childNodes.filter((n): n is MockElement => n.nodeType === NODE_TYPES.ELEMENT_NODE);
+}
+
 function getElementsByClassName(elm: MockElement, classNames: string[], foundElms: MockElement[]) {
-  const children = elm.children;
+  const children = elementChildren(elm);
   for (let i = 0, ii = children.length; i < ii; i++) {
     const childElm = children[i];
     for (let j = 0, jj = classNames.length; j < jj; j++) {
@@ -1347,7 +1351,7 @@ function getElementsByClassName(elm: MockElement, classNames: string[], foundElm
 }
 
 function getElementsByTagName(elm: MockElement, tagName: string, foundElms: MockElement[]) {
-  const children = elm.children;
+  const children = elementChildren(elm);
   for (let i = 0, ii = children.length; i < ii; i++) {
     const childElm = children[i];
     if (tagName === '*' || (childElm.nodeName ?? '').toLowerCase() === tagName) {
@@ -1454,8 +1458,7 @@ export class MockTextNode extends MockNode {
   get wholeText() {
     if (this.parentNode != null) {
       const text: string[] = [];
-      for (let i = 0, ii = this.parentNode.childNodes.length; i < ii; i++) {
-        const childNode = this.parentNode.childNodes[i];
+      for (const childNode of this.parentNode._childNodes) {
         if (childNode.nodeType === NODE_TYPES.TEXT_NODE) {
           text.push(childNode.nodeValue);
         }
@@ -1479,8 +1482,8 @@ function getTextContent(childNodes: MockNode[], text: string[]) {
 }
 
 function setTextContent(elm: MockElement, text: string) {
-  for (let i = elm.childNodes.length - 1; i >= 0; i--) {
-    elm.removeChild(elm.childNodes[i]);
+  for (let i = elm._childNodes.length - 1; i >= 0; i--) {
+    elm.removeChild(elm._childNodes[i]);
   }
   const textNode = new MockTextNode(elm.ownerDocument, text);
   elm.appendChild(textNode);

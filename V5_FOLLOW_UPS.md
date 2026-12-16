@@ -7,6 +7,7 @@ Open work left over from v5. User-facing changes are recorded in [BREAKING_CHANG
 - **SSR child waiting on a parent that's never defined.** With `hydrateClientSide`, a child queues its first render on the nearest un-upgraded SSR ancestor (`runtime/connected-callback.ts`). If that ancestor is never defined, the child's render, `connectedCallback` and `componentOnReady` never run. Options: accept it (the autoloader behaves this way already), `customElements.whenDefined()` + timeout, or an opt-out.
 - **Mixed Stencil runtimes.** A host upgraded by a runtime whose `registerHost` overwrites `s-p`/`s-rc` would drop a queued child render. Decide whether older runtimes matter.
 - **`signalBacking` default.** Flip to `true` once there's adoption feedback.
+- **mock-doc `firstElementChild` / `lastElementChild` on `lightDomPatches` hosts.** They derive from `children` → patched `childNodes`, so mock-doc returns the first/last *slotted* element. The runtime doesn't patch them, so a browser returns the real first/last element. Same question for `children` / `childElementCount` getters. Decide whether mock-doc's public getters should read `_childNodes`.
 - **Real `<slot>` elements for non-shadow components (#6726, closed).** Simplifies the slot polyfill, but its fallback CSS needs `:has()` (Chrome/Edge 105, Firefox 121), above v5's Chrome/Edge 94 / Firefox 93 floor; also changes every SSR / spec snapshot. Separate piece of work if revived.
 
 ## Clean-up

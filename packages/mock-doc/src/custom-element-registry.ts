@@ -218,11 +218,12 @@ export function connectNode(ownerDocument: any, node: MockNode) {
       }
     }
 
-    node.childNodes.forEach((childNode) => {
+    // copy: callbacks may mutate the list
+    [...node._childNodes].forEach((childNode) => {
       connectNode(ownerDocument, childNode);
     });
   } else {
-    node.childNodes.forEach((childNode) => {
+    node._childNodes.forEach((childNode) => {
       childNode.ownerDocument = ownerDocument;
     });
   }
@@ -254,7 +255,7 @@ export function disconnectNode(node: MockNode) {
         }
       }
     }
-    node.childNodes.forEach(disconnectNode);
+    [...node._childNodes].forEach(disconnectNode);
   }
 }
 
