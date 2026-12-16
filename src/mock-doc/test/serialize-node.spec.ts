@@ -1,4 +1,5 @@
 import { MockDocument } from '../document';
+import { parseHtmlToDocument } from '../parse-html';
 import { EMPTY_ELEMENTS, serializeNodeToHtml } from '../serialize-node';
 
 describe('serializeNodeToHtml', () => {
@@ -413,6 +414,23 @@ describe('serializeNodeToHtml', () => {
 
       const html = serializeNodeToHtml(elm);
       expect(html).toBe(`<p style="background-image: url(&quot;a.png?x=1&amp;y=2&quot;);"></p>`);
+    });
+  });
+
+  describe('fullDocument', () => {
+    it('keeps top-level script and style tags when fullDocument is false', () => {
+      const parsed = parseHtmlToDocument(
+        '<script>window.initFragment();</script><style>.fragment{color:red}</style><div>fragment</div>',
+        doc,
+      );
+      expect(serializeNodeToHtml(parsed, { fullDocument: false })).toBe(
+        '<script>window.initFragment();</script><style>.fragment{color:red}</style><div>fragment</div>',
+      );
+    });
+
+    it('does not include other head elements when fullDocument is false', () => {
+      const parsed = parseHtmlToDocument('<meta name="x" content="y"><div>fragment</div>', doc);
+      expect(serializeNodeToHtml(parsed, { fullDocument: false })).toBe('<div>fragment</div>');
     });
   });
 });

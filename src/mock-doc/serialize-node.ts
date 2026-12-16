@@ -63,9 +63,10 @@ export function serializeNodeToHtml(elm: Node | MockNode, serializationOptions: 
   };
 
   let renderedNode = '';
+  const doc = elm as MockDocument;
   const children =
-    !opts.fullDocument && (elm as MockDocument).body
-      ? Array.from((elm as MockDocument).body.childNodes)
+    !opts.fullDocument && doc.body
+      ? [...getHeadFragmentNodes(doc), ...Array.from(doc.body.childNodes)]
       : opts.outerHtml
         ? [elm]
         : Array.from(getChildNodes(elm));
@@ -77,6 +78,20 @@ export function serializeNodeToHtml(elm: Node | MockNode, serializationOptions: 
   }
 
   return renderedNode.trim();
+}
+
+/*
+ * Collects `<script>` and `<style>` elements from the document's head.
+ * The HTML parser moves tags found at the top of a fragment into the head,
+ * so fragment serialization (`fullDocument: false`) has to emit them again.
+ */
+function getHeadFragmentNodes(doc: MockDocument): Node[] {
+  if (!doc.head) {
+    return [];
+  }
+  return Array.from(doc.head.childNodes).filter(
+    (node) => node.nodeType === NODE_TYPES.ELEMENT_NODE && /^(?:script|style)$/i.test(node.nodeName),
+  );
 }
 
 const shadowRootTag = 'mock:shadow-root';
