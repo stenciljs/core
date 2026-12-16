@@ -39,10 +39,9 @@ export class MockCustomElementRegistry implements CustomElementRegistry {
 
           const upgradedCmp = createCustomElement(this, doc, tagName) as MockNode;
 
-          for (let i = 0; i < host.childNodes.length; i++) {
-            const childNode = host.childNodes[i];
-            childNode.remove();
-            upgradedCmp.appendChild(childNode as any);
+          const hostChildNodes = (host as unknown as MockNode)._childNodes;
+          while (hostChildNodes.length) {
+            upgradedCmp.appendChild(hostChildNodes[0]);
           }
 
           tempDisableCallbacks.delete(doc);

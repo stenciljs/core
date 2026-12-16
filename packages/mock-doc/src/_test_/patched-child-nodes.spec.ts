@@ -151,3 +151,14 @@ describe('internal traversals when childNodes is patched', () => {
     expect(frag.cloneNode(true)._childNodes.map((n) => n.nodeName)).toEqual(['I', 'U']);
   });
 });
+
+describe('custom element upgrade', () => {
+  it('moves every child into the upgraded element', () => {
+    const win = createWindow();
+    const doc = win.document as unknown as MockDocument;
+    doc.body.innerHTML = '<late-cmp><a></a><b></b><c></c></late-cmp>';
+    win.customElements.define('late-cmp', class extends win.HTMLElement {});
+    const upgraded = doc.querySelector('late-cmp');
+    expect(upgraded._childNodes.map((n) => n.nodeName)).toEqual(['A', 'B', 'C']);
+  });
+});
