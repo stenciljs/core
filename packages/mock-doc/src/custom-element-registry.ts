@@ -39,10 +39,9 @@ export class MockCustomElementRegistry implements CustomElementRegistry {
 
           const upgradedCmp = createCustomElement(this, doc, tagName) as MockNode;
 
-          for (let i = 0; i < host.childNodes.length; i++) {
-            const childNode = host.childNodes[i];
-            childNode.remove();
-            upgradedCmp.appendChild(childNode as any);
+          const hostChildNodes = (host as unknown as MockNode)._childNodes;
+          while (hostChildNodes.length) {
+            upgradedCmp.appendChild(hostChildNodes[0]);
           }
 
           tempDisableCallbacks.delete(doc);
@@ -218,11 +217,12 @@ export function connectNode(ownerDocument: any, node: MockNode) {
       }
     }
 
-    node.childNodes.forEach((childNode) => {
+    // copy: callbacks may mutate the list
+    [...node._childNodes].forEach((childNode) => {
       connectNode(ownerDocument, childNode);
     });
   } else {
-    node.childNodes.forEach((childNode) => {
+    node._childNodes.forEach((childNode) => {
       childNode.ownerDocument = ownerDocument;
     });
   }
@@ -254,7 +254,7 @@ export function disconnectNode(node: MockNode) {
         }
       }
     }
-    node.childNodes.forEach(disconnectNode);
+    [...node._childNodes].forEach(disconnectNode);
   }
 }
 

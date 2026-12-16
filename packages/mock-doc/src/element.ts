@@ -528,8 +528,8 @@ export class MockTemplateElement extends MockHTMLElement {
     cloned.content = this.content.cloneNode(deep);
 
     if (deep) {
-      for (let i = 0, ii = this.childNodes.length; i < ii; i++) {
-        const clonedChildNode = this.childNodes[i].cloneNode(true);
+      for (let i = 0, ii = this._childNodes.length; i < ii; i++) {
+        const clonedChildNode = this._childNodes[i].cloneNode(true);
         cloned.appendChild(clonedChildNode);
       }
     }
@@ -812,8 +812,8 @@ MockElement.prototype.cloneNode = function (this: MockElement, deep?: boolean) {
   }
 
   if (deep) {
-    for (let i = 0, ii = this.childNodes.length; i < ii; i++) {
-      const clonedChildNode = this.childNodes[i].cloneNode(true);
+    for (let i = 0, ii = this._childNodes.length; i < ii; i++) {
+      const clonedChildNode = this._childNodes[i].cloneNode(true);
       cloned.appendChild(clonedChildNode);
     }
   }

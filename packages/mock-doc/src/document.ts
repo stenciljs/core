@@ -7,7 +7,14 @@ import { MockDocumentFragment } from './document-fragment';
 import { MockDocumentTypeNode } from './document-type-node';
 import { createElement, createElementNS, MockBaseElement } from './element';
 import { resetEventListeners } from './event';
-import { MockElement, MockHTMLElement, MockTextNode, resetElement } from './node';
+import {
+  elementChildren,
+  MockElement,
+  MockHTMLElement,
+  MockNode,
+  MockTextNode,
+  resetElement,
+} from './node';
 import { parseHtmlToFragment } from './parse-html';
 import { parseDocumentUtil } from './parse-util';
 import { MockTreeWalker } from './tree-walker';
@@ -232,7 +239,7 @@ export class MockDocument extends MockHTMLElement {
   override appendChild(newNode: MockElement) {
     newNode.remove();
     newNode.parentNode = this;
-    this.childNodes.push(newNode);
+    this._childNodes.push(newNode);
     return newNode;
   }
 
@@ -337,7 +344,9 @@ export function resetDocument(doc: Document) {
       for (let i = 0, ii = documentElement.childNodes.length; i < ii; i++) {
         const childNode = documentElement.childNodes[i];
         resetElement(childNode as any);
-        (childNode.childNodes as any).length = 0;
+        if (childNode instanceof MockNode) {
+          childNode._childNodes.length = 0;
+        }
       }
     }
 
@@ -416,7 +425,7 @@ const DOC_KEY_KEEPERS = new Set([
 ]);
 
 export function getElementById(elm: MockElement, id: string): MockElement | null {
-  const children = elm.children;
+  const children = elementChildren(elm);
   for (let i = 0, ii = children.length; i < ii; i++) {
     const childElm = children[i];
     if (childElm.id === id) {
@@ -431,7 +440,7 @@ export function getElementById(elm: MockElement, id: string): MockElement | null
 }
 
 function getElementsByName(elm: MockElement, elmName: string, foundElms: MockElement[] = []) {
-  const children = elm.children;
+  const children = elementChildren(elm);
   for (let i = 0, ii = children.length; i < ii; i++) {
     const childElm = children[i];
     if ((childElm as any).name && (childElm as any).name.toLowerCase() === elmName) {
@@ -443,11 +452,11 @@ function getElementsByName(elm: MockElement, elmName: string, foundElms: MockEle
 }
 
 function setOwnerDocument(elm: MockElement, ownerDocument: any) {
-  for (let i = 0, ii = elm.childNodes.length; i < ii; i++) {
-    elm.childNodes[i].ownerDocument = ownerDocument;
+  for (const childNode of elm._childNodes) {
+    childNode.ownerDocument = ownerDocument;
 
-    if (elm.childNodes[i].nodeType === NODE_TYPES.ELEMENT_NODE) {
-      setOwnerDocument(elm.childNodes[i] as any, ownerDocument);
+    if (childNode.nodeType === NODE_TYPES.ELEMENT_NODE) {
+      setOwnerDocument(childNode as MockElement, ownerDocument);
     }
   }
 }
