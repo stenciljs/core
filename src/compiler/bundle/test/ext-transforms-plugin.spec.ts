@@ -101,5 +101,47 @@ describe('extTransformsPlugin', () => {
 
       expect(css).toBe(':host { text: pink; }');
     });
+
+    it('should only transform a stylesheet once per build, across bundles', async () => {
+      const { config, compilerCtx, buildCtx, transformCssToEsmSpy } = setup();
+
+      // every output target creates its own plugin instance for the same build
+      const plugins = [
+        extTransformsPlugin(config, compilerCtx, buildCtx),
+        extTransformsPlugin(config, compilerCtx, buildCtx),
+        extTransformsPlugin(config, compilerCtx, buildCtx),
+      ];
+
+      // the bundles are generated concurrently, so the calls overlap
+      await Promise.all(
+        plugins.map(
+          // @ts-ignore the Rollup plugins expect to be called in a Rollup context
+          (plugin) => plugin.transform('asdf', '/some/stubbed/path/foo.css?tag=my-component'),
+        ),
+      );
+
+      expect(transformCssToEsmSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should transform a stylesheet again in a new build', async () => {
+      const { config, compilerCtx, buildCtx, transformCssToEsmSpy } = setup();
+
+      // @ts-ignore the Rollup plugins expect to be called in a Rollup context
+      await extTransformsPlugin(config, compilerCtx, buildCtx).transform(
+        'asdf',
+        '/some/stubbed/path/foo.css?tag=my-component',
+      );
+
+      const nextBuildCtx = mockBuildCtx(config, compilerCtx);
+      nextBuildCtx.components = buildCtx.components;
+
+      // @ts-ignore the Rollup plugins expect to be called in a Rollup context
+      await extTransformsPlugin(config, compilerCtx, nextBuildCtx).transform(
+        'asdf',
+        '/some/stubbed/path/foo.css?tag=my-component',
+      );
+
+      expect(transformCssToEsmSpy).toHaveBeenCalledTimes(2);
+    });
   });
 });

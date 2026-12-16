@@ -26,6 +26,33 @@ type ComponentStyleMap = Map<string, string>;
 const allCmpStyles = new Map<string, ComponentStyleMap>();
 
 /**
+ * Stylesheet transforms are by far the most expensive part of this plugin (they run every user
+ * plugin, e.g. Sass, and then scope/prefix/minify the result). A single build creates one Rollup
+ * bundle per output target (lazy, custom elements, hydrate, ...) and every one of those bundles
+ * walks the same component stylesheets, so without a cache the same stylesheet is compiled once
+ * per output target. On a large component library that is the majority of the bundling phase.
+ *
+ * The caches below de-duplicate those calls - including calls that are in flight at the same time,
+ * which is the common case because the output targets are generated concurrently - and are keyed on
+ * the `BuildCtx`. A new `BuildCtx` is created for every build and rebuild, so an entry can never
+ * outlive the build that produced it and a changed stylesheet is always re-transformed.
+ */
+type TransformCache = {
+  pluginTransforms: Map<string, Promise<Awaited<ReturnType<typeof runPluginTransformsEsmImports>>>>;
+  cssTransforms: Map<string, Promise<Awaited<ReturnType<d.CompilerWorkerContext['transformCssToEsm']>>>>;
+};
+const transformCaches = new WeakMap<d.BuildCtx, TransformCache>();
+
+const getTransformCache = (buildCtx: d.BuildCtx): TransformCache => {
+  let cache = transformCaches.get(buildCtx);
+  if (!cache) {
+    cache = { pluginTransforms: new Map(), cssTransforms: new Map() };
+    transformCaches.set(buildCtx, cache);
+  }
+  return cache;
+};
+
+/**
  * A Rollup plugin which bundles up some transformation of CSS imports as well
  * as writing some files to disk for the `DIST_COLLECTION` output target.
  *
@@ -39,6 +66,8 @@ export const extTransformsPlugin = (
   compilerCtx: d.CompilerCtx,
   buildCtx: d.BuildCtx,
 ): Plugin => {
+  const transformCache = getTransformCache(buildCtx);
+
   return {
     name: 'extTransformsPlugin',
 
@@ -89,7 +118,12 @@ export const extTransformsPlugin = (
           compilerCtx.addWatchFile(id.split('?')[0]);
         }
 
-        const pluginTransforms = await runPluginTransformsEsmImports(config, compilerCtx, buildCtx, code, filePath);
+        let pluginTransformsPromise = transformCache.pluginTransforms.get(id);
+        if (!pluginTransformsPromise) {
+          pluginTransformsPromise = runPluginTransformsEsmImports(config, compilerCtx, buildCtx, code, filePath);
+          transformCache.pluginTransforms.set(id, pluginTransformsPromise);
+        }
+        const pluginTransforms = await pluginTransformsPromise;
 
         if (data.tag) {
           cmp = buildCtx.components.find((c) => c.tagName === data.tag);
@@ -120,19 +154,24 @@ export const extTransformsPlugin = (
           cmpStyles = allCmpStyles.get(scopeId);
         }
 
-        const cssTransformResults = await compilerCtx.worker.transformCssToEsm({
-          file: pluginTransforms.id,
-          input: pluginTransforms.code,
-          tag: data.tag,
-          tags: buildCtx.components.map((c) => c.tagName),
-          addTagTransformers: !!buildCtx.config.extras.additionalTagTransformers,
-          encapsulation: data.encapsulation,
-          mode: data.mode,
-          sourceMap: config.sourceMap,
-          minify: config.minifyCss,
-          autoprefixer: config.autoprefixCss,
-          docs: config.buildDocs,
-        });
+        let cssTransformPromise = transformCache.cssTransforms.get(id);
+        if (!cssTransformPromise) {
+          cssTransformPromise = compilerCtx.worker.transformCssToEsm({
+            file: pluginTransforms.id,
+            input: pluginTransforms.code,
+            tag: data.tag,
+            tags: buildCtx.components.map((c) => c.tagName),
+            addTagTransformers: !!buildCtx.config.extras.additionalTagTransformers,
+            encapsulation: data.encapsulation,
+            mode: data.mode,
+            sourceMap: config.sourceMap,
+            minify: config.minifyCss,
+            autoprefixer: config.autoprefixCss,
+            docs: config.buildDocs,
+          });
+          transformCache.cssTransforms.set(id, cssTransformPromise);
+        }
+        const cssTransformResults = await cssTransformPromise;
 
         /**
          * persist component styles for transformed stylesheet
