@@ -1,7 +1,93 @@
-import { Component, h, Prop, State } from '@stencil/core';
+import { Component, forceUpdate, h, Prop, State } from '@stencil/core';
 import { newSpecPage } from '@stencil/core/testing';
 
 describe('update-component', () => {
+  describe('attachToAncestor', () => {
+    it('clears sibling render promises when only the children update', async () => {
+      @Component({ tag: 'parent-cmp' })
+      class Parent {
+        render() {
+          return [<child-cmp />, <child-cmp />];
+        }
+      }
+
+      @Component({ tag: 'child-cmp' })
+      class Child {
+        render() {
+          return <span>child</span>;
+        }
+      }
+
+      const { root, waitForChanges } = await newSpecPage({
+        components: [Parent, Child],
+        html: '<parent-cmp></parent-cmp>',
+      });
+      const children = root.querySelectorAll('child-cmp');
+      expect(children).toHaveLength(2);
+
+      children.forEach((child) => forceUpdate(child));
+      await waitForChanges();
+      expect(root['s-p']).toHaveLength(0);
+
+      children.forEach((child) => forceUpdate(child));
+      await waitForChanges();
+      expect(root['s-p']).toHaveLength(0);
+    });
+
+    it('keeps pending sibling promises intact when earlier siblings finish', async () => {
+      let releaseThird: (() => void) | undefined;
+
+      @Component({ tag: 'parent-order-cmp' })
+      class ParentOrder {
+        render() {
+          return [<child-order-cmp />, <child-order-cmp />, <child-order-cmp slow={true} />];
+        }
+      }
+
+      @Component({ tag: 'child-order-cmp' })
+      class ChildOrder {
+        @Prop() slow = false;
+        private hasLoaded = false;
+
+        componentWillRender() {
+          if (this.slow && this.hasLoaded) {
+            return new Promise<void>((resolve) => {
+              releaseThird = resolve;
+            });
+          }
+          this.hasLoaded = true;
+        }
+
+        render() {
+          return <span>child</span>;
+        }
+      }
+
+      const { root, waitForChanges } = await newSpecPage({
+        components: [ParentOrder, ChildOrder],
+        html: '<parent-order-cmp></parent-order-cmp>',
+      });
+      const children = root.querySelectorAll('child-order-cmp');
+      expect(children).toHaveLength(3);
+
+      children.forEach((child) => forceUpdate(child));
+      const pendingChanges = waitForChanges();
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
+      // First two siblings have resolved, while the third is still pending.
+      expect(releaseThird).toBeDefined();
+      expect(root['s-p']).toHaveLength(1);
+
+      // The single remaining promise must still be pending (not a stale resolved sibling).
+      const raceResult = await Promise.race([root['s-p'][0].then(() => 'resolved'), Promise.resolve('pending')]);
+      expect(raceResult).toBe('pending');
+
+      releaseThird!();
+      await pendingChanges;
+      expect(root['s-p']).toHaveLength(0);
+    });
+  });
+
   describe('scheduleUpdate - reentrancy guard', () => {
     it('should coalesce a state write during render() into a single follow-up render under taskQueue: immediate', async () => {
       let renderCount = 0;
