@@ -152,6 +152,38 @@ export class MockFocusEvent extends MockUIEvent {
   }
 }
 
+export class MockErrorEvent extends MockEvent {
+  message: string = '';
+  filename: string = '';
+  lineno: number = 0;
+  colno: number = 0;
+  error: any = undefined;
+
+  constructor(type: string, errorEventInitDic?: ErrorEventInit) {
+    super(type);
+
+    if (errorEventInitDic != null) {
+      Object.assign(this, errorEventInitDic);
+    }
+  }
+}
+
+export class MockStorageEvent extends MockEvent {
+  key: string | null = null;
+  oldValue: string | null = null;
+  newValue: string | null = null;
+  url: string = '';
+  storageArea: Storage | null = null;
+
+  constructor(type: string, storageEventInitDic?: StorageEventInit) {
+    super(type);
+
+    if (storageEventInitDic != null) {
+      Object.assign(this, storageEventInitDic);
+    }
+  }
+}
+
 export class MockEventListener {
   type: string;
   handler: (ev?: any) => void;

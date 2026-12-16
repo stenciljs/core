@@ -268,6 +268,136 @@ describe('event', () => {
     expect(ev.relatedTarget).toBe(null);
   });
 
+  it('ErrorEvent() requires type', () => {
+    expect(() => {
+      // @ts-ignore checking that it throws when not supplied required args
+      new win.ErrorEvent();
+    }).toThrow();
+  });
+
+  it('ErrorEvent(type)', () => {
+    const ev = new win.ErrorEvent('error');
+    expect(ev.bubbles).toBe(false);
+    expect(ev.cancelBubble).toBe(false);
+    expect(ev.cancelable).toBe(false);
+    expect(ev.composed).toBe(false);
+    expect(ev.currentTarget).toBe(null);
+    expect(ev.defaultPrevented).toBe(false);
+    expect(ev.srcElement).toBe(null);
+    expect(ev.target).toBe(null);
+    expect(typeof ev.timeStamp).toBe('number');
+    expect(ev.type).toBe('error');
+    expect(ev.message).toBe('');
+    expect(ev.filename).toBe('');
+    expect(ev.lineno).toBe(0);
+    expect(ev.colno).toBe(0);
+    expect(ev.error).toBe(undefined);
+    expect(ev instanceof MockEvent).toBe(true);
+  });
+
+  it('ErrorEvent(type, eventInitDict)', () => {
+    const eventInitDict: ErrorEventInit = {
+      bubbles: true,
+      composed: true,
+      message: 'an error occurred',
+      filename: 'index.js',
+      lineno: 42,
+      colno: 7,
+      error: new Error('an error occurred'),
+    };
+    const ev = new win.ErrorEvent('error', eventInitDict);
+    expect(ev.bubbles).toBe(true);
+    expect(ev.cancelBubble).toBe(false);
+    expect(ev.cancelable).toBe(false);
+    expect(ev.composed).toBe(true);
+    expect(ev.currentTarget).toBe(null);
+    expect(ev.defaultPrevented).toBe(false);
+    expect(ev.srcElement).toBe(null);
+    expect(ev.target).toBe(null);
+    expect(typeof ev.timeStamp).toBe('number');
+    expect(ev.type).toBe('error');
+    expect(ev.message).toBe('an error occurred');
+    expect(ev.filename).toBe('index.js');
+    expect(ev.lineno).toBe(42);
+    expect(ev.colno).toBe(7);
+    expect(ev.error).toBe(eventInitDict.error);
+    expect(ev instanceof MockEvent).toBe(true);
+  });
+
+  it('StorageEvent() requires type', () => {
+    expect(() => {
+      // @ts-ignore checking that it throws when not supplied required args
+      new win.StorageEvent();
+    }).toThrow();
+  });
+
+  it('StorageEvent(type)', () => {
+    const ev = new win.StorageEvent('storage');
+    expect(ev.bubbles).toBe(false);
+    expect(ev.cancelBubble).toBe(false);
+    expect(ev.cancelable).toBe(false);
+    expect(ev.composed).toBe(false);
+    expect(ev.currentTarget).toBe(null);
+    expect(ev.defaultPrevented).toBe(false);
+    expect(ev.srcElement).toBe(null);
+    expect(ev.target).toBe(null);
+    expect(typeof ev.timeStamp).toBe('number');
+    expect(ev.type).toBe('storage');
+    expect(ev.key).toBe(null);
+    expect(ev.oldValue).toBe(null);
+    expect(ev.newValue).toBe(null);
+    expect(ev.url).toBe('');
+    expect(ev.storageArea).toBe(null);
+    expect(ev instanceof MockEvent).toBe(true);
+  });
+
+  it('StorageEvent(type, eventInitDict)', () => {
+    const eventInitDict: StorageEventInit = {
+      bubbles: true,
+      composed: true,
+      key: 'token',
+      oldValue: 'old-token',
+      newValue: 'new-token',
+      url: 'https://example.com/',
+      storageArea: null,
+    };
+    const ev = new win.StorageEvent('storage', eventInitDict);
+    expect(ev.bubbles).toBe(true);
+    expect(ev.cancelBubble).toBe(false);
+    expect(ev.cancelable).toBe(false);
+    expect(ev.composed).toBe(true);
+    expect(ev.currentTarget).toBe(null);
+    expect(ev.defaultPrevented).toBe(false);
+    expect(ev.srcElement).toBe(null);
+    expect(ev.target).toBe(null);
+    expect(typeof ev.timeStamp).toBe('number');
+    expect(ev.type).toBe('storage');
+    expect(ev.key).toBe('token');
+    expect(ev.oldValue).toBe('old-token');
+    expect(ev.newValue).toBe('new-token');
+    expect(ev.url).toBe('https://example.com/');
+    expect(ev.storageArea).toBe(null);
+    expect(ev instanceof MockEvent).toBe(true);
+  });
+
+  it('dispatches ErrorEvent and StorageEvent to listeners', () => {
+    const dispatched: MockEvent[] = [];
+    win.addEventListener('error', (ev) => dispatched.push(ev));
+    win.addEventListener('storage', (ev) => dispatched.push(ev));
+
+    const errorEvent = new win.ErrorEvent('error', { message: 'boom' });
+    const storageEvent = new win.StorageEvent('storage', { key: 'theme' });
+
+    win.dispatchEvent(errorEvent);
+    win.dispatchEvent(storageEvent);
+
+    expect(dispatched).toEqual([errorEvent, storageEvent]);
+    expect(dispatched[0].target).toBe(win);
+    expect(dispatched[0].type).toBe('error');
+    expect(dispatched[1].target).toBe(win);
+    expect(dispatched[1].type).toBe('storage');
+  });
+
   describe('composedPath', () => {
     let doc: MockDocument;
 
