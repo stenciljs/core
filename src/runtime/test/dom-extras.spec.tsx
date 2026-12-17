@@ -272,4 +272,102 @@ describe('dom-extras - patches for non-shadow dom methods and accessors', () => 
 
     expect(detachedNode.parentNode).toBeNull();
   });
+
+  describe('cached slot and last-child lookups on appendChild / removeChild', () => {
+    it('appends many children in exact order and handles removal of the last child', async () => {
+      const host = specPage.root;
+      const items: HTMLElement[] = [];
+
+      for (let i = 0; i < 50; i++) {
+        const el = specPage.doc.createElement('p');
+        el.textContent = `item-${i}`;
+        items.push(el);
+        host.appendChild(el);
+      }
+
+      const defaultSlotParent = items[0].parentElement;
+      const renderedParagraphs = Array.from(defaultSlotParent.querySelectorAll('p')).map((p) => p.textContent);
+      expect(renderedParagraphs).toEqual(items.map((_, i) => `item-${i}`));
+
+      // Removing the cached last child and appending a new node must preserve order
+      host.removeChild(items[49]);
+      const extra = specPage.doc.createElement('p');
+      extra.textContent = 'item-50';
+      host.appendChild(extra);
+
+      const afterRemoval = Array.from(defaultSlotParent.querySelectorAll('p')).map((p) => p.textContent);
+      expect(afterRemoval[afterRemoval.length - 2]).toBe('item-48');
+      expect(afterRemoval[afterRemoval.length - 1]).toBe('item-50');
+    });
+
+    it('maintains independent caches for default and named slots', async () => {
+      const host = specPage.root;
+
+      const defaultA = specPage.doc.createElement('em');
+      defaultA.textContent = 'def-a';
+      const namedA = specPage.doc.createElement('strong');
+      namedA.setAttribute('slot', 'second-slot');
+      namedA.textContent = 'named-a';
+      const defaultB = specPage.doc.createElement('em');
+      defaultB.textContent = 'def-b';
+      const namedB = specPage.doc.createElement('strong');
+      namedB.setAttribute('slot', 'second-slot');
+      namedB.textContent = 'named-b';
+
+      host.appendChild(defaultA);
+      host.appendChild(namedA);
+      host.appendChild(defaultB);
+      host.appendChild(namedB);
+
+      expect(defaultA.nextSibling).toBe(defaultB);
+      expect(namedA.nextSibling).toBe(namedB);
+      expect(defaultA.parentElement).not.toBe(namedA.parentElement);
+    });
+
+    it('updates fallback slot visibility only when transitioning between empty and non-empty', async () => {
+      @Component({
+        tag: 'cmp-fb',
+        scoped: true,
+      })
+      class CmpFb {
+        render() {
+          return (
+            <article>
+              <slot>Fallback</slot>
+            </article>
+          );
+        }
+      }
+
+      const fbPage = await newSpecPage({
+        components: [CmpFb],
+        html: `<cmp-fb></cmp-fb>`,
+        hydrateClientSide: true,
+      });
+
+      const slotFb = fbPage.root.querySelector('slot-fb') as HTMLElement;
+      patchPseudoShadowDom(fbPage.root);
+      expect(slotFb).not.toBeNull();
+      expect(slotFb.hidden).toBe(false);
+
+      const first = fbPage.doc.createElement('span');
+      first.textContent = 'one';
+      const second = fbPage.doc.createElement('span');
+      second.textContent = 'two';
+
+      fbPage.root.appendChild(first);
+      expect(slotFb.hidden).toBe(true);
+
+      fbPage.root.appendChild(second);
+      expect(slotFb.hidden).toBe(true);
+
+      // Removing one of two children keeps fallback hidden
+      fbPage.root.removeChild(first);
+      expect(slotFb.hidden).toBe(true);
+
+      // Removing the final child reveals fallback again
+      fbPage.root.removeChild(second);
+      expect(slotFb.hidden).toBe(false);
+    });
+  });
 });

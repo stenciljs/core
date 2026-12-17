@@ -7,9 +7,12 @@ import {
   dispatchSlotChangeEvent,
   findSlotFromSlottedNode,
   getHostSlotNodes,
+  getLastSlotChild,
   getSlotChildSiblings,
   getSlotName,
   getSlottedChildNodes,
+  hasSlotChild,
+  setLastSlotChild,
   updateFallbackSlotVisibility,
 } from './slot-polyfill-utils';
 
@@ -101,12 +104,11 @@ export const patchSlotAppendChild = (HostElementPrototype: any) => {
     if (slotNode) {
       addSlotRelocateNode(newChild, slotNode);
 
-      const slotChildNodes = getSlotChildSiblings(slotNode, slotName);
-      const appendAfter = slotChildNodes[slotChildNodes.length - 1];
-      const slotWasEmpty = slotChildNodes.every((node) => node['s-sr']);
+      const { lastNode: appendAfter, slotWasEmpty } = getLastSlotChild(slotNode, slotName);
 
       const parent = internalCall(appendAfter, 'parentNode') as d.RenderNode;
       const insertedNode: d.RenderNode = internalCall(parent, 'insertBefore')(newChild, appendAfter.nextSibling);
+      setLastSlotChild(slotNode, insertedNode);
       dispatchSlotChangeEvent(slotNode);
 
       // Fallback visibility only changes when a slot goes from empty to having content
@@ -139,7 +141,9 @@ const patchSlotRemoveChild = (ElementPrototype: any) => {
         toRemove.remove();
         // Check if there is fallback content that should be displayed if that
         // was the last node in the slot
-        updateFallbackSlotVisibility(this);
+        if (!hasSlotChild(slotNode, toRemove['s-sn'])) {
+          updateFallbackSlotVisibility(this);
+        }
         return;
       }
     }

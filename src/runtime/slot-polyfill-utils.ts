@@ -68,20 +68,25 @@ export const getSlottedChildNodes = (childNodes: NodeListOf<ChildNode>): d.Patch
   return result;
 };
 
+const hostSlotCache = new WeakMap<Node, Map<string, d.RenderNode>>();
+const lastSlotChildCache = new WeakMap<d.RenderNode, d.RenderNode>();
+
 /**
  * Recursively searches a series of child nodes for slot node/s, optionally with a provided slot name.
  * @param childNodes the nodes to search for a slot with a specific name. Should be an element's root nodes.
  * @param hostName the host name of the slot to match on.
  * @param slotName the name of the slot to match on.
- * @returns a reference to the slot node that matches the provided name, `null` otherwise
+ * @param slottedNodes accumulator array used during recursion
+ * @returns a list of slot nodes matching the criteria
  */
-export function getHostSlotNodes(childNodes: NodeListOf<ChildNode>, hostName?: string, slotName?: string) {
-  let i = 0;
-  let slottedNodes: d.RenderNode[] = [];
-  let childNode: d.RenderNode;
-
-  for (; i < childNodes.length; i++) {
-    childNode = childNodes[i] as any;
+export function getHostSlotNodes(
+  childNodes: NodeListOf<ChildNode>,
+  hostName?: string,
+  slotName?: string,
+  slottedNodes: d.RenderNode[] = [],
+) {
+  for (let i = 0; i < childNodes.length; i++) {
+    const childNode = childNodes[i] as any;
     if (
       childNode['s-sr'] &&
       (!hostName || childNode['s-hn'] === hostName) &&
@@ -90,10 +95,14 @@ export function getHostSlotNodes(childNodes: NodeListOf<ChildNode>, hostName?: s
       slottedNodes.push(childNode);
       if (typeof slotName !== 'undefined') return slottedNodes;
     }
+    // Only element nodes can have child nodes; skipping text/comment nodes avoids
+    // traversing thousands of `s-nr` slot-relocation text nodes.
     // `internalCall`, not `childNode.childNodes`: a patched nested custom element's `childNodes`
     // accessor returns slotted content only, hiding the `s-sr` nodes this recursion needs.
-    slottedNodes = [...slottedNodes, ...getHostSlotNodes(internalCall(childNode, 'childNodes'), hostName, slotName)];
-    if (typeof slotName !== 'undefined' && slottedNodes.length) return slottedNodes;
+    if (childNode.nodeType === NODE_TYPE.ElementNode) {
+      getHostSlotNodes(internalCall(childNode, 'childNodes'), hostName, slotName, slottedNodes);
+      if (typeof slotName !== 'undefined' && slottedNodes.length) return slottedNodes;
+    }
   }
   return slottedNodes;
 }
@@ -114,6 +123,90 @@ export const getSlotChildSiblings = (slot: d.RenderNode, slotName: string, inclu
     if (getSlotName(node) === slotName && (includeSlot || !node['s-sr'])) childNodes.push(node as any);
   }
   return childNodes;
+};
+
+/**
+ * Find the last slotted sibling node belonging to `slot` without allocating an array,
+ * using a self-validating cache so repeated appends run in O(1) instead of O(n).
+ *
+ * @param slot - the slot reference node
+ * @param slotName - the slot name to match on
+ * @returns the last node in the slot (or `slot` itself if empty) and whether the slot was empty
+ */
+export const getLastSlotChild = (
+  slot: d.RenderNode,
+  slotName: string,
+): { lastNode: d.RenderNode; slotWasEmpty: boolean } => {
+  const slotParent = internalCall(slot, 'parentNode');
+  const cached = lastSlotChildCache.get(slot);
+
+  if (
+    cached &&
+    cached.isConnected &&
+    !cached['s-sr'] &&
+    internalCall(cached, 'parentNode') === slotParent &&
+    getSlotName(cached) === slotName
+  ) {
+    let lastNode = cached;
+    let node: d.RenderNode | null = cached;
+    while ((node = node.nextSibling as any)) {
+      if (getSlotName(node) === slotName && !node['s-sr']) {
+        lastNode = node;
+      }
+    }
+    if (lastNode !== cached) {
+      lastSlotChildCache.set(slot, lastNode);
+    }
+    return { lastNode, slotWasEmpty: false };
+  }
+
+  let lastNode = slot;
+  let slotWasEmpty = true;
+  let node: d.RenderNode | null = slot;
+
+  while ((node = node.nextSibling as any)) {
+    if (getSlotName(node) === slotName) {
+      lastNode = node;
+      if (!node['s-sr']) {
+        slotWasEmpty = false;
+      }
+    }
+  }
+
+  if (!slotWasEmpty && !lastNode['s-sr']) {
+    lastSlotChildCache.set(slot, lastNode);
+  }
+
+  return { lastNode, slotWasEmpty };
+};
+
+/**
+ * Record the latest appended node for a slot so subsequent appends can resume from it in O(1).
+ *
+ * @param slot - the slot reference node
+ * @param node - the newly inserted slotted node
+ */
+export const setLastSlotChild = (slot: d.RenderNode, node: d.RenderNode) => {
+  if (node && !node['s-sr'] && node.isConnected) {
+    lastSlotChildCache.set(slot, node);
+  }
+};
+
+/**
+ * Check whether a slot currently has at least one slotted sibling node (stopping at the first match).
+ *
+ * @param slot - the slot reference node
+ * @param slotName - the slot name to match on
+ * @returns `true` if at least one non-slot-reference sibling belongs to `slotName`
+ */
+export const hasSlotChild = (slot: d.RenderNode, slotName: string): boolean => {
+  let node: d.RenderNode | null = slot;
+  while ((node = node.nextSibling as any)) {
+    if (getSlotName(node) === slotName && !node['s-sr']) {
+      return true;
+    }
+  }
+  return false;
 };
 
 /**
@@ -263,7 +356,26 @@ export function findSlotFromSlottedNode(slottedNode: d.PatchedSlotNode, parentHo
   if (!parentHost) return { slotNode: null, slotName: '' };
 
   const slotName = (slottedNode['s-sn'] = getSlotName(slottedNode) || '');
+  let slotsByName = hostSlotCache.get(parentHost);
+  const cachedSlot = slotsByName?.get(slotName);
+  if (
+    cachedSlot &&
+    cachedSlot.isConnected &&
+    cachedSlot['s-sr'] &&
+    cachedSlot['s-hn'] === parentHost.tagName &&
+    (getSlotName(cachedSlot) || '') === slotName
+  ) {
+    return { slotNode: cachedSlot, slotName };
+  }
+
   const childNodes = internalCall(parentHost, 'childNodes');
   const slotNode = getHostSlotNodes(childNodes, parentHost.tagName, slotName)[0];
+  if (slotNode) {
+    if (!slotsByName) {
+      slotsByName = new Map();
+      hostSlotCache.set(parentHost, slotsByName);
+    }
+    slotsByName.set(slotName, slotNode);
+  }
   return { slotNode, slotName };
 }
