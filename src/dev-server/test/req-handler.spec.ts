@@ -9,7 +9,7 @@ import { validateConfig } from '../../compiler/config/validate-config';
 import { validateDevServer } from '../../compiler/config/validate-dev-server';
 import { createSystem } from '../../compiler/sys/stencil-sys';
 import { createRequestHandler } from '../request-handler';
-import { appendDevServerClientIframe } from '../serve-file';
+import { appendDevServerClientIframe, appendDevServerClientScript } from '../serve-file';
 import { createServerContext } from '../server-context';
 
 describe('request-handler', () => {
@@ -225,6 +225,35 @@ describe('request-handler', () => {
       expect(res.$headers.location).toBe('/about-us/');
     });
 
+    it.each(['%2F', '%5C', '%09/', '%09%5C'].map((prefix) => `/${prefix}about-us`))(
+      'should redirect %s to a path starting with one slash',
+      async (url) => {
+        await sys.createDir(path.join(root, 'www', 'about-us'));
+        await sys.createDir(path.join(root, 'www', '\t', 'about-us'));
+        const handler = createRequestHandler(devServerConfig, serverCtx);
+
+        req.url = url;
+
+        await handler(req, res);
+        expect(res.$statusCode).toBe(302);
+        expect(res.$headers.location).toMatch(/^\/[^/\\\t]/);
+      },
+    );
+
+    it.each([
+      ['/my%20docs', 'my docs', '/my%20docs/'],
+      ['/caf%C3%A9', 'caf\u00e9', '/caf%C3%A9/'],
+    ])('should redirect %s to its encoded trailing-slash path', async (url, dirName, location) => {
+      await sys.createDir(path.join(root, 'www', dirName));
+      const handler = createRequestHandler(devServerConfig, serverCtx);
+
+      req.url = url;
+
+      await handler(req, res);
+      expect(res.$statusCode).toBe(302);
+      expect(res.$headers.location).toBe(location);
+    });
+
     it('get directory index.html with no trailing slash', async () => {
       await sys.createDir(path.join(root, 'www', 'about-us'));
       await sys.writeFile(path.join(root, 'www', 'about-us', 'index.html'), `aboutus`);
@@ -277,6 +306,33 @@ describe('request-handler', () => {
       expect(res.$statusCode).toBe(200);
       expect(res.$content).toContain('aboutus');
       expect(res.$contentType).toBe('text/html; charset=utf-8');
+    });
+
+    it('should show markup in the request path as text in the directory listing', async () => {
+      await sys.createDir(path.join(root, 'www', 'about-us', '<mark title="x">bold'));
+      const handler = createRequestHandler(devServerConfig, serverCtx);
+
+      req.url = '/about-us/<mark title="x">bold/';
+
+      await handler(req, res);
+      expect(res.$statusCode).toBe(200);
+      expect(res.$headers['x-directory-index']).toBeDefined();
+      expect(res.$content).not.toContain('<mark');
+      expect(res.$content).not.toContain('title="x"');
+      expect(res.$content).toContain('&lt;mark title=&quot;x&quot;&gt;bold');
+    });
+
+    it('should show markup in file names as text in the directory listing', async () => {
+      await sys.createDir(path.join(root, 'www', 'about-us'));
+      await sys.writeFile(path.join(root, 'www', 'about-us', `<mark title="x">bold.css`), `/* hi */`);
+      const handler = createRequestHandler(devServerConfig, serverCtx);
+
+      req.url = '/about-us/';
+
+      await handler(req, res);
+      expect(res.$statusCode).toBe(200);
+      expect(res.$content).not.toContain('<mark');
+      expect(res.$content).toContain('&lt;mark title=&quot;x&quot;&gt;bold.css');
     });
   });
 
@@ -437,6 +493,20 @@ describe('request-handler', () => {
     it('appends to end', () => {
       const h = appendDevServerClientIframe(`88mph`, `<iframe></iframe>`);
       expect(h).toBe(`88mph<iframe></iframe>`);
+    });
+
+    it('should escape the forwarded host in the iframe src', () => {
+      const req = { host: 'localhost:3333', headers: { 'x-forwarded-host': 'a"b<c>d' } } as any;
+      const h = appendDevServerClientScript(devServerConfig, req, `<html><body></body></html>`);
+      expect(h).toContain('src="http://a&quot;b&lt;c&gt;d/~dev-server"');
+      expect(h).not.toContain('a"b');
+    });
+
+    it('should insert the iframe literally', () => {
+      const h = appendDevServerClientIframe(`<html><body>88mph</body></html>`, `<iframe src="$&$\`"></iframe>`);
+      expect(h).toBe(`<html><body>88mph<iframe src="$&$\`"></iframe></body></html>`);
+      const h2 = appendDevServerClientIframe(`<html>88mph</html>`, `<iframe src="$&"></iframe>`);
+      expect(h2).toBe(`<html>88mph<iframe src="$&"></iframe></html>`);
     });
   });
 
