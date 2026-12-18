@@ -1,3 +1,14 @@
+## 🏕 [4.45.7](https://github.com/stenciljs/core/compare/v4.45.6...v4.45.7) (2026-12-18)
+
+
+### Bug Fixes
+
+* **mock-doc:** `labels` now returns mock `NodeList` (with `item`) ([#7057](https://github.com/stenciljs/core/issues/7057)) ([176b027](https://github.com/stenciljs/core/commit/176b0272227e0c79d9cc62ad7bc1fa5338456e64))
+* **runtime:** core exports `setTagTransformer` / `transformTag` (not just types) ([#7056](https://github.com/stenciljs/core/issues/7056)) ([89d69af](https://github.com/stenciljs/core/commit/89d69af681d852693a0d1a0d50d9ee4ba3a59dc3))
+* **types:** restore typescript 5.4 compatibility ([#7089](https://github.com/stenciljs/core/issues/7089)) ([35281ca](https://github.com/stenciljs/core/commit/35281ca4c9fe6aa5341cfe2f6792d0f4e8d00d8a))
+
+
+
 ## 🛩 [4.45.6](https://github.com/stenciljs/core/compare/v4.45.5...v4.45.6) (2026-11-27)
 
 
