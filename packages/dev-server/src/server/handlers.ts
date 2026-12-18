@@ -408,12 +408,19 @@ async function serveDevClient(
     } else {
       // Strip the /~dev-server/ prefix and serve from appropriate directory
       const subPath = req.pathname!.replace(DEV_SERVER_URL + '/', '');
-      if (subPath.startsWith('client/')) {
-        // Serve client JS module
-        req.filePath = path.join(devServerConfig.devServerDir!, subPath);
-      } else {
-        // Serve static assets (favicon, etc.)
-        req.filePath = path.join(devServerConfig.devServerDir!, 'static', subPath);
+      // Serve client JS modules from client/, everything else (favicon, etc.) from static/
+      const baseDir = subPath.startsWith('client/')
+        ? path.join(devServerConfig.devServerDir!, 'client')
+        : path.join(devServerConfig.devServerDir!, 'static');
+      req.filePath = path.join(baseDir, subPath.replace(/^client\//, ''));
+
+      const relativeToBase = path.relative(baseDir, req.filePath);
+      if (
+        relativeToBase === '..' ||
+        relativeToBase.startsWith('..' + path.sep) ||
+        path.isAbsolute(relativeToBase)
+      ) {
+        return serverCtx.serve404(req, res, 'serveDevClient outside dev server dir');
       }
     }
 

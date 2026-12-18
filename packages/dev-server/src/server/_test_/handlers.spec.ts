@@ -1,9 +1,17 @@
+import * as path from 'node:path';
 import { mockComponentMeta } from '@stencil/core/testing';
 import { describe, expect, it } from 'vitest';
 
-import { appendDevServerClientIframe, hasCssOnlyComponent, hasNestedHtmlFile } from '../handlers';
-import type { CompilerBuildResults } from '../types';
+import { createServerContext } from '../context';
+import {
+  appendDevServerClientIframe,
+  createRequestHandler,
+  hasCssOnlyComponent,
+  hasNestedHtmlFile,
+} from '../handlers';
+import type { CompilerBuildResults, DevServerConfig } from '../types';
 import type { DevServerContext } from '../types';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 
 const mockSys = (filesByDir: Record<string, string[]>): DevServerContext['sys'] =>
   ({
@@ -133,5 +141,89 @@ describe('appendDevServerClientIframe', () => {
     const content = 'plain text, not an html document';
     const result = appendDevServerClientIframe(content, iframe);
     expect(result).toBe(content + iframe);
+  });
+});
+
+describe('createRequestHandler', () => {
+  const devServerDir = path.resolve('/dev-server');
+  const climbOut = '..%2f'.repeat(20);
+
+  const request = async (url: string, files: Record<string, string> = {}) => {
+    const fileMap = new Map(
+      Object.entries({ '/secret.json': '{"token":"top-secret"}', ...files }).map(([p, c]) => [
+        path.resolve(p),
+        c,
+      ]),
+    );
+    const sys = {
+      stat: async (p: string) => ({
+        isFile: fileMap.has(path.resolve(p)),
+        isDirectory: false,
+        isSymbolicLink: false,
+        size: 0,
+        error: null,
+      }),
+      readFile: async (p: string) => fileMap.get(path.resolve(p)),
+    } as unknown as DevServerContext['sys'];
+    const devServerConfig = {
+      root: path.resolve('/www'),
+      basePath: '/',
+      devServerDir,
+      websocket: true,
+      pingRoute: null,
+    } as DevServerConfig;
+    const serverCtx = createServerContext(sys, () => {}, devServerConfig, [], []);
+
+    const res = { status: 0, body: '' };
+    const serverRes = {
+      writeHead: (status: number) => {
+        res.status = status;
+      },
+      write: (chunk: string) => {
+        res.body += chunk;
+      },
+      end: (chunk?: string) => {
+        if (chunk) res.body += chunk;
+      },
+    } as unknown as ServerResponse;
+
+    await createRequestHandler(devServerConfig, serverCtx)(
+      { url, method: 'GET', headers: {} } as IncomingMessage,
+      serverRes,
+    );
+    return res;
+  };
+
+  it('does not serve files outside the static folder through an encoded slash', async () => {
+    const res = await request(`/~dev-server/${climbOut}secret.json`);
+    expect(res.status).toBe(404);
+    expect(res.body).not.toContain('top-secret');
+  });
+
+  it('does not serve files outside the client folder through an encoded slash', async () => {
+    const res = await request(`/~dev-server/client/${climbOut}secret.json`);
+    expect(res.status).toBe(404);
+    expect(res.body).not.toContain('top-secret');
+  });
+
+  it('does not serve files outside the static folder through an encoded backslash', async () => {
+    const res = await request(`/~dev-server/${'..%5c'.repeat(20)}secret.json`);
+    expect(res.status).toBe(404);
+    expect(res.body).not.toContain('top-secret');
+  });
+
+  it('serves files inside the static and client folders', async () => {
+    const files = {
+      [path.join(devServerDir, 'static', 'app.css')]: 'body{}',
+      [path.join(devServerDir, 'client', 'index.js')]: 'export {}',
+    };
+
+    const staticRes = await request('/~dev-server/app.css', files);
+    expect(staticRes.status).toBe(200);
+    expect(staticRes.body).toBe('body{}');
+
+    const clientRes = await request('/~dev-server/client/index.js', files);
+    expect(clientRes.status).toBe(200);
+    expect(clientRes.body).toBe('export {}');
   });
 });
