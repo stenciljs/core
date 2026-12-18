@@ -2,6 +2,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { CompilerBuildResults, ComponentCompilerMeta } from '@stencil/core/compiler';
 
+import { escapeHtml } from './utils';
+
 /**
  * Generate a virtual HTML page for the dev server when no index.html is present.
  *
@@ -24,7 +26,9 @@ export const generateDevPreview = (
     components = components.filter((c) => isComponentInDir(c, filterDirPath));
   }
 
-  const title = filterDirPath ? `${namespace} / ${path.basename(filterDirPath)}` : namespace;
+  const title = filterDirPath
+    ? `${namespace} / ${escapeHtml(path.basename(filterDirPath))}`
+    : namespace;
   const loaderUrl = getLoaderUrl(buildResults);
   const globalCssUrls = getGlobalCssUrls(buildResults);
 
@@ -99,9 +103,6 @@ const renderComponentSection = (component: ComponentCompilerMeta): string => {
 ${previews}
   </div>`;
 };
-
-const escapeHtml = (unsafe: string): string =>
-  unsafe.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const getUsageSnippets = (component: ComponentCompilerMeta): string[] => {
   const usageDir = path.join(path.dirname(component.sourceFilePath), 'usage');

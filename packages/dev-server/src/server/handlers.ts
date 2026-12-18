@@ -15,6 +15,7 @@ import { ssrPageRequest, ssrStaticDataRequest } from './ssr';
 import {
   DEV_SERVER_URL,
   VERSION,
+  escapeHtml,
   getContentType,
   getDevServerClientUrl,
   isDevClient,
@@ -365,7 +366,7 @@ export function appendDevServerClientScript(
     req.headers?.['x-forwarded-host'] ?? req.host,
     req.headers?.['x-forwarded-proto'],
   );
-  const iframe = `<iframe title="Stencil Dev Server Connector ${VERSION} &#9889;" src="${devServerClientUrl}" style="display:block;width:0;height:0;border:0;visibility:hidden" aria-hidden="true"></iframe>`;
+  const iframe = `<iframe title="Stencil Dev Server Connector ${VERSION} &#9889;" src="${escapeHtml(devServerClientUrl)}" style="display:block;width:0;height:0;border:0;visibility:hidden" aria-hidden="true"></iframe>`;
   return appendDevServerClientIframe(content, iframe);
 }
 
@@ -572,7 +573,7 @@ async function serveDirectoryIndex(
       const files = await getDirectoryFiles(serverCtx.sys, req.url!, dirFilePaths);
 
       const templateHtml = serverCtx.dirTemplate
-        .replace('{{title}}', req.pathname!)
+        .replace('{{title}}', escapeHtml(req.pathname!))
         .replace('{{nav}}', getDirectoryNav(req.pathname!))
         .replace('{{files}}', files);
 
@@ -701,9 +702,9 @@ async function getDirectoryFiles(
     .map((item) => {
       return `
         <li class="${item.isDirectory ? 'directory' : 'file'}">
-          <a href="${item.pathname}">
+          <a href="${escapeHtml(item.pathname)}">
             <span class="icon"></span>
-            <span>${item.name}</span>
+            <span>${escapeHtml(item.name)}</span>
           </a>
         </li>`;
     })
@@ -741,8 +742,8 @@ function getDirectoryNav(pathName: string): string {
     dirs
       .map((dir, index) => {
         url += dir + '/';
-        const text = index === 0 ? '~' : dir;
-        return `<a href="${url}">${text}</a>`;
+        const text = index === 0 ? '~' : escapeHtml(dir);
+        return `<a href="${escapeHtml(url)}">${text}</a>`;
       })
       .join('<span>/</span>') + '<span>/</span>'
   );

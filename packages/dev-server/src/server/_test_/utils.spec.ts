@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DEV_SERVER_URL,
+  escapeHtml,
   getBrowserUrl,
   getDevServerClientUrl,
   getSsrStaticDataPath,
@@ -125,6 +126,27 @@ describe('getDevServerClientUrl', () => {
     expect(url).toBe(`http://staging.stenciljs.com/my-base-url${DEV_SERVER_URL}`);
   });
 
+  it('should ignore a forwarded protocol other than http or https', () => {
+    const devServerConfig: DevServerConfig = {
+      protocol: 'http',
+      address: '0.0.0.0',
+      port: 3333,
+      basePath: '/',
+    };
+    expect(getDevServerClientUrl(devServerConfig, 'example.com', 'data')).toBe(
+      `http://example.com${DEV_SERVER_URL}`,
+    );
+    expect(getDevServerClientUrl(devServerConfig, 'example.com', 'HTTPS')).toBe(
+      `https://example.com${DEV_SERVER_URL}`,
+    );
+    expect(getDevServerClientUrl(devServerConfig, 'example.com', 'https:')).toBe(
+      `https://example.com${DEV_SERVER_URL}`,
+    );
+    expect(getDevServerClientUrl(devServerConfig, 'example.com', 'https, http')).toBe(
+      `https://example.com${DEV_SERVER_URL}`,
+    );
+  });
+
   it('should get path for dev server w/ base url and port, no host', () => {
     const devServerConfig: DevServerConfig = {
       protocol: 'http',
@@ -228,5 +250,15 @@ describe('getSsrStaticDataPath', () => {
     expect(r.fileName).toBe('page.static.json');
     expect(r.hasQueryString).toBe(true);
     expect(r.ssrPath).toBe('http://stenciljs.com/blog/');
+  });
+});
+
+describe('escapeHtml', () => {
+  it('replaces HTML special characters with entities', () => {
+    expect(escapeHtml(`<a href="x">'&`)).toBe('&lt;a href=&quot;x&quot;&gt;&#039;&amp;');
+  });
+
+  it('leaves plain text unchanged', () => {
+    expect(escapeHtml('readme.md')).toBe('readme.md');
   });
 });

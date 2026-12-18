@@ -136,7 +136,11 @@ export function createServerContext(
     pathname: string | null = null,
   ): void => {
     logRequest(req, 302);
-    res.writeHead(302, { location: pathname || devServerConfig.basePath || '/' });
+    // a leading `//` or `/\` is protocol-relative, and browsers drop tabs before parsing
+    const location = encodeURI(
+      (pathname || devServerConfig.basePath || '/').replace(/^[/\\]+/, '/'),
+    );
+    res.writeHead(302, { location });
     res.end();
   };
 

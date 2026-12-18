@@ -1,3 +1,4 @@
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { mockComponentMeta } from '@stencil/core/testing';
 import { describe, expect, it } from 'vitest';
@@ -5,12 +6,17 @@ import { describe, expect, it } from 'vitest';
 import { createServerContext } from '../context';
 import {
   appendDevServerClientIframe,
+  appendDevServerClientScript,
   createRequestHandler,
   hasCssOnlyComponent,
   hasNestedHtmlFile,
 } from '../handlers';
-import type { CompilerBuildResults, DevServerConfig } from '../types';
-import type { DevServerContext } from '../types';
+import type {
+  CompilerBuildResults,
+  DevServerConfig,
+  DevServerContext,
+  HttpRequest,
+} from '../types';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 const mockSys = (filesByDir: Record<string, string[]>): DevServerContext['sys'] =>
@@ -141,6 +147,129 @@ describe('appendDevServerClientIframe', () => {
     const content = 'plain text, not an html document';
     const result = appendDevServerClientIframe(content, iframe);
     expect(result).toBe(content + iframe);
+  });
+});
+
+describe('appendDevServerClientScript', () => {
+  it('escapes the forwarded host in the iframe src', () => {
+    const devServerConfig: DevServerConfig = {
+      protocol: 'http',
+      address: '0.0.0.0',
+      port: 3333,
+      basePath: '/',
+    };
+    const req: HttpRequest = {
+      method: 'GET',
+      acceptHeader: '',
+      url: null,
+      searchParams: null,
+      host: 'localhost:3333',
+      headers: { 'x-forwarded-host': 'a"b<c>d' },
+    };
+    const result = appendDevServerClientScript(devServerConfig, req, '<html><body></body></html>');
+    expect(result).toContain('src="http://a&quot;b&lt;c&gt;d/~dev-server"');
+    expect(result).not.toContain('a"b');
+  });
+});
+
+describe('directory listing', () => {
+  const devServerDir = path.resolve(__dirname, '..', '..', '..');
+  const template = fs.readFileSync(
+    path.join(devServerDir, 'templates', 'directory-index.html'),
+    'utf8',
+  );
+
+  const listDirectory = async (url: string, dirName: string, fileNames: string[]) => {
+    const root = path.resolve('/www');
+    const dir = path.join(root, dirName);
+    const filePaths = fileNames.map((name) => path.join(dir, name));
+    const sys = {
+      stat: async (p: string) => {
+        const resolved = path.resolve(p);
+        const isDirectory = resolved === root || resolved === dir;
+        return {
+          isFile: filePaths.includes(resolved),
+          isDirectory,
+          isSymbolicLink: false,
+          size: 0,
+          error: null,
+        };
+      },
+      readDir: async (p: string) => (path.resolve(p) === dir ? filePaths : []),
+      readFileSync: () => template,
+    } as unknown as DevServerContext['sys'];
+    const devServerConfig = {
+      root,
+      basePath: '/',
+      devServerDir,
+      websocket: true,
+      pingRoute: null,
+    } as DevServerConfig;
+    const serverCtx = createServerContext(sys, () => {}, devServerConfig, [], []);
+
+    const res = { status: 0, location: '', body: '' };
+    const serverRes = {
+      writeHead: (status: number, headers?: { location?: string }) => {
+        res.status = status;
+        res.location = headers?.location ?? '';
+      },
+      write: (chunk: string) => {
+        res.body += chunk;
+      },
+      end: (chunk?: string) => {
+        if (chunk) res.body += chunk;
+      },
+    } as unknown as ServerResponse;
+
+    await createRequestHandler(devServerConfig, serverCtx)(
+      { url, method: 'GET', headers: {} } as IncomingMessage,
+      serverRes,
+    );
+    return res;
+  };
+
+  it('shows markup in the request path as text', async () => {
+    const res = await listDirectory('/<mark title="x">bold/', '<mark title="x">bold', [
+      'readme.md',
+    ]);
+    expect(res.status).toBe(200);
+    expect(res.body).toContain('readme.md');
+    expect(res.body).not.toContain('<mark');
+    expect(res.body).not.toContain('title="x"');
+    expect(res.body).toContain('&lt;mark title=&quot;x&quot;&gt;bold');
+  });
+
+  it('shows markup in file names as text', async () => {
+    const res = await listDirectory('/about-us/', 'about-us', ['<mark title="x">bold.md']);
+    expect(res.status).toBe(200);
+    expect(res.body).not.toContain('<mark');
+    expect(res.body).toContain('&lt;mark title=&quot;x&quot;&gt;bold.md');
+  });
+
+  it('redirects a directory to its trailing-slash path', async () => {
+    const res = await listDirectory('/about-us', 'about-us', []);
+    expect(res.status).toBe(302);
+    expect(res.location).toBe('/about-us/');
+  });
+
+  it.each([
+    ['/%2Fabout-us', 'about-us'],
+    ['/%5Cabout-us', 'about-us'],
+    ['/%09/about-us', '\t/about-us'],
+    ['/%09%5Cabout-us', '\t/about-us'],
+  ])('redirects %s to a path starting with one slash', async (url, dirName) => {
+    const res = await listDirectory(url, dirName, []);
+    expect(res.status).toBe(302);
+    expect(res.location).toMatch(/^\/[^/\\\t]/);
+  });
+
+  it.each([
+    ['/my%20docs', 'my docs', '/my%20docs/'],
+    ['/caf%C3%A9', 'caf\u00e9', '/caf%C3%A9/'],
+  ])('redirects %s to its encoded trailing-slash path', async (url, dirName, location) => {
+    const res = await listDirectory(url, dirName, []);
+    expect(res.status).toBe(302);
+    expect(res.location).toBe(location);
   });
 });
 

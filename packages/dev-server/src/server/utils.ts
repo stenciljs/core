@@ -107,8 +107,11 @@ export function getDevServerClientUrl(
     port = null;
   }
 
+  const forwardedProtocol = protocol?.split(',')[0].replace(/:/g, '').trim().toLowerCase();
+  const isWebProtocol = forwardedProtocol === 'http' || forwardedProtocol === 'https';
+
   return getBrowserUrl(
-    protocol ?? devServerConfig.protocol!,
+    isWebProtocol ? forwardedProtocol : devServerConfig.protocol!,
     address,
     port!,
     devServerConfig.basePath!,
@@ -371,4 +374,23 @@ export function normalizePath(path: string): string {
   }
 
   return normalized;
+}
+
+// =============================================================================
+// HTML Escaping
+// =============================================================================
+
+/**
+ * Escape text for use in HTML content or a quoted attribute value.
+ *
+ * @param text - the text to escape
+ * @returns the text with HTML special characters replaced by entities
+ */
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
 }

@@ -7,7 +7,7 @@ import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { appendDevServerClientScript } from './handlers';
-import { getSsrStaticDataPath, responseHeaders } from './utils';
+import { escapeHtml, getSsrStaticDataPath, responseHeaders } from './utils';
 import type {
   DevServerConfig,
   DevServerContext,
@@ -283,7 +283,7 @@ function getSsrHydrateOptions(
 // Error Handling
 // =============================================================================
 
-function getSsrErrorContent(diagnostics: Diagnostic[]): string {
+export function getSsrErrorContent(diagnostics: Diagnostic[]): string {
   return `<!doctype html>
 <html>
 <head>
@@ -300,7 +300,7 @@ function getSsrErrorContent(diagnostics: Diagnostic[]): string {
     .map(
       (diagnostic) => `
   <p>
-    ${diagnostic.messageText}
+    ${escapeHtml(diagnostic.messageText)}
   </p>
   `,
     )

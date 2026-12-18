@@ -113,6 +113,19 @@ describe('generateDevPreview', () => {
     expect(html).not.toContain('&lt;css-card&gt;');
   });
 
+  it('shows markup in the directory name as text', () => {
+    const component = mockComponentMeta({
+      tagName: 'my-cmp',
+      sourceFilePath: '/src/<mark title="x">bold/my-cmp.tsx',
+    });
+
+    const html = generateDevPreview(mockBuildResults([component]), '/src/<mark title="x">bold');
+
+    expect(html).toContain('&lt;my-cmp&gt;');
+    expect(html).not.toContain('<mark');
+    expect(html).toContain('TestApp / &lt;mark title=&quot;x&quot;&gt;bold');
+  });
+
   it('tolerates build results without cssOnlyComponents', () => {
     const component = mockComponentMeta({ tagName: 'my-cmp' });
     const buildResults = mockBuildResults([component]);
