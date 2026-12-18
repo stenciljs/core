@@ -16,5 +16,11 @@ runs:
         path: ${{ inputs.path }}
 
     - name: Extract Archive
-      run: unzip -q -o ${{ inputs.path }}/${{ inputs.filename }} -d ${{ inputs.path }}
+      # Windows runners no longer ship unzip in Git Bash, so fall back to 7z there.
+      run: |
+        if command -v unzip > /dev/null; then
+          unzip -q -o "${{ inputs.path }}/${{ inputs.filename }}" -d "${{ inputs.path }}"
+        else
+          7z x -y -o"${{ inputs.path }}" "${{ inputs.path }}/${{ inputs.filename }}" > /dev/null
+        fi
       shell: bash
