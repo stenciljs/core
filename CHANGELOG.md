@@ -3,6 +3,9 @@
 
 ### Bug Fixes
 
+* **compiler:** limit dev modules to node_modules ([e827ed4](https://github.com/stenciljs/core/commit/e827ed4216c889163fb5e4dae97e313dd1f49ed1))
+* **dev-server:** escape listing and normalize redirects ([e9ce961](https://github.com/stenciljs/core/commit/e9ce96163fe0ee8d64ff986f10d73d097007789a))
+* **dev-server:** keep client files in static dir ([85ad6a9](https://github.com/stenciljs/core/commit/85ad6a99d1aaac1526c60cf26a943c294e8b751b))
 * **mock-doc:** `labels` now returns mock `NodeList` (with `item`) ([#7057](https://github.com/stenciljs/core/issues/7057)) ([176b027](https://github.com/stenciljs/core/commit/176b0272227e0c79d9cc62ad7bc1fa5338456e64))
 * **runtime:** core exports `setTagTransformer` / `transformTag` (not just types) ([#7056](https://github.com/stenciljs/core/issues/7056)) ([89d69af](https://github.com/stenciljs/core/commit/89d69af681d852693a0d1a0d50d9ee4ba3a59dc3))
 * **types:** restore typescript 5.4 compatibility ([#7089](https://github.com/stenciljs/core/issues/7089)) ([35281ca](https://github.com/stenciljs/core/commit/35281ca4c9fe6aa5341cfe2f6792d0f4e8d00d8a))
