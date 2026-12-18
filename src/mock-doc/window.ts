@@ -8,10 +8,12 @@ import {
   addEventListener,
   dispatchEvent,
   MockCustomEvent,
+  MockErrorEvent,
   MockEvent,
   MockFocusEvent,
   MockKeyboardEvent,
   MockMouseEvent,
+  MockStorageEvent,
   removeEventListener,
   resetEventListeners,
 } from './event';
@@ -78,9 +80,11 @@ export class MockWindow {
   declare CustomEvent: typeof MockCustomEvent;
   declare Event: typeof MockEvent;
   declare Headers: typeof MockHeaders;
+  declare ErrorEvent: typeof MockErrorEvent;
   declare FocusEvent: typeof MockFocusEvent;
   declare KeyboardEvent: typeof MockKeyboardEvent;
   declare MouseEvent: typeof MockMouseEvent;
+  declare StorageEvent: typeof MockStorageEvent;
 
   constructor(html: string | boolean = null) {
     if (html !== false) {

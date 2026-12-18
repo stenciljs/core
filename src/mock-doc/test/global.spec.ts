@@ -21,6 +21,8 @@ describe('global', () => {
     expect(Event).toBeDefined();
     expect(KeyboardEvent).toBeDefined();
     expect(MouseEvent).toBeDefined();
+    expect(ErrorEvent).toBeDefined();
+    expect(StorageEvent).toBeDefined();
   });
 
   it('Fetch', () => {

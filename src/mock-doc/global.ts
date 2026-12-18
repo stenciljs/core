@@ -16,7 +16,15 @@ import {
   MockTitleElement,
   MockUListElement,
 } from './element';
-import { MockCustomEvent, MockEvent, MockFocusEvent, MockKeyboardEvent, MockMouseEvent } from './event';
+import {
+  MockCustomEvent,
+  MockErrorEvent,
+  MockEvent,
+  MockFocusEvent,
+  MockKeyboardEvent,
+  MockMouseEvent,
+  MockStorageEvent,
+} from './event';
 import { MockHeaders } from './headers';
 import { MockDOMParser } from './parser';
 import { MockRequest, MockResponse } from './request-response';
@@ -154,6 +162,8 @@ const WINDOW_PROPS = [
   'FocusEvent',
   'KeyboardEvent',
   'MouseEvent',
+  'ErrorEvent',
+  'StorageEvent',
   'CSSStyleSheet',
 ];
 
@@ -163,6 +173,7 @@ const GLOBAL_CONSTRUCTORS: [string, any][] = [
   ['DocumentFragment', MockDocumentFragment],
   ['DOMParser', MockDOMParser],
   ['Event', MockEvent],
+  ['ErrorEvent', MockErrorEvent],
   ['FocusEvent', MockFocusEvent],
   ['Headers', MockHeaders],
   ['KeyboardEvent', MockKeyboardEvent],
@@ -170,6 +181,7 @@ const GLOBAL_CONSTRUCTORS: [string, any][] = [
   ['Request', MockRequest],
   ['Response', MockResponse],
   ['ShadowRoot', MockDocumentFragment],
+  ['StorageEvent', MockStorageEvent],
 
   ['HTMLAnchorElement', MockAnchorElement],
   ['HTMLBaseElement', MockBaseElement],
