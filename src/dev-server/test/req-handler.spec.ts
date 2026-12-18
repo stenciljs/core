@@ -465,6 +465,48 @@ describe('request-handler', () => {
       expect(res.$statusCode).toBe(500);
     });
   });
+
+  describe('dev server client files', () => {
+    const climbOut = '..%2f'.repeat(20);
+
+    beforeEach(async () => {
+      await sys.writeFile(path.join(root, 'secret.json'), '{"token":"top-secret"}');
+    });
+
+    it('does not serve files outside the dev server static folder through an encoded slash', async () => {
+      const handler = createRequestHandler(devServerConfig, serverCtx);
+
+      req.url = `/~dev-server/${climbOut}secret.json`;
+      req.method = 'GET';
+
+      await handler(req, res);
+      expect(res.$statusCode).toBe(404);
+      expect(res.$content).not.toContain('top-secret');
+    });
+
+    it('does not serve files outside the dev server static folder through an encoded backslash', async () => {
+      const handler = createRequestHandler(devServerConfig, serverCtx);
+
+      req.url = `/~dev-server/${'..%5c'.repeat(20)}secret.json`;
+      req.method = 'GET';
+
+      await handler(req, res);
+      expect(res.$statusCode).toBe(404);
+      expect(res.$content).not.toContain('top-secret');
+    });
+
+    it('serves files inside the dev server static folder', async () => {
+      await sys.writeFile(path.join(devServerConfig.devServerDir, 'static', 'client.css'), 'body{}');
+      const handler = createRequestHandler(devServerConfig, serverCtx);
+
+      req.url = '/~dev-server/client.css';
+      req.method = 'GET';
+
+      await handler(req, res);
+      expect(res.$statusCode).toBe(200);
+      expect(res.$content).toBe('body{}');
+    });
+  });
 });
 
 interface TestServerResponse extends ServerResponse {
