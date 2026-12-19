@@ -95,8 +95,8 @@ export class MockWindow {
     resetWindowDimensions(this);
   }
 
-  addEventListener(type: string, handler: (ev?: any) => void) {
-    addEventListener(this, type, handler);
+  addEventListener(type: string, handler: (ev?: any) => void, options?: boolean | AddEventListenerOptions) {
+    addEventListener(this, type, handler, options);
   }
 
   alert(msg: string) {

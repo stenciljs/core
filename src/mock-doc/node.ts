@@ -206,8 +206,8 @@ export class MockNode {
     this._nodeValue = String(value);
   }
 
-  addEventListener(type: string, handler: (ev?: any) => void) {
-    addEventListener(this, type, handler);
+  addEventListener(type: string, handler: (ev?: any) => void, options?: boolean | AddEventListenerOptions) {
+    addEventListener(this, type, handler, options);
   }
 
   removeEventListener(type: string, handler: any) {
@@ -272,8 +272,8 @@ export class MockElement extends MockNode {
     this.__attributeMap = null;
   }
 
-  override addEventListener(type: string, handler: (ev?: any) => void) {
-    addEventListener(this, type, handler);
+  override addEventListener(type: string, handler: (ev?: any) => void, options?: boolean | AddEventListenerOptions) {
+    addEventListener(this, type, handler, options);
   }
 
   attachShadow(_opts: ShadowRootInit) {
