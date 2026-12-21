@@ -25,7 +25,7 @@ export { ReactiveControllerHost } from './reactive-controller';
 export { render } from './render';
 export { HYDRATED_STYLE_ID } from './runtime-constants';
 export { applySerializers, getValue, setValue } from './set-value';
-export { setTagTransformer, transformTag } from './tag-transform';
+export { getTagTransformer, setTagTransformer, transformTag } from './tag-transform';
 export { forceUpdate, getRenderingRef, postUpdateComponent } from './update-component';
 export { h, Host } from './vdom/h';
 export { jsx, jsxs, jsxDEV } from './vdom/jsx-runtime';

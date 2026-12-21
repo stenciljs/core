@@ -5,6 +5,7 @@ import { test } from '@stencil/playwright';
 type HydrateModule = typeof import('../dist/ssr/index.js');
 let renderToString: HydrateModule['renderToString'];
 let setTagTransformer: HydrateModule['setTagTransformer'];
+let getTagTransformer: HydrateModule['getTagTransformer'];
 let resetSsrDocData: HydrateModule['resetSsrDocData'];
 
 test.describe('tag transformer', () => {
@@ -13,6 +14,7 @@ test.describe('tag transformer', () => {
     const mod = await import('../dist/ssr/index.js');
     renderToString = mod.renderToString;
     setTagTransformer = mod.setTagTransformer;
+    getTagTransformer = mod.getTagTransformer;
     resetSsrDocData = mod.resetSsrDocData;
     resetSsrDocData();
   });
@@ -59,6 +61,19 @@ test.describe('tag transformer', () => {
     );
     expect(html).toContain('<your-car-detail');
     expect(html).not.toContain('<another-car-detail');
+    expect(html).toContain('2024 VW Vento');
+  });
+
+  test('a transformer can compose with the one already set', async () => {
+    setTagTransformer((tag) => tag.replace('another-', 'your-'));
+    const previous = getTagTransformer()!;
+    setTagTransformer((tag) => previous(tag).replace('your-', 'their-'));
+
+    const { html } = await renderToString(
+      `<their-car-detail car='{"year":2024,"make":"VW","model":"Vento"}'></their-car-detail>`,
+      { serializeShadowRoot: true, fullDocument: false, clientSsrAnnotations: false },
+    );
+    expect(html).toContain('<their-car-detail');
     expect(html).toContain('2024 VW Vento');
   });
 });

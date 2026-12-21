@@ -19,3 +19,11 @@ export function transformTag<T extends string>(tag: T): T {
 export function setTagTransformer(transformer: d.TagTransformer) {
   tagTransformer = transformer;
 }
+
+/**
+ * Gets the tag transformer set via `setTagTransformer`, so another transformer can compose with it
+ * @returns the current tag transformer, or `undefined` if none is set
+ */
+export function getTagTransformer(): d.TagTransformer | undefined {
+  return tagTransformer;
+}
