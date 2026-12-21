@@ -1980,8 +1980,8 @@ export namespace JSXBase {
     onToggleCapture?: (event: ToggleEvent) => void;
     onBeforeMatch?: (event: Event) => void;
     onBeforeMatchCapture?: (event: Event) => void;
-    onContentVisibilityAutoStateChange?: (event: ContentVisibilityAutoStateChangeEvent) => void;
-    onContentVisibilityAutoStateChangeCapture?: (event: ContentVisibilityAutoStateChangeEvent) => void;
+    onContentVisibilityAutoStateChange?: (event: Event & { readonly skipped: boolean }) => void;
+    onContentVisibilityAutoStateChangeCapture?: (event: Event & { readonly skipped: boolean }) => void;
 
     // Invoker Command Events
     onCommand?: (event: CommandEvent) => void;

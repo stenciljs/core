@@ -149,6 +149,23 @@ describe('getDevServerClientUrl', () => {
     expect(url).toBe(`${devServerConfig.protocol}://${devServerConfig.address}:3333/my-base-url${DEV_SERVER_URL}`);
   });
 
+  it('should ignore a forwarded protocol other than http or https', () => {
+    const devServerConfig: d.DevServerConfig = {
+      protocol: 'http',
+      address: '0.0.0.0',
+      port: 3333,
+      basePath: '/',
+    };
+    expect(getDevServerClientUrl(devServerConfig, 'example.com', 'data')).toBe(`http://example.com${DEV_SERVER_URL}`);
+    expect(getDevServerClientUrl(devServerConfig, 'example.com', 'HTTPS')).toBe(`https://example.com${DEV_SERVER_URL}`);
+    expect(getDevServerClientUrl(devServerConfig, 'example.com', 'https:')).toBe(
+      `https://example.com${DEV_SERVER_URL}`,
+    );
+    expect(getDevServerClientUrl(devServerConfig, 'example.com', 'https, http')).toBe(
+      `https://example.com${DEV_SERVER_URL}`,
+    );
+  });
+
   it('isExtensionLessPath', () => {
     expect(isExtensionLessPath('http://stenciljs.com/')).toBe(true);
     expect(isExtensionLessPath('http://stenciljs.com/blog')).toBe(true);
