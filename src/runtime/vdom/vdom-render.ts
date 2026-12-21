@@ -1187,7 +1187,13 @@ render() {
         }
       }
 
-      for (const relocateData of relocateNodes) {
+      // Relocate nodes in reverse collection order, which is document order within
+      // each slot. Insertion order matters for elements like <select>, where the
+      // browser initially selects the first inserted <option> (#3301). SSR skips
+      // the sibling-order correction below, so keep the original order there.
+      const relocateNodeCount = relocateNodes.length;
+      for (let i = 0; i < relocateNodeCount; i++) {
+        const relocateData = relocateNodes[BUILD.hydrateServerSide ? i : relocateNodeCount - 1 - i];
         const nodeToRelocate = relocateData.$nodeToRelocate$;
         const slotRefNode = relocateData.$slotRefNode$;
 
