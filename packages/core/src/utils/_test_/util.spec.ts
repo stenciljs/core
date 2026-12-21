@@ -331,12 +331,39 @@ interface Foo extends Components.Foo, HTMLStencilElement {`);
       expect(getTextDocs(docs)).toBe('Some doc text.');
     });
 
-    it('replaces line breaks in main text with spaces', () => {
+    it('keeps line breaks in main text, normalized to \\n', () => {
       docs = {
-        text: 'Line 1\nLine 2\r\nLine 3',
+        text: 'Line 1\nLine 2\r\nLine 3\rLine 4',
         tags: [],
       };
-      expect(getTextDocs(docs)).toBe('Line 1 Line 2 Line 3');
+      expect(getTextDocs(docs)).toBe('Line 1\nLine 2\nLine 3\nLine 4');
+    });
+
+    it('keeps blank lines between paragraphs', () => {
+      docs = {
+        text: 'Paragraph 1\n\nParagraph 2',
+        tags: [],
+      };
+      expect(getTextDocs(docs)).toBe('Paragraph 1\n\nParagraph 2');
+    });
+
+    it('starts multiline tag content on the line after the tag name', () => {
+      docs = {
+        text: 'Main text',
+        tags: [
+          { name: 'example', text: 'a();\r\n  b();' },
+          { name: 'since', text: '5.0.0' },
+        ],
+      };
+      expect(getTextDocs(docs)).toBe('Main text\n@example\na();\n  b();\n@since 5.0.0');
+    });
+
+    it('keeps tag content on one line when a line would start with "@"', () => {
+      docs = {
+        text: 'Main text',
+        tags: [{ name: 'default', text: "`\n@Component({ tag: 'a' })\nclass A {}`" }],
+      };
+      expect(getTextDocs(docs)).toBe("Main text\n@default ` @Component({ tag: 'a' }) class A {}`");
     });
 
     it('filters out internal tags and escapes "*/" in text and tags', () => {

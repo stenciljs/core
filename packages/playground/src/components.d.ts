@@ -15,7 +15,8 @@ export { PreviewInput, PreviewResult } from "./components/stencil-playground-pre
 export namespace Components {
     interface StencilPlayground {
         /**
-          * A Monaco theme for the editor (Monaco's `IStandaloneThemeData` shape). Defaults to Monaco's `vs-dark`. Monaco has one theme per page, so the last playground to set one wins.
+          * A Monaco theme for the editor (Monaco's `IStandaloneThemeData` shape). Defaults to Monaco's
+          * `vs-dark`. Monaco has one theme per page, so the last playground to set one wins.
          */
         "editorTheme"?: PlaygroundEditorTheme;
         /**
@@ -24,7 +25,9 @@ export namespace Components {
          */
         "files": PlaygroundFile[];
         /**
-          * `auto` puts the editor and preview side by side, and stacks them when the playground is narrower than 640px. `stacked` always puts the preview under the editor, and sizes the editor to fit its code.
+          * `auto` puts the editor and preview side by side, and stacks them when the playground is
+          * narrower than 640px. `stacked` always puts the preview under the editor, and sizes the
+          * editor to fit its code.
           * @default 'auto'
          */
         "layout": 'auto' | 'stacked';
@@ -49,7 +52,16 @@ export namespace Components {
     }
     interface StencilPlaygroundPreview {
         /**
-          * @default {     files: [],     indexHtml: null,     vdomSignals: false,     signalBacking: false,     globalScriptPath: null,     globalStylePaths: [],     injectedGlobalStyles: '',   }
+          * @default
+          * {
+          *     files: [],
+          *     indexHtml: null,
+          *     vdomSignals: false,
+          *     signalBacking: false,
+          *     globalScriptPath: null,
+          *     globalStylePaths: [],
+          *     injectedGlobalStyles: '',
+          *   }
          */
         "input": PreviewInput;
     }
@@ -114,7 +126,8 @@ declare global {
 declare namespace LocalJSX {
     interface StencilPlayground {
         /**
-          * A Monaco theme for the editor (Monaco's `IStandaloneThemeData` shape). Defaults to Monaco's `vs-dark`. Monaco has one theme per page, so the last playground to set one wins.
+          * A Monaco theme for the editor (Monaco's `IStandaloneThemeData` shape). Defaults to Monaco's
+          * `vs-dark`. Monaco has one theme per page, so the last playground to set one wins.
          */
         "editorTheme"?: PlaygroundEditorTheme;
         /**
@@ -123,7 +136,9 @@ declare namespace LocalJSX {
          */
         "files"?: PlaygroundFile[];
         /**
-          * `auto` puts the editor and preview side by side, and stacks them when the playground is narrower than 640px. `stacked` always puts the preview under the editor, and sizes the editor to fit its code.
+          * `auto` puts the editor and preview side by side, and stacks them when the playground is
+          * narrower than 640px. `stacked` always puts the preview under the editor, and sizes the
+          * editor to fit its code.
           * @default 'auto'
          */
         "layout"?: 'auto' | 'stacked';
@@ -151,7 +166,16 @@ declare namespace LocalJSX {
     }
     interface StencilPlaygroundPreview {
         /**
-          * @default {     files: [],     indexHtml: null,     vdomSignals: false,     signalBacking: false,     globalScriptPath: null,     globalStylePaths: [],     injectedGlobalStyles: '',   }
+          * @default
+          * {
+          *     files: [],
+          *     indexHtml: null,
+          *     vdomSignals: false,
+          *     signalBacking: false,
+          *     globalScriptPath: null,
+          *     globalStylePaths: [],
+          *     injectedGlobalStyles: '',
+          *   }
          */
         "input"?: PreviewInput;
         "onPreviewResult"?: (event: StencilPlaygroundPreviewCustomEvent<PreviewResult>) => void;

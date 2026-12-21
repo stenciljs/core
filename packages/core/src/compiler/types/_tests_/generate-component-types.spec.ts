@@ -245,6 +245,41 @@ describe('generateComponentTypes', () => {
     });
   });
 
+  describe('member JSDoc', () => {
+    it('keeps line breaks and paragraphs in a prop doc block', () => {
+      const cmpMeta: ComponentCompilerMeta = {
+        ...stubComponentCompilerMeta(),
+        tagName: 'my-cmp',
+        properties: [
+          {
+            ...stubComponentCompilerProperty(),
+            name: 'value',
+            docs: {
+              text: 'First paragraph.\n\nSecond paragraph.',
+              tags: [{ name: 'example', text: '<my-cmp value="a" />\n<my-cmp value="b" />' }],
+            },
+          },
+        ],
+      };
+
+      const result = generateComponentTypes(cmpMeta, {}, false);
+
+      expect(result.component).toContain(
+        [
+          '        /**',
+          '          * First paragraph.',
+          '          *',
+          '          * Second paragraph.',
+          '          * @example',
+          '          * <my-cmp value="a" />',
+          '          * <my-cmp value="b" />',
+          '         */',
+          '        "value": ',
+        ].join('\n'),
+      );
+    });
+  });
+
   describe('form-associated attributes', () => {
     it('should add name, disabled, and form attributes to JSX for form-associated components', () => {
       const cmpMeta: ComponentCompilerMeta = {

@@ -118,32 +118,43 @@ export const generatePreamble = (config: d.ValidatedConfig): string => {
   return preambleComment.join('\n');
 };
 
+/**
+ * Get the text of a JSDoc comment, with its tags, to write into a generated doc block. Line breaks
+ * are kept (as `\n`), so paragraphs and multiline content such as `@example` code survive.
+ * Multiline tag content starts on the line after the tag name.
+ * @param docs the compiled JS docs
+ * @returns the doc text, or an empty string if there are no docs
+ */
 export function getTextDocs(docs: d.CompilerJsDoc | undefined | null) {
   if (docs == null) {
     return '';
   }
 
-  const mainText = escapeWithPattern(
-    docs.text.replace(LINE_BREAK_REGEX, ' '),
-    /\*\//,
-    '*\\/',
-    true,
-  );
+  const mainText = escapeWithPattern(toDocText(docs.text), /\*\//, '*\\/', true);
 
   const tags = docs.tags
     .filter((tag) => tag.name !== 'internal')
     .map((tag) => {
-      const tagText = escapeWithPattern(
-        (tag.text || '').replace(LINE_BREAK_REGEX, ' '),
-        /\*\//,
-        '*\\/',
-        true,
-      );
-      return `@${tag.name} ${tagText}`;
+      const tagText = escapeWithPattern(toDocText(tag.text || ''), /\*\//, '*\\/', true);
+      return tagText.includes('\n') ? `@${tag.name}\n${tagText}` : `@${tag.name} ${tagText}`;
     });
 
   return [mainText, ...tags].join('\n').trim();
 }
+
+/**
+ * Normalize the line breaks of JSDoc text to `\n`. A doc block line that starts with `@` is read as
+ * a new tag, so text with such a line (e.g. a generated `@default` holding a decorator) is kept on
+ * one line instead.
+ * @param text the JSDoc text
+ * @returns the text to write into a doc block
+ */
+const toDocText = (text: string) => {
+  const lines = text.split(LINE_BREAK_REGEX);
+  return lines.some((line, i) => i > 0 && line.trimStart().startsWith('@'))
+    ? lines.join(' ')
+    : lines.join('\n');
+};
 
 /**
  * Adds a doc block to a string
