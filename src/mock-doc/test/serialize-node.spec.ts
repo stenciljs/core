@@ -25,6 +25,45 @@ describe('serializeNodeToHtml', () => {
     expect(html).toBe(`<div><span>var </span><b> value </b><span> =</span><code>     88     </code>;</div>`);
   });
 
+  it('keep a no-break space at the edge of a text node and in a text node of its own', () => {
+    const elm = doc.createElement('div');
+
+    elm.innerHTML = `<p>&nbsp;Hi&nbsp;</p><span>&nbsp;</span><p>Price:&nbsp;<b>5</b></p><p> &nbsp; a &nbsp; </p>`;
+
+    const html = serializeNodeToHtml(elm);
+    expect(html).toBe(`<p>&nbsp;Hi&nbsp;</p><span>&nbsp;</span><p>Price:&nbsp;<b>5</b></p><p> &nbsp; a &nbsp; </p>`);
+    expect(elm.innerHTML).toBe(html);
+  });
+
+  it('keep a no-break space at the edge of a text node and in a text node of its own, pretty', () => {
+    const elm = doc.createElement('div');
+
+    elm.innerHTML = `<p>&nbsp;Hi&nbsp;</p><span>&nbsp;</span>`;
+
+    const html = serializeNodeToHtml(elm, { prettyHtml: true });
+    expect(html).toBe(`<p>\n  &nbsp;Hi&nbsp;\n</p>\n<span>\n  &nbsp;\n</span>`);
+  });
+
+  it('keep the Unicode spaces that are not HTML whitespace at the edge of a text node', () => {
+    const elm = doc.createElement('div');
+
+    elm.appendChild(doc.createElement('p')).appendChild(doc.createTextNode('\u3000a\u2003'));
+    elm.appendChild(doc.createElement('p')).appendChild(doc.createTextNode('\ufeff'));
+
+    const html = serializeNodeToHtml(elm);
+    expect(html).toBe(`<p>\u3000a\u2003</p><p>\ufeff</p>`);
+  });
+
+  it('keep a Unicode space that is not HTML whitespace at the edge of the whole output', () => {
+    const elm = doc.createElement('div');
+    elm.appendChild(doc.createTextNode('\u3000a\u2003'));
+    expect(serializeNodeToHtml(elm)).toBe(`\u3000a\u2003`);
+
+    const padded = doc.createElement('div');
+    padded.appendChild(doc.createTextNode(' \n a \t'));
+    expect(serializeNodeToHtml(padded)).toBe('a');
+  });
+
   it('do not add extra indentation when pretty print <pre><code>', () => {
     const elm = doc.createElement('div');
 
