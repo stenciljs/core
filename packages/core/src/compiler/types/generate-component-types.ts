@@ -256,11 +256,9 @@ function generateElementInterfaceWithConflictResolution(
       let docBlock = '';
       if (method.jsdoc) {
         docBlock =
-          [
-            `        /**`,
-            ...method.jsdoc.split('\n').map((line) => '          * ' + line),
-            `         */`,
-          ].join('\n') + '\n';
+          [`        /**`, ...method.jsdoc.split('\n').map(toDocBlockLine), `         */`].join(
+            '\n',
+          ) + '\n';
       }
       return `${docBlock}        "${method.name}"${optional}: ${method.type};`;
     })
@@ -293,7 +291,7 @@ const attributesToMultiLineString = (
     .reduce((fullList, type) => {
       if (type.jsdoc) {
         fullList.push(`        /**`);
-        fullList.push(...type.jsdoc.split('\n').map((line) => '          * ' + line));
+        fullList.push(...type.jsdoc.split('\n').map(toDocBlockLine));
         fullList.push(`         */`);
       }
       const optional = jsxAttributes ? !type.required : type.optional;
@@ -304,3 +302,10 @@ const attributesToMultiLineString = (
 
   return attributesStr !== '' ? `${attributesStr}\n` : '';
 };
+
+/**
+ * Format a line of a member's JSDoc text as a line of its doc block in `components.d.ts`
+ * @param line the line of JSDoc text
+ * @returns the doc block line, without trailing whitespace for an empty line
+ */
+const toDocBlockLine = (line: string) => (line ? `          * ${line}` : '          *');

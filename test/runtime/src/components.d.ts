@@ -400,7 +400,8 @@ export namespace Components {
          */
         "baseOnlyProp": string;
         /**
-          * Duplicate method - same name as base, should override Component version should be called, not base version
+          * Duplicate method - same name as base, should override
+          * Component version should be called, not base version
          */
         "duplicateMethod": () => Promise<string>;
         /**
@@ -1096,11 +1097,13 @@ export namespace Components {
      */
     interface ShadowDomClosed {
         /**
-          * Method to check if styles are applied correctly. Returns the computed background color of the internal div.
+          * Method to check if styles are applied correctly.
+          * Returns the computed background color of the internal div.
          */
         "getInternalBackgroundColor": () => Promise<string>;
         /**
-          * Method to verify internal shadow DOM access works. Returns the text content of the internal div.
+          * Method to verify internal shadow DOM access works.
+          * Returns the text content of the internal div.
          */
         "getInternalText": () => Promise<string>;
     }
