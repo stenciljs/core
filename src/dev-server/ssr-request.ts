@@ -1,4 +1,4 @@
-import { catchError, isFunction, isString } from '@utils';
+import { catchError, escapeHtml, isFunction, isString } from '@utils';
 import type { ServerResponse } from 'http';
 import path from 'path';
 
@@ -214,7 +214,7 @@ function getSsrHydrateOptions(devServerConfig: d.DevServerConfig, serverCtx: d.D
   return opts;
 }
 
-function getSsrErrorContent(diagnostics: d.Diagnostic[]) {
+export function getSsrErrorContent(diagnostics: d.Diagnostic[]) {
   return `<!doctype html>
 <html>
 <head>
@@ -227,13 +227,15 @@ function getSsrErrorContent(diagnostics: d.Diagnostic[]) {
 </head>
 <body>
   <h1>SSR Dev Error</h1>
-  ${diagnostics.map(
-    (diagnostic) => `
+  ${diagnostics
+    .map(
+      (diagnostic) => `
   <p>
-    ${diagnostic.messageText}
+    ${escapeHtml(diagnostic.messageText)}
   </p>
   `,
-  )}
+    )
+    .join('')}
 </body>
 </html>`;
 }
