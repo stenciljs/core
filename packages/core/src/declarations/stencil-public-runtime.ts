@@ -660,6 +660,21 @@ export type TagTransformer = (tag: string) => string;
 export declare function setTagTransformer(transformer: TagTransformer): void;
 
 /**
+ * Gets the tag transformer set via `setTagTransformer`. Libraries that share a runtime can use it to
+ * compose with a transformer installed by another library, instead of replacing it:
+ * ```ts
+ * const previous = getTagTransformer();
+ * setTagTransformer((tag) => {
+ *   if (tag.startsWith('my-')) return `new-${tag}`;
+ *   return previous ? previous(tag) : tag;
+ * });
+ * ```
+ *
+ * @returns the current tag transformer, or `undefined` if none is set
+ */
+export declare function getTagTransformer(): TagTransformer | undefined;
+
+/**
  * Transforms a tag name using a transformer set via `setTagTransformer`
  *
  * @param tag - the tag to transform e.g. `my-tag`

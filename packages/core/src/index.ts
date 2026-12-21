@@ -20,6 +20,7 @@ export {
   getElement,
   getShadowRoot,
   getMode,
+  getTagTransformer,
   getRenderingRef,
   h,
   Host,

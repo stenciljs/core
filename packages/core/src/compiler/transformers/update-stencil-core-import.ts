@@ -122,6 +122,7 @@ const KEEP_IMPORTS = new Set([
   'getMode',
   'getRenderingRef',
   'getShadowRoot',
+  'getTagTransformer',
   'h',
   'jsx',
   'jsxs',

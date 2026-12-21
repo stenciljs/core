@@ -36,6 +36,7 @@ export {
   Mixin,
   ReactiveControllerHost,
   getRenderingRef,
+  getTagTransformer,
   setTagTransformer,
   transformTag,
 } from '../runtime';

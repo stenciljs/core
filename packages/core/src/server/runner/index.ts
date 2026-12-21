@@ -4,7 +4,11 @@ export { streamToString } from './render-stream';
 export { resetReusableWindows } from './reusable-window';
 export { resetSsrDocData } from './window-initialize';
 
-import { setTagTransformer as setRuntimeTagTransformer, transformTag } from '../../runtime';
+import {
+  getTagTransformer,
+  setTagTransformer as setRuntimeTagTransformer,
+  transformTag,
+} from '../../runtime';
 import { resetReusableWindows } from './reusable-window';
 
 /**
@@ -22,4 +26,4 @@ function setTagTransformerForSsr(transformer: Parameters<typeof setRuntimeTagTra
   setRuntimeTagTransformer(transformer);
   resetReusableWindows();
 }
-export { setTagTransformerForSsr as setTagTransformer, transformTag };
+export { getTagTransformer, setTagTransformerForSsr as setTagTransformer, transformTag };

@@ -145,6 +145,12 @@ export type TagTransformer = (tag: string) => string;
 export declare function setTagTransformer(transformer: TagTransformer): void;
 
 /**
+ * Get the installed tag transformer (\`undefined\` if none is set), e.g. to compose with a
+ * transformer another library installed instead of replacing it.
+ */
+export declare function getTagTransformer(): TagTransformer | undefined;
+
+/**
  * Pass a tag name through the installed tag transformer (returns it unchanged if none is set).
  * Useful for framework wrappers and imperative code that creates components by tag name.
  */
@@ -209,6 +215,12 @@ export type TagTransformer = (tag: string) => string;
  * Useful for namespacing (e.g. \`my-button\` → \`acme-button\`) in multi-library pages.
  */
 export declare const setTagTransformer: (transformer: TagTransformer) => void;
+
+/**
+ * Get the installed tag transformer (\`undefined\` if none is set), e.g. to compose with a
+ * transformer another library installed instead of replacing it.
+ */
+export declare const getTagTransformer: () => TagTransformer | undefined;
 
 /**
  * Pass a tag name through the installed tag transformer (returns it unchanged if none is set).

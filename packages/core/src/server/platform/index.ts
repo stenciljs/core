@@ -253,6 +253,7 @@ export {
   registerSideEffectStyleTarget,
   setMode,
   setNonce,
+  getTagTransformer,
   setTagTransformer,
   setValue,
   transformTag,
