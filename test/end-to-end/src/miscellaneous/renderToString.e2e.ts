@@ -191,4 +191,17 @@ describe('renderToString', () => {
     expect(html).not.toContain('head-style');
     expect(html).toContain('<div>body content</div>');
   });
+
+  it('keeps element identity when rendering a fragment', async () => {
+    let shadowHostIsElement: boolean | undefined;
+    await renderToString('<dsd-listen-cmp></dsd-listen-cmp>', {
+      fullDocument: false,
+      serializeShadowRoot: true,
+      afterHydrate(document) {
+        const elm = document.querySelector('dsd-listen-cmp');
+        shadowHostIsElement = elm.shadowRoot?.host === elm;
+      },
+    });
+    expect(shadowHostIsElement).toBe(true);
+  });
 });
