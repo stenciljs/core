@@ -9,6 +9,7 @@ import {
   hasHtmlChanges,
   hasScriptChanges,
   hasStyleChanges,
+  isUnchangedMarkdownFile,
   isWatchIgnorePath,
   scriptsAdded,
   scriptsDeleted,
@@ -236,7 +237,9 @@ export const createWatchBuild = async (
         recentlyBuiltFiles.has(filePath) &&
         Date.now() - lastBuildFinishedAt < DUPLICATE_EVENT_COOLDOWN_MS;
       const isDuplicateMidBuild = isBuilding && currentlyBuildingFiles.has(filePath);
-      if (isDuplicateOfRecentBuild || isDuplicateMidBuild) {
+      // e.g. a readme Stencil itself just wrote: rebuilding would only write the same docs again
+      const isUnchangedDocs = isUnchangedMarkdownFile(config, compilerCtx, filePath);
+      if (isDuplicateOfRecentBuild || isDuplicateMidBuild || isUnchangedDocs) {
         config.logger.debug(
           `WATCH_BUILD::fs_event_change suppressed duplicate - type=${eventKind}, path=${filePath}`,
         );
