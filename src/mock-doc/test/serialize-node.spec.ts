@@ -428,6 +428,17 @@ describe('serializeNodeToHtml', () => {
       );
     });
 
+    it('does not include component styles added to the head when fullDocument is false', () => {
+      const parsed = parseHtmlToDocument('<style>.fragment{color:red}</style><div>fragment</div>', doc);
+      const cmpStyle = parsed.createElement('style');
+      cmpStyle.setAttribute('sty-id', 'sc-my-cmp');
+      cmpStyle.textContent = '.sc-my-cmp{color:blue}';
+      parsed.head.appendChild(cmpStyle);
+      expect(serializeNodeToHtml(parsed, { fullDocument: false })).toBe(
+        '<style>.fragment{color:red}</style><div>fragment</div>',
+      );
+    });
+
     it('does not include other head elements when fullDocument is false', () => {
       const parsed = parseHtmlToDocument('<meta name="x" content="y"><div>fragment</div>', doc);
       expect(serializeNodeToHtml(parsed, { fullDocument: false })).toBe('<div>fragment</div>');

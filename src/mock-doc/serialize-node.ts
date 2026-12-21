@@ -1,6 +1,7 @@
 import {
   CONTENT_REF_ID,
   HYDRATE_ID,
+  HYDRATED_STYLE_ID,
   ORG_LOCATION_ID,
   SLOT_NODE_ID,
   TEXT_NODE_ID,
@@ -9,7 +10,7 @@ import {
 import { cloneAttributes } from './attribute';
 import { NODE_TYPES } from './constants';
 import { type MockDocument } from './document';
-import { type MockNode } from './node';
+import { type MockElement, type MockNode } from './node';
 
 /**
  * Set default values for serialization options.
@@ -80,17 +81,22 @@ export function serializeNodeToHtml(elm: Node | MockNode, serializationOptions: 
   return renderedNode.trim();
 }
 
-/*
- * Collects `<script>` and `<style>` elements from the document's head.
- * The HTML parser moves tags found at the top of a fragment into the head,
+/**
+ * The HTML parser moves `<script>` / `<style>` tags at the top of a fragment into `<head>`,
  * so fragment serialization (`fullDocument: false`) has to emit them again.
+ * Component styles (`sty-id`) are excluded: hydrate returns those separately in `results.styles`.
+ * @param doc the document being serialized
+ * @returns the fragment's own `<script>` and `<style>` elements from `<head>`
  */
-function getHeadFragmentNodes(doc: MockDocument): Node[] {
+function getHeadFragmentNodes(doc: MockDocument) {
   if (!doc.head) {
     return [];
   }
   return Array.from(doc.head.childNodes).filter(
-    (node) => node.nodeType === NODE_TYPES.ELEMENT_NODE && /^(?:script|style)$/i.test(node.nodeName),
+    (node) =>
+      node.nodeType === NODE_TYPES.ELEMENT_NODE &&
+      /^(?:script|style)$/i.test(node.nodeName) &&
+      !(node as MockElement).hasAttribute(HYDRATED_STYLE_ID),
   );
 }
 
