@@ -179,8 +179,8 @@ describe('renderToString', () => {
       /^<script>window\.initFragment\(\);<\/script><style>\.fragment\{color:red\}<\/style><link rel="stylesheet" href="fragment\.css"><scoped-car-list /,
     );
     // the fragment's own style is in the html, not returned as a component style
-    expect(styles.some((style) => style.content?.includes('.fragment{'))).toBe(false);
-    expect(styles.some((style) => style.id === 'sc-scoped-car-list')).toBe(true);
+    expect(styles.some((style: { content?: string }) => style.content?.includes('.fragment{'))).toBe(false);
+    expect(styles.some((style: { id?: string }) => style.id === 'sc-scoped-car-list')).toBe(true);
   });
 
   it('only renders the body of a full document when fullDocument is false', async () => {
@@ -197,7 +197,7 @@ describe('renderToString', () => {
     await renderToString('<dsd-listen-cmp></dsd-listen-cmp>', {
       fullDocument: false,
       serializeShadowRoot: true,
-      afterHydrate(document) {
+      afterHydrate(document: Document) {
         const elm = document.querySelector('dsd-listen-cmp');
         shadowHostIsElement = elm.shadowRoot?.host === elm;
       },
