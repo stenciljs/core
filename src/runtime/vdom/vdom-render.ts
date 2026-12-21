@@ -123,12 +123,12 @@ const createElm = (oldParentVNode: d.VNode, newParentVNode: d.VNode, childIndex:
     ) as any;
 
     // add css classes, attrs, props, listeners, etc.
-    // a <foreignObject> is itself an SVG element, so its own attributes must be
-    // set while still in SVG mode. only its children are HTML content
     if (BUILD.vdomAttribute) {
       updateElement(null, newVNode, isSvgMode);
     }
 
+    // a <foreignObject> is itself an SVG element, so its own attributes are set
+    // in SVG mode (above). only its children are HTML content
     if (BUILD.svg && isSvgMode && newVNode.$tag$ === 'foreignObject') {
       isSvgMode = false;
     }
@@ -777,7 +777,7 @@ export const patch = (oldVNode: d.VNode, newVNode: d.VNode, isInitialRender = fa
       if (isSvgMode && tag === 'svg') {
         // Only reset the SVG context when we're exiting <svg> element
         isSvgMode = false;
-      } else if (elm.tagName === 'foreignObject') {
+      } else if (tag === 'foreignObject') {
         // Reenter SVG context when we're exiting <foreignObject> element so
         // that its following siblings are still treated as SVG elements
         isSvgMode = true;
