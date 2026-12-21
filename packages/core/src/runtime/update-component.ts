@@ -74,15 +74,17 @@ export const attachToAncestor = (hostRef: d.HostRef, ancestorComponent?: d.HostE
     !hostRef.$onRenderResolve$ &&
     ancestorComponent['s-p']
   ) {
-    const index = ancestorComponent['s-p'].push(
-      new Promise(
-        (r) =>
-          (hostRef.$onRenderResolve$ = () => {
-            ancestorComponent['s-p'].splice(index - 1, 1);
-            r();
-          }),
-      ),
-    );
+    const childrenPromises = ancestorComponent['s-p'];
+    const promise = new Promise<void>((resolve) => {
+      hostRef.$onRenderResolve$ = () => {
+        const index = childrenPromises.indexOf(promise);
+        if (index > -1) {
+          childrenPromises.splice(index, 1);
+        }
+        resolve();
+      };
+    });
+    childrenPromises.push(promise);
     // Resolved by `markFirstConnected` once this component's real `connectedCallback` fires.
     if (ancestorComponent['s-pc']) {
       ancestorComponent['s-pc'].push(ensureFirstConnectPromise(hostRef));

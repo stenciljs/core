@@ -304,4 +304,60 @@ test.describe('renderToString API', () => {
       expect(result).toContain('border: 3px solid purple');
     });
   });
+
+  test.describe('fragments', () => {
+    test('keeps leading script, style and link tags of a fragment in place', async () => {
+      const { html, styles } = await renderToString(
+        `<script>window.initFragment();</script><style>.fragment{color:red}</style><link rel="stylesheet" href="fragment.css"><scoped-car-list cars=${JSON.stringify([vento, beetle])}></scoped-car-list>`,
+        { fullDocument: false, serializeShadowRoot: false, prettyHtml: false },
+      );
+      expect(html).toContain(
+        '<script>window.initFragment();</script><style>.fragment{color:red}</style><link rel="stylesheet" href="fragment.css"><scoped-car-list ',
+      );
+      // the fragment's own style is in the html, not returned as a component style
+      expect(
+        styles.some((style: { content?: string }) => style.content?.includes('.fragment{')),
+      ).toBe(false);
+    });
+
+    test('only renders the body of a full document when fullDocument is false', async () => {
+      const { html } = await renderToString(
+        `<!doctype html><html><head><style>.head-style{color:red}</style></head><body><div>body content</div></body></html>`,
+        { fullDocument: false, prettyHtml: false },
+      );
+      expect(html).not.toContain('head-style');
+      expect(html).toContain('<div>body content</div>');
+    });
+
+    test('keeps element identity when rendering a fragment', async () => {
+      let shadowHostIsElement: boolean | undefined;
+      await renderToString('<dsd-listen-cmp></dsd-listen-cmp>', {
+        fullDocument: false,
+        serializeShadowRoot: true,
+        afterSsr(document: Document) {
+          const elm = document.querySelector('dsd-listen-cmp')!;
+          shadowHostIsElement = elm.shadowRoot?.host === elm;
+        },
+      });
+      expect(shadowHostIsElement).toBe(true);
+    });
+
+    test('retargets a composed lifecycle event to the shadow host during server rendering', async () => {
+      const { html, diagnostics } = await renderToString('<dsd-listen-cmp></dsd-listen-cmp>', {
+        beforeSsr(document: Document) {
+          const host = document.querySelector('dsd-listen-cmp')!;
+          host.addEventListener('slot-ready', (event: Event) => {
+            host.setAttribute('data-from-host', String(event.target === host));
+            host.setAttribute('data-source', (event.composedPath()[0] as Element).localName);
+          });
+        },
+        clientSsrAnnotations: false,
+        fullDocument: false,
+        serializeShadowRoot: true,
+      });
+      expect(diagnostics).toEqual([]);
+      expect(html).toContain('data-from-host="true"');
+      expect(html).toContain('data-source="slot"');
+    });
+  });
 });

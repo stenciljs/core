@@ -190,13 +190,32 @@ export const runPluginTransforms = async (
   return transformResults;
 };
 
-export const runPluginTransformsEsmImports = async (
+interface EsmTransformResults {
+  code: string;
+  id: string;
+  map: string | undefined;
+  diagnostics: d.Diagnostic[];
+  dependencies: string[];
+}
+
+const esmTransformCachePerBuild = new WeakMap<
+  d.BuildCtx,
+  Map<string, Promise<EsmTransformResults>>
+>();
+
+const cloneEsmTransformResults = (results: EsmTransformResults): EsmTransformResults => ({
+  ...results,
+  diagnostics: [...results.diagnostics],
+  dependencies: [...results.dependencies],
+});
+
+const executePluginTransformsEsmImports = async (
   config: d.ValidatedConfig,
   compilerCtx: d.CompilerCtx,
   buildCtx: d.BuildCtx,
   code: string,
   id: string,
-) => {
+): Promise<EsmTransformResults> => {
   const pluginCtx: PluginCtx = {
     config: config,
     sys: config.sys,
@@ -205,13 +224,13 @@ export const runPluginTransformsEsmImports = async (
     diagnostics: [],
   };
 
-  const transformResults = {
+  const transformResults: EsmTransformResults = {
     code,
     id,
-    map: undefined as string | undefined,
-    diagnostics: [] as d.Diagnostic[],
-    dependencies: [] as string[],
-  } satisfies PluginTransformResults;
+    map: undefined,
+    diagnostics: [],
+    dependencies: [],
+  };
 
   const isRawCssFile = id.toLowerCase().endsWith('.css');
   if (isRawCssFile) {
@@ -295,4 +314,49 @@ export const runPluginTransformsEsmImports = async (
   }
 
   return transformResults;
+};
+
+/**
+ * Run Stencil's plugin transform pipeline on an ESM-imported asset (such as a component
+ * stylesheet). Results are deduplicated per `(id, code)` for the lifetime of a single
+ * `buildCtx` so multiple output targets and components sharing a stylesheet do not
+ * re-run preprocessors like Sass or PostCSS redundantly within the same build.
+ *
+ * @param config a user-supplied Stencil configuration
+ * @param compilerCtx the current compiler context
+ * @param buildCtx the current build context
+ * @param code the source text to transform
+ * @param id the normalized file path of the asset
+ * @returns the transformed code, id, diagnostics, and dependency file paths
+ */
+export const runPluginTransformsEsmImports = async (
+  config: d.ValidatedConfig,
+  compilerCtx: d.CompilerCtx,
+  buildCtx: d.BuildCtx,
+  code: string,
+  id: string,
+): Promise<EsmTransformResults> => {
+  let buildCache = esmTransformCachePerBuild.get(buildCtx);
+  if (!buildCache) {
+    buildCache = new Map();
+    esmTransformCachePerBuild.set(buildCtx, buildCache);
+  }
+
+  const cacheKey = `${id}\0${code}`;
+  let pending = buildCache.get(cacheKey);
+  if (!pending) {
+    const cache = buildCache;
+    pending = executePluginTransformsEsmImports(config, compilerCtx, buildCtx, code, id).then(
+      (results) => {
+        if (results.diagnostics.length > 0) {
+          cache.delete(cacheKey);
+        }
+        return results;
+      },
+    );
+    cache.set(cacheKey, pending);
+    pending.catch(() => cache.delete(cacheKey));
+  }
+
+  return cloneEsmTransformResults(await pending);
 };

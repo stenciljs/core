@@ -85,7 +85,7 @@ export function serializeNodeToHtml(
     serializeToBuffer(children[i], opts, output, out);
   }
 
-  return out.html.trim();
+  return trimHtmlWhitespace(out.html);
 }
 
 const shadowRootTag = 'mock:shadow-root';
@@ -311,7 +311,8 @@ function serializeToBuffer(
           (childNodes.length === 0 ||
             (childNodes.length === 1 &&
               childNodes[0].nodeType === NODE_TYPES.TEXT_NODE &&
-              childNodes[0].nodeValue?.trim() === '') ||
+              typeof childNodes[0].nodeValue === 'string' &&
+              trimHtmlWhitespace(childNodes[0].nodeValue) === '') ||
             hasOnlyRemovedComments(childNodes, opts))
         ) {
           out.html += '\n';
@@ -336,7 +337,8 @@ function serializeToBuffer(
           if (
             childNodeLength === 1 &&
             childNodes[0].nodeType === NODE_TYPES.TEXT_NODE &&
-            (typeof childNodes[0].nodeValue !== 'string' || childNodes[0].nodeValue.trim() === '')
+            (typeof childNodes[0].nodeValue !== 'string' ||
+              trimHtmlWhitespace(childNodes[0].nodeValue) === '')
           ) {
             // skip over empty text nodes
           } else if (hasOnlyRemovedComments(childNodes, opts)) {
@@ -411,7 +413,7 @@ function serializeToBuffer(
     let textContent = node.nodeValue;
 
     if (typeof textContent === 'string') {
-      const trimmedTextContent = textContent.trim();
+      const trimmedTextContent = trimHtmlWhitespace(textContent);
       if (trimmedTextContent === '') {
         // this text node is whitespace only
         if (isWithinWhitespaceSensitive(node)) {
@@ -482,7 +484,10 @@ function serializeToBuffer(
             // this text node is going into a normal element and html can be escaped
             if (opts.prettyHtml && !isWithinWhitespaceSensitiveNode) {
               // pretty print the text node
-              out.html += escapeString(textContent.replace(/\s\s+/g, ' ').trim(), false);
+              out.html += escapeString(
+                trimHtmlWhitespace(textContent.replace(HTML_WHITESPACE_RUN_REGEX, ' ')),
+                false,
+              );
               output.currentLineWidth += textContentLength;
             } else {
               // not pretty printing the text node
@@ -491,22 +496,22 @@ function serializeToBuffer(
               } else {
                 // this element is not a whitespace sensitive one, like <pre> or <code> so
                 // any whitespace at the start and end can be cleaned up to just be one space
-                if (/\s/.test(textContent.charAt(0))) {
-                  textContent = ' ' + textContent.trimStart();
+                if (isHtmlWhitespace(textContent.charCodeAt(0))) {
+                  textContent = ' ' + trimHtmlWhitespace(textContent, true, false);
                 }
 
                 textContentLength = textContent.length;
                 if (textContentLength > 1) {
-                  if (/\s/.test(textContent.charAt(textContentLength - 1))) {
+                  if (isHtmlWhitespace(textContent.charCodeAt(textContentLength - 1))) {
                     if (
                       opts.approximateLineWidth &&
                       opts.approximateLineWidth > 0 &&
                       output.currentLineWidth + textContentLength > opts.approximateLineWidth
                     ) {
-                      textContent = textContent.trimEnd() + '\n';
+                      textContent = trimHtmlWhitespace(textContent, false, true) + '\n';
                       output.currentLineWidth = 0;
                     } else {
-                      textContent = textContent.trimEnd() + ' ';
+                      textContent = trimHtmlWhitespace(textContent, false, true) + ' ';
                     }
                   }
                 }
@@ -558,6 +563,7 @@ const NBSP_REGEX = /\u00a0/g;
 const DOUBLE_QUOTE_REGEX = /"/g;
 const LT_REGEX = /</g;
 const GT_REGEX = />/g;
+const HTML_WHITESPACE_RUN_REGEX = /[ \t\n\f\r]{2,}/g;
 const CAN_REMOVE_ATTR_QUOTES = /^[^ \t\n\f\r"'`=<>/\\-]+$/;
 
 function getTagName(element: Element) {
@@ -570,6 +576,38 @@ function getTagName(element: Element) {
 
 const ATTR_NEEDS_ESCAPE = /[&\u00a0"]/;
 const TEXT_NEEDS_ESCAPE = /[&\u00a0<>]/;
+
+/**
+ * Determine whether a character code is HTML whitespace: a space, tab, line feed, form feed or carriage return.
+ * Unlike `\s` and `String.prototype.trim`, this leaves a no-break space (U+00A0) and the other Unicode
+ * spaces alone, because they do not collapse when HTML is rendered.
+ *
+ * @param code a UTF-16 character code
+ * @returns whether or not the code is HTML whitespace
+ */
+function isHtmlWhitespace(code: number) {
+  return code === 0x20 || code === 0x09 || code === 0x0a || code === 0x0c || code === 0x0d;
+}
+
+/**
+ * Remove HTML whitespace from the start and/or the end of a string, see {@link isHtmlWhitespace}.
+ *
+ * @param str the string to trim
+ * @param start whether or not to trim the start of the string
+ * @param end whether or not to trim the end of the string
+ * @returns the trimmed string
+ */
+function trimHtmlWhitespace(str: string, start = true, end = true) {
+  let from = 0;
+  let to = str.length;
+  while (start && from < to && isHtmlWhitespace(str.charCodeAt(from))) {
+    from++;
+  }
+  while (end && to > from && isHtmlWhitespace(str.charCodeAt(to - 1))) {
+    to--;
+  }
+  return str.slice(from, to);
+}
 
 function escapeString(str: string, attrMode: boolean) {
   if (!(attrMode ? ATTR_NEEDS_ESCAPE : TEXT_NEEDS_ESCAPE).test(str)) {
@@ -643,7 +681,7 @@ function hasOnlyRemovedComments(childNodes: NodeList, opts: SerializeNodeToHtmlO
       hasRemovedComment = true;
     } else if (
       childNode.nodeType !== NODE_TYPES.TEXT_NODE ||
-      (typeof childNode.nodeValue === 'string' && childNode.nodeValue.trim() !== '')
+      (typeof childNode.nodeValue === 'string' && trimHtmlWhitespace(childNode.nodeValue) !== '')
     ) {
       return false;
     }

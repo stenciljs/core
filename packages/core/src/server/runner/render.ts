@@ -30,6 +30,27 @@ import { initializeWindow } from './window-initialize';
 
 const NOOP = () => {};
 
+const FULL_DOCUMENT_REGEX = /^\s*<(?:!doctype|html|head|body)[\s>]/i;
+
+/**
+ * Fragments (`fullDocument: false`) are wrapped in an explicit `<body>`. Parsed bare, leading
+ * `<script>`, `<style>`, `<link>` etc. would be moved into `<head>`, which a fragment doesn't output.
+ * Input that is itself a full document is parsed as is.
+ *
+ * The result must be parsed into a window before its custom elements are defined (e.g. by the
+ * `MockWindow` constructor): html parsed into a window with a registry (e.g. via `innerHTML`)
+ * creates custom elements as proxies, which breaks identity checks such as `elm.shadowRoot.host === elm`.
+ * @param html the html to render
+ * @param fullDocument whether the output is a full document
+ * @returns the html to parse into a window
+ */
+function getDocumentHtml(html: string, fullDocument: boolean | undefined) {
+  if (fullDocument !== false || FULL_DOCUMENT_REGEX.test(html)) {
+    return html;
+  }
+  return `<html><head></head><body>${html}</body></html>`;
+}
+
 /**
  * Render into the long-lived window for this render's `serializeShadowRoot` mode, once any
  * earlier render using that window has finished. See the `reuseWindow` option.
@@ -49,7 +70,7 @@ function renderInReusableWindow(
 
   const run = async (): Promise<SsrResults> => {
     try {
-      await render(getReusableWindow(html, key), opts, results);
+      await render(getReusableWindow(getDocumentHtml(html, opts.fullDocument), key), opts, results);
     } catch (e) {
       // the window may be in an unknown state: start the next render with a new one
       discardReusableWindow(key);
@@ -127,7 +148,7 @@ export function ssrDocument(doc: any | string, options?: SsrDocumentOptions): Pr
     try {
       opts.destroyWindow = true;
       opts.destroyDocument = true;
-      win = new MockWindow(doc);
+      win = new MockWindow(getDocumentHtml(doc, opts.fullDocument));
       return render(win, opts, results).then(() => results);
     } catch (e) {
       if (win && win.close) {
