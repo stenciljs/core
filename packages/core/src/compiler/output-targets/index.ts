@@ -1,5 +1,6 @@
 import type * as d from '@stencil/core';
 
+import { hasDocsChanges } from '../fs-watch/fs-watch-rebuild';
 import { outputCollection } from './collection';
 import { outputCopy } from './copy/output-copy';
 import { outputLazy } from './dist-lazy/lazy-output';
@@ -96,12 +97,12 @@ export const generateOutputTargets = async (
     outputWww(config, compilerCtx, buildCtx),
 
     // Types, docs and custom outputs are metadata-derived; skip when nothing script/style changed.
+    // Docs also read the components' readme and usage markdown files.
+    ...(needsBundlerRebuild || hasDocsChanges(config, buildCtx)
+      ? [outputDocs(config, compilerCtx, buildCtx)]
+      : []),
     ...(needsBundlerRebuild
-      ? [
-          outputDocs(config, compilerCtx, buildCtx),
-          outputTypes(config, compilerCtx, buildCtx),
-          outputCustom(config, compilerCtx, buildCtx),
-        ]
+      ? [outputTypes(config, compilerCtx, buildCtx), outputCustom(config, compilerCtx, buildCtx)]
       : []),
   ]);
 

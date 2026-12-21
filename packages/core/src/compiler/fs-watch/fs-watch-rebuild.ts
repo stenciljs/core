@@ -109,6 +109,60 @@ export const hasStyleChanges = (buildCtx: d.BuildCtx): boolean =>
   buildCtx.filesChanged.some(hasStyleExt);
 
 /**
+ * Markdown extensions. A component's `readme.md` and `usage/*.md` files are inputs of the docs
+ * output targets.
+ */
+const MARKDOWN_EXT = ['md', 'markdown'];
+
+/**
+ * Helper to check if a filepath has a markdown extension
+ *
+ * @param filePath a file path
+ * @returns whether the filepath has a markdown extension or not
+ */
+const hasMarkdownExt = (filePath: string): boolean => {
+  const ext = getExt(filePath);
+
+  return ext ? MARKDOWN_EXT.includes(ext) : false;
+};
+
+/**
+ * Returns true if any markdown file under `srcDir` changed, such as a component's readme or
+ * usage docs, so the docs output targets need to be generated again.
+ * @param config the Stencil configuration
+ * @param buildCtx the current build context
+ * @returns whether or not there are markdown changes under srcDir
+ */
+export const hasDocsChanges = (config: d.ValidatedConfig, buildCtx: d.BuildCtx): boolean => {
+  const srcDirPrefix = config.srcDir + '/';
+  return buildCtx.filesChanged.some((f) => f.startsWith(srcDirPrefix) && hasMarkdownExt(f));
+};
+
+/**
+ * Check whether a markdown file on disk has the same content as the copy of it in the compiler's
+ * in-memory file system. This is the case when Stencil wrote the file itself (e.g. a readme
+ * written by the `docs-readme` output target), or when the file was saved without any change.
+ * @param config the Stencil configuration
+ * @param compilerCtx the compiler context
+ * @param filePath the path of the changed file
+ * @returns `true` if the file is a markdown file whose content is unchanged, `false` otherwise
+ */
+export const isUnchangedMarkdownFile = (
+  config: d.ValidatedConfig,
+  compilerCtx: d.CompilerCtx,
+  filePath: string,
+): boolean => {
+  if (!hasMarkdownExt(filePath)) {
+    return false;
+  }
+  const inMemoryFile = compilerCtx.fs.getItem(filePath);
+  if (!inMemoryFile.exists || !isString(inMemoryFile.fileText)) {
+    return false;
+  }
+  return config.sys.readFileSync(filePath) === inMemoryFile.fileText;
+};
+
+/**
  * Returns true if any HTML file under `srcDir` changed.
  * HTML outside srcDir (e.g. test fixtures) has no effect on compiled output.
  * @param config the Stencil configuration
