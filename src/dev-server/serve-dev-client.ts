@@ -25,8 +25,19 @@ export async function serveDevClient(
     if (isInitialDevServerLoad(req.pathname)) {
       req.filePath = path.join(devServerConfig.devServerDir, 'templates', 'initial-load.html');
     } else {
-      const staticFile = req.pathname.replace(DEV_SERVER_URL + '/', '');
-      req.filePath = path.join(devServerConfig.devServerDir, 'static', staticFile);
+      const staticDir = path.join(devServerConfig.devServerDir, 'static');
+      // treat '\' as a separator too so the check below works on every platform
+      const staticFile = req.pathname.replace(DEV_SERVER_URL + '/', '').replace(/\\/g, '/');
+      req.filePath = path.join(staticDir, staticFile);
+
+      const relativeToStatic = path.relative(staticDir, req.filePath);
+      if (
+        relativeToStatic === '..' ||
+        relativeToStatic.startsWith('..' + path.sep) ||
+        path.isAbsolute(relativeToStatic)
+      ) {
+        return serverCtx.serve404(req, res, 'serveDevClient outside static dir');
+      }
     }
 
     try {
