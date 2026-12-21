@@ -1,3 +1,4 @@
+import { escapeHtml } from '@utils';
 import type { ServerResponse } from 'http';
 import path from 'path';
 
@@ -72,9 +73,9 @@ async function getFiles(sys: d.CompilerSystem, baseUrl: URL, dirItemNames: strin
     .map((item) => {
       return `
         <li class="${item.isDirectory ? 'directory' : 'file'}">
-          <a href="${item.pathname}">
+          <a href="${escapeHtml(item.pathname)}">
             <span class="icon"></span>
-            <span>${item.name}</span>
+            <span>${escapeHtml(item.name)}</span>
           </a>
         </li>`;
     })
@@ -101,7 +102,7 @@ async function getDirectoryItems(sys: d.CompilerSystem, baseUrl: URL, dirFilePat
 }
 
 function getTitle(pathName: string) {
-  return pathName;
+  return escapeHtml(pathName);
 }
 
 function getName(pathName: string) {
@@ -114,9 +115,9 @@ function getName(pathName: string) {
     dirs
       .map((dir, index) => {
         url += dir + '/';
-        const text = index === 0 ? `~` : dir;
+        const text = index === 0 ? `~` : escapeHtml(dir);
 
-        return `<a href="${url}">${text}</a>`;
+        return `<a href="${escapeHtml(url)}">${text}</a>`;
       })
       .join('<span>/</span>') + '<span>/</span>'
   );

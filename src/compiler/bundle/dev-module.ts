@@ -1,5 +1,5 @@
 import { generatePreamble, join, relative } from '@utils';
-import { basename, dirname } from 'path';
+import { basename, dirname, isAbsolute } from 'path';
 import { OutputOptions, rollup } from 'rollup';
 
 import type * as d from '../../declarations';
@@ -22,6 +22,11 @@ export const compilerRequest = async (
     content: '',
     status: 404,
   };
+
+  if (!config.devServer?.experimentalDevModules) {
+    results.content = `/* dev modules are disabled */`;
+    return results;
+  }
 
   try {
     const parsedUrl = parseDevModuleUrl(config, data.path);
@@ -151,7 +156,7 @@ const writeCachedFile = async (config: d.ValidatedConfig, results: d.CompilerReq
   }
 };
 
-const parseDevModuleUrl = (config: d.ValidatedConfig, u: string) => {
+export const parseDevModuleUrl = (config: d.ValidatedConfig, u: string) => {
   const parsedUrl: ParsedDevModuleUrl = {
     nodeModuleId: null,
     nodeModuleVersion: null,
@@ -168,10 +173,12 @@ const parseDevModuleUrl = (config: d.ValidatedConfig, u: string) => {
       parsedUrl.nodeModuleId = decodeURIComponent(splt[0]);
       parsedUrl.nodeModuleVersion = decodeURIComponent(splt[1]);
 
-      parsedUrl.nodeResolvedPath = url.searchParams.get('p');
-      if (parsedUrl.nodeResolvedPath) {
-        parsedUrl.nodeResolvedPath = decodeURIComponent(parsedUrl.nodeResolvedPath);
-        parsedUrl.nodeResolvedPath = join(config.rootDir, parsedUrl.nodeResolvedPath);
+      const p = url.searchParams.get('p');
+      if (p) {
+        const resolvedPath = join(config.rootDir, decodeURIComponent(p));
+        if (isProjectNodeModuleFile(config.rootDir, resolvedPath)) {
+          parsedUrl.nodeResolvedPath = resolvedPath;
+        }
       }
     }
   }
@@ -179,14 +186,31 @@ const parseDevModuleUrl = (config: d.ValidatedConfig, u: string) => {
   return parsedUrl;
 };
 
-const getDevModuleCachePath = (config: d.ValidatedConfig, parsedUrl: ParsedDevModuleUrl) => {
-  return join(
-    config.cacheDir,
-    `dev_module_${parsedUrl.nodeModuleId}_${parsedUrl.nodeModuleVersion}_${DEV_MODULE_CACHE_BUSTER}.log`,
-  );
+/**
+ * Dev modules are only bundled from JS files in a `node_modules` folder under the project root.
+ *
+ * @param rootDir the project root
+ * @param filePath the resolved path to check
+ * @returns whether the path can be bundled as a dev module
+ */
+export const isProjectNodeModuleFile = (rootDir: string, filePath: string) => {
+  const relPath = relative(rootDir, filePath);
+  // the bundler drops anything after `?` or `#` when it loads a file
+  if (isAbsolute(relPath) || /[?#\0]/.test(relPath) || !/\.m?js$/.test(relPath)) {
+    return false;
+  }
+  const dirs = relPath.split('/').slice(0, -1);
+  return dirs[0] !== '..' && dirs.includes('node_modules');
 };
 
-interface ParsedDevModuleUrl {
+export const getDevModuleCachePath = (config: d.ValidatedConfig, parsedUrl: ParsedDevModuleUrl) => {
+  // encoded so a scoped id like `@scope/pkg` stays one file name
+  const id = encodeURIComponent(parsedUrl.nodeModuleId);
+  const version = encodeURIComponent(parsedUrl.nodeModuleVersion);
+  return join(config.cacheDir, `dev_module_${id}_${version}_${DEV_MODULE_CACHE_BUSTER}.log`);
+};
+
+export interface ParsedDevModuleUrl {
   nodeModuleId: string;
   nodeModuleVersion: string;
   nodeResolvedPath: string;

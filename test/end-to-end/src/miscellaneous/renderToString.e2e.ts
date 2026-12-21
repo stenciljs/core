@@ -169,4 +169,26 @@ describe('renderToString', () => {
     expect(styles[0].content).toContain('.sc-scoped-car-list-h{display:block;');
     expect(styles[1].content).toContain('.video-js {');
   });
+
+  it('keeps leading script, style and link tags of a fragment in place', async () => {
+    const { html, styles } = await renderToString(
+      `<script>window.initFragment();</script><style>.fragment{color:red}</style><link rel="stylesheet" href="fragment.css"><scoped-car-list cars=${JSON.stringify([vento, beetle])}></scoped-car-list>`,
+      { fullDocument: false, serializeShadowRoot: false, prettyHtml: false },
+    );
+    expect(html).toMatch(
+      /^<script>window\.initFragment\(\);<\/script><style>\.fragment\{color:red\}<\/style><link rel="stylesheet" href="fragment\.css"><scoped-car-list /,
+    );
+    // the fragment's own style is in the html, not returned as a component style
+    expect(styles.some((style) => style.content?.includes('.fragment{'))).toBe(false);
+    expect(styles.some((style) => style.id === 'sc-scoped-car-list')).toBe(true);
+  });
+
+  it('only renders the body of a full document when fullDocument is false', async () => {
+    const { html } = await renderToString(
+      `<!doctype html><html><head><style>.head-style{color:red}</style></head><body><div>body content</div></body></html>`,
+      { fullDocument: false, prettyHtml: false },
+    );
+    expect(html).not.toContain('head-style');
+    expect(html).toContain('<div>body content</div>');
+  });
 });

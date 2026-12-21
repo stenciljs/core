@@ -46,7 +46,16 @@ export function getDevServerClientUrl(devServerConfig: d.DevServerConfig, host: 
     port = null;
   }
 
-  return getBrowserUrl(protocol ?? devServerConfig.protocol, address, port, devServerConfig.basePath, c.DEV_SERVER_URL);
+  const forwardedProtocol = protocol?.split(',')[0].replace(/:/g, '').trim().toLowerCase();
+  const isWebProtocol = forwardedProtocol === 'http' || forwardedProtocol === 'https';
+
+  return getBrowserUrl(
+    isWebProtocol ? forwardedProtocol : devServerConfig.protocol,
+    address,
+    port,
+    devServerConfig.basePath,
+    c.DEV_SERVER_URL,
+  );
 }
 
 export function getContentType(filePath: string) {
