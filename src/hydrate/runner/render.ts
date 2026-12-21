@@ -61,9 +61,13 @@ export function renderToString(
 const FULL_DOCUMENT_REGEX = /^\s*<(?:!doctype|html|head|body)[\s>]/i;
 
 /**
- * Fragments (`fullDocument: false`) are parsed as body content. Parsed as a document, leading
+ * Fragments (`fullDocument: false`) are wrapped in an explicit `<body>`. Parsed bare, leading
  * `<script>`, `<style>`, `<link>` etc. would be moved into `<head>`, which a fragment doesn't output.
- * Input that is itself a full document is still parsed as one.
+ * Input that is itself a full document is parsed as is.
+ *
+ * Parsing must happen in the `MockWindow` constructor: html parsed into an existing window
+ * (e.g. via `innerHTML`) creates custom elements as proxies, which breaks identity checks
+ * such as `elm.shadowRoot.host === elm`.
  * @param html the html to render
  * @param fullDocument whether the output is a full document
  * @returns a window containing the parsed html
@@ -72,9 +76,7 @@ function createWindowFromString(html: string, fullDocument: boolean | undefined)
   if (fullDocument !== false || FULL_DOCUMENT_REGEX.test(html)) {
     return new MockWindow(html);
   }
-  const win = new MockWindow();
-  win.document.body.innerHTML = html;
-  return win;
+  return new MockWindow(`<html><head></head><body>${html}</body></html>`);
 }
 
 export function hydrateDocument(doc: any | string, options?: HydrateDocumentOptions): Promise<HydrateResults>;
