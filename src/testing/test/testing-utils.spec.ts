@@ -1,8 +1,11 @@
+import type * as d from '@stencil/core/internal';
+import { mockLoadConfigInit } from '@stencil/core/testing';
 import path from 'path';
 
+import { validateConfig } from '../../compiler/config/validate-config';
 import { createInMemoryFs, InMemoryFileSystem } from '../../compiler/sys/in-memory-fs';
 import { createTestingSystem } from '../testing-sys';
-import { expectFilesDoNotExist, expectFilesExist } from '../testing-utils';
+import { expectFilesDoNotExist, expectFilesExist, getAppScriptUrl, getAppStyleUrl } from '../testing-utils';
 
 describe('testing-utils', () => {
   const MOCK_FILE_PATH = path.join('mock', 'file', 'path', 'to', 'file.ts');
@@ -109,6 +112,53 @@ describe('testing-utils', () => {
 -${MOCK_FILE_PATH}`;
 
       expect(() => expectFilesDoNotExist(fs, [MOCK_FILE_PATH])).toThrow(expectedErrorMessage);
+    });
+  });
+
+  describe('app urls', () => {
+    const getValidatedConfig = (userConfig: d.Config) =>
+      validateConfig(
+        { rootDir: path.resolve('/project'), namespace: 'my-app', globalStyle: 'src/global/app.css', ...userConfig },
+        mockLoadConfigInit(),
+      ).config;
+
+    it('points at the www build directory', () => {
+      const config = getValidatedConfig({ outputTargets: [{ type: 'www' }] });
+
+      expect(getAppScriptUrl(config, 'http://localhost:3333/')).toBe('http://localhost:3333/build/my-app.esm.js');
+      expect(getAppStyleUrl(config, 'http://localhost:3333/')).toBe('http://localhost:3333/build/my-app.css');
+    });
+
+    it('does not repeat the baseUrl of the www output target', () => {
+      const config = getValidatedConfig({ outputTargets: [{ type: 'www', baseUrl: '/docs' }] });
+
+      // the browser url of the dev server already ends with the base path
+      expect(config.devServer.basePath).toBe('/docs/');
+      expect(getAppScriptUrl(config, 'http://localhost:3333/docs/')).toBe(
+        'http://localhost:3333/docs/build/my-app.esm.js',
+      );
+      expect(getAppStyleUrl(config, 'http://localhost:3333/docs/')).toBe('http://localhost:3333/docs/build/my-app.css');
+    });
+
+    it('is relative to a custom dev server root', () => {
+      const config = getValidatedConfig({
+        devServer: { root: 'www', basePath: '/' },
+        outputTargets: [{ type: 'www', baseUrl: '/docs' }],
+      });
+
+      expect(getAppScriptUrl(config, 'http://localhost:3333/')).toBe('http://localhost:3333/docs/build/my-app.esm.js');
+    });
+
+    it('points at the dist esm directory when there is no www output target', () => {
+      const config = getValidatedConfig({ outputTargets: [{ type: 'dist' }] });
+
+      expect(getAppScriptUrl(config, 'http://localhost:3333/')).toBe('http://localhost:3333/dist/my-app/my-app.esm.js');
+    });
+
+    it('is relative to a custom dev server root when there is no www output target', () => {
+      const config = getValidatedConfig({ devServer: { root: 'dist' }, outputTargets: [{ type: 'dist' }] });
+
+      expect(getAppScriptUrl(config, 'http://localhost:3333/')).toBe('http://localhost:3333/my-app/my-app.esm.js');
     });
   });
 });
