@@ -30,6 +30,20 @@ describe('selector', () => {
     expect(p.closest('div#my-id')).toBe(null);
   });
 
+  it('finds elements whose class attribute spans several lines', () => {
+    const doc = new MockDocument(`
+      <div id="a" class="one
+        two
+          three"></div>
+      <div id="b" class="two"></div>
+    `);
+
+    expect(doc.querySelectorAll('.one').map((elm: MockElement) => elm.id)).toEqual(['a']);
+    expect(doc.querySelectorAll('.two').map((elm: MockElement) => elm.id)).toEqual(['a', 'b']);
+    expect(doc.querySelectorAll('div.one.three').map((elm: MockElement) => elm.id)).toEqual(['a']);
+    expect(doc.querySelector('.three').id).toBe('a');
+  });
+
   it('matches, tag/class/id', () => {
     const elm = new MockElement(null, 'h1');
     elm.classList.add('my-class');

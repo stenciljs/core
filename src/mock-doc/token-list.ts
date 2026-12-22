@@ -78,10 +78,7 @@ function validateToken(token: string) {
 function getItems(elm: HTMLElement, attr: string) {
   const value = elm.getAttribute(attr);
   if (typeof value === 'string' && value.length > 0) {
-    return value
-      .trim()
-      .split(' ')
-      .filter((c) => c.length > 0);
+    return value.split(/[ \t\n\f\r]+/).filter((c) => c.length > 0);
   }
   return [];
 }
