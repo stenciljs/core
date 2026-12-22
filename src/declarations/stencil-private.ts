@@ -120,6 +120,7 @@ export interface BuildFeatures {
   vdomText: boolean;
   vdomXlink: boolean;
   slotRelocation: boolean;
+  slotRelocationSelect: boolean;
 
   // elements
   slot: boolean;
