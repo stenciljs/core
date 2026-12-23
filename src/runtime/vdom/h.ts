@@ -13,6 +13,14 @@ import { isComplexType } from '../../utils/helpers';
 
 import type * as d from '../../declarations';
 
+/**
+ * Set on every VNode `newVNode` creates. `h()` only takes an object child as a
+ * VNode when it has this key, so a plain object with VNode fields renders
+ * nothing. `Symbol.for` shares the key across Stencil runtimes on one page;
+ * VNodes from a runtime without it are dropped.
+ */
+export const VNODE = /*@__PURE__*/ Symbol.for('stencil.vnode');
+
 // export function h(nodeName: string | d.FunctionalComponent, vnodeData: d.PropsType, child?: d.ChildType): d.VNode;
 // export function h(nodeName: string | d.FunctionalComponent, vnodeData: d.PropsType, ...children: d.ChildType[]): d.VNode;
 export const h = (nodeName: any, vnodeData: any, ...children: d.ChildType[]): d.VNode => {
@@ -34,7 +42,7 @@ export const h = (nodeName: any, vnodeData: any, ...children: d.ChildType[]): d.
       } else if (child != null && typeof child !== 'boolean') {
         if ((simple = typeof nodeName !== 'function' && !isComplexType(child))) {
           child = String(child);
-        } else if (typeof nodeName !== 'function' && child.$flags$ === undefined) {
+        } else if (typeof nodeName !== 'function' && !child[VNODE]) {
           // not a primitive and not a VNode - drop it
           if (BUILD.isDev) {
             consoleDevError(`vNode passed as children has unexpected type.
@@ -120,13 +128,14 @@ Empty objects can also be the cause, look for JSX comments that became objects.`
  * @returns a newly-minted virtual DOM node
  */
 export const newVNode = (tag: string, text: string) => {
-  const vnode: d.VNode = {
+  const vnode: d.VNode & { [VNODE]: 1 } = {
     $flags$: 0,
     $tag$: tag,
     // Normalize undefined to null to prevent rendering "undefined" as text
     $text$: text ?? null,
     $elm$: null,
     $children$: null,
+    [VNODE]: 1,
   };
   if (BUILD.vdomAttribute) {
     vnode.$attrs$ = null;
@@ -164,19 +173,24 @@ const vdomFnUtils: d.FunctionalUtilities = {
 
 /**
  * Convert a {@link d.VNode} to a {@link d.ChildNode} in order to present a
- * friendlier public interface (hence, 'convertToPublic').
+ * friendlier public interface (hence, 'convertToPublic'). Objects that are not
+ * runtime VNodes become empty child nodes; `utils.map` drops them unless the
+ * callback fills them in.
  *
  * @param node the virtual DOM node to convert
- * @returns a converted child node
+ * @returns a converted child node, or an empty node when an object child is not a VNode
  */
-const convertToPublic = (node: d.VNode): d.ChildNode => ({
-  vattrs: node.$attrs$,
-  vchildren: node.$children$,
-  vkey: node.$key$,
-  vname: node.$name$,
-  vtag: node.$tag$,
-  vtext: node.$text$,
-});
+const convertToPublic = (node: d.VNode): d.ChildNode =>
+  (node as { [VNODE]?: 1 })?.[VNODE]
+    ? {
+        vattrs: node.$attrs$,
+        vchildren: node.$children$,
+        vkey: node.$key$,
+        vname: node.$name$,
+        vtag: node.$tag$,
+        vtext: node.$text$,
+      }
+    : {};
 
 /**
  * Convert a {@link d.ChildNode} back to an equivalent {@link d.VNode} in
@@ -185,7 +199,7 @@ const convertToPublic = (node: d.VNode): d.ChildNode => ({
  * involved making it 'private' again (hence, `convertToPrivate`).
  *
  * @param node the child node to convert
- * @returns a converted virtual DOM node
+ * @returns a converted virtual DOM node, or `null` when the node has no tag, text or children
  */
 const convertToPrivate = (node: d.ChildNode): d.VNode => {
   if (typeof node.vtag === 'function') {
@@ -200,6 +214,10 @@ const convertToPrivate = (node: d.ChildNode): d.VNode => {
     }
 
     return h(node.vtag, vnodeData, ...(node.vchildren || []));
+  }
+
+  if (node.vtag == null && node.vtext == null && node.vchildren == null) {
+    return null;
   }
 
   const vnode = newVNode(node.vtag as any, node.vtext);

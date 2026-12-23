@@ -1,7 +1,7 @@
 import { setTagTransformer } from '@platform';
 
 import type * as d from '../../../declarations';
-import { h, newVNode } from '../h';
+import { h, newVNode, VNODE as VNODE_KEY } from '../h';
 
 describe('h()', () => {
   describe('tag transformer', () => {
@@ -306,6 +306,69 @@ describe('h()', () => {
     expect(vnode.$children$).toBe(null);
   });
 
+  describe('VNode-shaped objects', () => {
+    const vnodeShaped = () => ({
+      $flags$: 0,
+      $tag$: 'b',
+      $text$: null as string,
+      $elm$: null as any,
+      $children$: null as any,
+      $attrs$: { class: 'from-object' },
+    });
+
+    it('should use the shared stencil.vnode symbol as the marker key', () => {
+      expect(VNODE_KEY).toBe(Symbol.for('stencil.vnode'));
+    });
+
+    it('should not render a plain object with VNode fields', () => {
+      const vnode = h('a', null, vnodeShaped() as any);
+      expect(vnode.$children$).toBe(null);
+    });
+
+    it('should not render a VNode-shaped object parsed from JSON', () => {
+      const vnode = h('a', null, JSON.parse(JSON.stringify(vnodeShaped())));
+      expect(vnode.$children$).toBe(null);
+    });
+
+    it('should render a VNode from h() next to a VNode-shaped object', () => {
+      const child = h('b', null);
+      const vnode = h('a', null, vnodeShaped() as any, child);
+      expect(vnode.$children$).toEqual([child]);
+    });
+
+    it('should render a VNode from newVNode()', () => {
+      const child = newVNode('b', null);
+      const vnode = h('a', null, child);
+      expect(vnode.$children$[0]).toBe(child);
+    });
+
+    it('should not turn a VNode-shaped child into a VNode through utils.map', () => {
+      const FunctionalCmp: d.FunctionalComponent = (_props, children, utils) =>
+        h('div', null, ...utils.map(children, (c) => c));
+      const vnode = h(FunctionalCmp, null, vnodeShaped() as any);
+      expect(vnode.$children$).toBe(null);
+    });
+
+    it('should drop a string child of a functional component through utils.map', () => {
+      const FunctionalCmp: d.FunctionalComponent = (_props, children, utils) =>
+        h('div', null, ...utils.map(children, (c) => c));
+      const vnode = h(FunctionalCmp, null, 'text');
+      expect(vnode.$children$).toBe(null);
+    });
+
+    it('should keep text-only and children-only VNodes through utils.map', () => {
+      const FunctionalCmp: d.FunctionalComponent = (_props, children, utils) =>
+        h('div', null, ...utils.map(children, (c) => c));
+      const fragment = newVNode(null, null);
+      fragment.$children$ = [newVNode(null, 'inner')];
+      const vnode = h(FunctionalCmp, null, newVNode(null, 'text'), fragment);
+      expect(vnode.$children$.length).toBe(2);
+      expect(vnode.$children$[0].$text$).toBe('text');
+      expect(vnode.$children$[1].$tag$).toBe(null);
+      expect(vnode.$children$[1].$children$[0].$text$).toBe('inner');
+    });
+  });
+
   it('should ignore a non-VNode complex value in between simple children', () => {
     const vnode = h('a', null, 'one', new Date() as any, 'two');
     expect(vnode.$children$.length).toBe(1);
@@ -328,6 +391,7 @@ describe('h()', () => {
         $children$: [newVNode(null, 'Str1')],
         $elm$: null,
         $flags$: 0,
+        [VNODE_KEY]: 1,
         $key$: null,
         $name$: null,
         $tag$: 'b',
@@ -390,6 +454,7 @@ describe('h()', () => {
       expect(vnode).toEqual({
         $elm$: null,
         $flags$: 0,
+        [VNODE_KEY]: 1,
         $attrs$: { id: 'fn-cmp' },
         $children$: [newVNode(null, 'fn-cmp')],
         $key$: null,
@@ -422,6 +487,7 @@ describe('h()', () => {
             {
               $elm$: null,
               $flags$: 0,
+              [VNODE_KEY]: 1,
               $attrs$: null,
               $children$: null,
               $key$: null,
@@ -463,6 +529,7 @@ describe('h()', () => {
         {
           $elm$: null,
           $flags$: 0,
+          [VNODE_KEY]: 1,
           $attrs$: {
             class: 'my-class',
             id: 'blue',
@@ -476,6 +543,7 @@ describe('h()', () => {
         {
           $elm$: null,
           $flags$: 0,
+          [VNODE_KEY]: 1,
           $attrs$: {
             class: 'my-class',
           },
@@ -505,12 +573,14 @@ describe('h()', () => {
       expect(vnode).toEqual([
         {
           $flags$: 0,
+          [VNODE_KEY]: 1,
           $tag$: 'article',
           $text$: null,
           $elm$: null,
           $children$: [
             {
               $flags$: 0,
+              [VNODE_KEY]: 1,
               $tag$: 'p',
               $text$: null,
               $elm$: null,
@@ -526,6 +596,7 @@ describe('h()', () => {
         },
         {
           $flags$: 0,
+          [VNODE_KEY]: 1,
           $tag$: 'span',
           $text$: null,
           $elm$: null,
