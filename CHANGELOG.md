@@ -1,3 +1,26 @@
+## 🤓 [4.45.8](https://github.com/stenciljs/core/compare/v4.45.7...v4.45.8) (2026-12-23)
+
+
+### Bug Fixes
+
+* **build:** rebuild when component docs change in watch mode with --docs ([#7082](https://github.com/stenciljs/core/issues/7082)) ([b58e0db](https://github.com/stenciljs/core/commit/b58e0db34e57b718c6b6d9fa1c930c31d47707f2)), closes [#3578](https://github.com/stenciljs/core/issues/3578)
+* **hydrate:** keep a fragment's leading script/style tags with `fullDocument: false` ([#7125](https://github.com/stenciljs/core/issues/7125)) ([25a605a](https://github.com/stenciljs/core/commit/25a605a361c4cc6a24fb7850250ba48ce0bd1d47))
+* **hydrate:** keep element identity when rendering fragments ([#7128](https://github.com/stenciljs/core/issues/7128)) ([743fe19](https://github.com/stenciljs/core/commit/743fe19975f495d213a972875e4893942750e765))
+* **mock-doc:** call disconnectedCallback on elements in shadow roots ([#7102](https://github.com/stenciljs/core/issues/7102)) ([7e01895](https://github.com/stenciljs/core/commit/7e01895876eba6431a3ed1b0de921690f2c0906a))
+* **mock-doc:** getElementsByClassName matches all of the given class names ([#7079](https://github.com/stenciljs/core/issues/7079)) ([5badb50](https://github.com/stenciljs/core/commit/5badb50f5bb2416a97b6f794ee168f0394e51ea4))
+* **mock-doc:** keep no-break spaces in text ([#7067](https://github.com/stenciljs/core/issues/7067)) ([3c2ab8f](https://github.com/stenciljs/core/commit/3c2ab8fe9222b74588e8d421817261dce27aa286)), closes [#7066](https://github.com/stenciljs/core/issues/7066)
+* **mock-doc:** retarget composed events during server rendering ([beaf32a](https://github.com/stenciljs/core/commit/beaf32a698d33a63cb5d83ca9f836701f74e96d0))
+* **mock-doc:** split class and part tokens on any ASCII whitespace ([#7084](https://github.com/stenciljs/core/issues/7084)) ([f8dd473](https://github.com/stenciljs/core/commit/f8dd473f9660c122e53513eb80f4767385276a6b))
+* **runtime:** keep svg context after patching a `<foreignObject>` ([#7063](https://github.com/stenciljs/core/issues/7063)) ([73bed49](https://github.com/stenciljs/core/commit/73bed4938c1ee2c2b18e800119f119492f795735))
+* **runtime:** look up child render promise by reference before splicing ([#7120](https://github.com/stenciljs/core/issues/7120)) ([0ad1c60](https://github.com/stenciljs/core/commit/0ad1c6002169abe2fcafa1e77c3147e1e391afdf))
+
+
+### Performance Improvements
+
+* **compiler:** dedupe ESM transforms per build ([#7117](https://github.com/stenciljs/core/issues/7117)) ([4c2450a](https://github.com/stenciljs/core/commit/4c2450a266e903a4164c7e38bc186265a67032de)), closes [#7116](https://github.com/stenciljs/core/issues/7116)
+
+
+
 ## 🏕 [4.45.7](https://github.com/stenciljs/core/compare/v4.45.6...v4.45.7) (2026-12-18)
 
 
