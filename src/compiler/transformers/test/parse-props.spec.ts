@@ -1623,4 +1623,20 @@ describe('parse props', () => {
       },
     ]);
   });
+
+  it.each(['string', 'number', 'boolean', 'any'])(
+    'should have no attribute for a %s prop with attribute: null',
+    (type) => {
+      const t = transpileModule(`
+      @Component({tag: 'cmp-a'})
+      export class CmpA {
+        @Prop({ attribute: null }) someProp: ${type};
+      }
+    `);
+
+      expect(t.property?.name).toBe('someProp');
+      expect(t.property?.attribute).toBeUndefined();
+      expect(t.outputText).not.toContain('some-prop');
+    },
+  );
 });

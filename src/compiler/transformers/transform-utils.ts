@@ -358,6 +358,10 @@ export const objectLiteralToObjectMap = (
             val = false;
             break;
 
+          case ts.SyntaxKind.NullKeyword:
+            val = null;
+            break;
+
           case ts.SyntaxKind.Identifier:
             const escapedText = (propAssignment.initializer as ts.Identifier).escapedText;
             if (escapedText === 'String') {
