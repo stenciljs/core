@@ -214,6 +214,61 @@ describe('attributes', () => {
     });
   });
 
+  describe('attribute names', () => {
+    const invalidNames = [
+      'a"b c>',
+      'a b',
+      'a\tb',
+      'a\nb',
+      'a\fb',
+      'a\rb',
+      'a\0b',
+      'a/b',
+      'a>b',
+      'a=b',
+      '=x',
+      '',
+    ];
+
+    it.each(invalidNames)('setAttribute drops the invalid name %j', (name) => {
+      const div = doc.createElement('div');
+      div.setAttribute(name, 'v');
+      div.setAttribute('data-x', '1');
+
+      expect(div.hasAttribute(name)).toBe(false);
+      expect(div.attributes.length).toBe(1);
+      expect(div.hasAttribute('data-x')).toBe(true);
+    });
+
+    it.each(invalidNames)('setAttributeNS drops the invalid name %j', (name) => {
+      const div = doc.createElement('div');
+      div.setAttributeNS(null, name, 'v');
+
+      expect(div.attributes.length).toBe(0);
+    });
+
+    it('keeps valid names that browsers accept', () => {
+      const div = doc.createElement('div');
+      div.setAttribute('data-x', '1');
+      div.setAttribute('@click', '2');
+      div.setAttribute(':p', '3');
+
+      const names = (elm: MockElement) => Array.from(elm.attributes).map((attr) => attr.name);
+      expect(names(div)).toEqual(['data-x', '@click', ':p']);
+
+      const container = doc.createElement('div');
+      container.innerHTML = '<div data-x="1" @click="2" :p="3"></div>';
+      expect(names(container.firstElementChild as MockElement)).toEqual(['data-x', '@click', ':p']);
+    });
+
+    it('toggleAttribute returns false for an invalid name', () => {
+      const div = doc.createElement('div');
+
+      expect(div.toggleAttribute('a b')).toBe(false);
+      expect(div.attributes.length).toBe(0);
+    });
+  });
+
   function testNsAttributes(element: MockHTMLElement) {
     element.setAttributeNS('tEst', 'viewBox', '1');
     element.setAttributeNS('tEst', 'viewbox', '2');

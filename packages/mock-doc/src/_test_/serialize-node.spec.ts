@@ -452,7 +452,7 @@ describe('serializeNodeToHtml', () => {
     expect(html).toBe(`<button type="submit" id="btn">Text</button>`);
   });
 
-  it('do not escape scripts', () => {
+  it('do not entity-escape script text', () => {
     const elm = doc.createElement('script');
     elm.innerHTML = `if (true && false) { console.log('hi); }`;
     const html = serializeNodeToHtml(elm, { outerHtml: true });
@@ -533,6 +533,455 @@ describe('serializeNodeToHtml', () => {
 
       const html = serializeNodeToHtml(elm);
       expect(html).toBe(`<p style="background-image: url(&quot;a.png?x=1&amp;y=2&quot;);"></p>`);
+    });
+  });
+
+  describe('attribute names', () => {
+    it('drops a name starting with `=` after an attribute written without a value', () => {
+      const div = doc.createElement('div');
+      div.setAttribute('allowfullscreen', '');
+      div.setAttribute('data-a', '');
+      const attr = doc.createAttribute('=x');
+      attr.value = '" data-y="1';
+      div.attributes.setNamedItem(attr);
+
+      const html = serializeNodeToHtml(div, {
+        outerHtml: true,
+        removeBooleanAttributeQuotes: true,
+        removeEmptyAttributes: true,
+      });
+      expect(html).not.toContain('data-y');
+
+      const container = doc.createElement('div');
+      container.innerHTML = html;
+      expect(container.firstElementChild.hasAttribute('data-y')).toBe(false);
+    });
+
+    it('drops a parsed attribute whose name starts with `=`', () => {
+      const container = doc.createElement('div');
+      container.innerHTML = '<div =x data-a="1"></div>';
+
+      const div = container.firstElementChild;
+      expect(div.attributes.length).toBe(1);
+      expect(serializeNodeToHtml(container)).toBe('<div data-a="1"></div>');
+    });
+
+    it('serializes a custom namespace attribute by its qualified name', () => {
+      const div = doc.createElement('div');
+      div.setAttributeNS('urn:x" data-y="1', 'p:a', 'v');
+
+      const html = serializeNodeToHtml(div, { outerHtml: true });
+      expect(html).toBe('<div p:a="v"></div>');
+    });
+
+    it('serializes an unprefixed custom namespace attribute by its local name', () => {
+      const div = doc.createElement('div');
+      div.setAttributeNS('urn:x', 'a', 'v');
+
+      expect(serializeNodeToHtml(div, { outerHtml: true })).toBe('<div a="v"></div>');
+    });
+
+    it('skips an invalid name added through the attribute map when serializing', () => {
+      const div = doc.createElement('div');
+      const attr = doc.createAttribute('a"b c>');
+      attr.value = 'v';
+      div.attributes.setNamedItem(attr);
+      div.setAttribute('data-x', '1');
+
+      expect(serializeNodeToHtml(div, { outerHtml: true })).toBe('<div data-x="1"></div>');
+    });
+  });
+
+  describe('raw text elements', () => {
+    const reparse = (html: string) => {
+      const container = doc.createElement('div');
+      container.innerHTML = html;
+      return container;
+    };
+
+    it('escapes a closing script tag inside script text', () => {
+      const data = { a: '</script><b>x</b>' };
+      const elm = doc.createElement('div');
+      const script = doc.createElement('script');
+      script.setAttribute('type', 'application/ld+json');
+      script.textContent = JSON.stringify(data);
+      elm.appendChild(script);
+
+      const html = serializeNodeToHtml(elm);
+      expect(html).toBe(`<script type="application/ld+json">{"a":"<\\/script><b>x</b>"}</script>`);
+
+      const reparsed = reparse(html);
+      expect(reparsed.querySelectorAll('script')).toHaveLength(1);
+      expect(reparsed.querySelector('b')).toBeNull();
+      expect(JSON.parse(reparsed.querySelector('script').textContent)).toEqual(data);
+    });
+
+    it('escapes every closing script tag in any letter case', () => {
+      const elm = doc.createElement('div');
+      const script = doc.createElement('script');
+      script.textContent = `var s = "</script>", t = "</ScRiPt><b>x</b>";`;
+      elm.appendChild(script);
+
+      const html = serializeNodeToHtml(elm);
+      expect(html).toBe(`<script>var s = "<\\/script>", t = "<\\/ScRiPt><b>x</b>";</script>`);
+      expect(reparse(html).querySelectorAll('script')).toHaveLength(1);
+      expect(reparse(html).querySelector('b')).toBeNull();
+    });
+
+    it('escapes a closing style tag in trimmed style text', () => {
+      const elm = doc.createElement('div');
+      const style = doc.createElement('style');
+      style.textContent = `  p::after { content: "</style><b>x</b>"; }  `;
+      elm.appendChild(style);
+
+      const html = serializeNodeToHtml(elm);
+      expect(html).toBe(`<style>p::after { content: "<\\/style><b>x</b>"; }</style>`);
+
+      const reparsed = reparse(html);
+      expect(reparsed.querySelectorAll('style')).toHaveLength(1);
+      expect(reparsed.querySelector('b')).toBeNull();
+    });
+
+    it('escapes closing tags in raw text with pretty html', () => {
+      const elm = doc.createElement('div');
+      const style = doc.createElement('style');
+      style.textContent = 'p::after { content: "</style><b>x</b>"; }';
+      const script = doc.createElement('script');
+      script.appendChild(doc.createTextNode('var s = "</scr'));
+      script.appendChild(doc.createTextNode('ipt><b>x</b>";'));
+      elm.appendChild(style);
+      elm.appendChild(script);
+      elm.appendChild(doc.createElement('p'));
+
+      const html = serializeNodeToHtml(elm, { prettyHtml: true });
+      expect(html).toContain('p::after { content: "<\\/style><b>x</b>"; }');
+      expect(html).toContain('var s = "<\\/script><b>x</b>";');
+
+      const reparsed = reparse(html);
+      expect(reparsed.querySelectorAll('style')).toHaveLength(1);
+      expect(reparsed.querySelectorAll('script')).toHaveLength(1);
+      expect(reparsed.querySelector('b')).toBeNull();
+      expect(reparsed.querySelector('p')).not.toBeNull();
+    });
+
+    it('escapes a closing script tag split across text nodes', () => {
+      const elm = doc.createElement('div');
+      const script = doc.createElement('script');
+      script.appendChild(doc.createTextNode('var s = "</scr'));
+      script.appendChild(doc.createTextNode('ipt><b>x</b>";'));
+      elm.appendChild(script);
+
+      const html = serializeNodeToHtml(elm);
+      expect(html).toBe(`<script>var s = "<\\/script><b>x</b>";</script>`);
+
+      const reparsed = reparse(html);
+      expect(reparsed.querySelectorAll('script')).toHaveLength(1);
+      expect(reparsed.querySelector('b')).toBeNull();
+    });
+
+    it('escapes a closing style tag split across text nodes', () => {
+      const elm = doc.createElement('div');
+      const style = doc.createElement('style');
+      style.appendChild(doc.createTextNode('p::after { content: "</st'));
+      style.appendChild(doc.createTextNode('yle><b>x</b>"; }'));
+      elm.appendChild(style);
+
+      const html = serializeNodeToHtml(elm);
+      expect(html).toBe(`<style>p::after { content: "<\\/style><b>x</b>"; }</style>`);
+
+      const reparsed = reparse(html);
+      expect(reparsed.querySelectorAll('style')).toHaveLength(1);
+      expect(reparsed.querySelector('b')).toBeNull();
+    });
+
+    it('escapes a script tag after a comment opener in script text', () => {
+      const data = { a: '<!--<script>' };
+      const elm = doc.createElement('div');
+      const script = doc.createElement('script');
+      script.setAttribute('type', 'application/json');
+      script.textContent = JSON.stringify(data);
+      elm.appendChild(script);
+      elm.appendChild(doc.createElement('p'));
+
+      const html = serializeNodeToHtml(elm);
+      expect(html).toBe(
+        `<script type="application/json">{"a":"<!--\\u003Cscript>"}</script><p></p>`,
+      );
+
+      const reparsed = reparse(html);
+      expect(reparsed.querySelector('p')).not.toBeNull();
+      expect(JSON.parse(reparsed.querySelector('script').textContent)).toEqual(data);
+    });
+
+    it('escapes a closing script tag written by a child element of a script', () => {
+      const elm = doc.createElement('div');
+      const script = doc.createElement('script');
+      script.appendChild(doc.createElement('script'));
+      elm.appendChild(script);
+      elm.appendChild(doc.createElement('p'));
+
+      const html = serializeNodeToHtml(elm);
+      expect(html).toBe(`<script><script><\\/script></script><p></p>`);
+
+      const reparsed = reparse(html);
+      expect(reparsed.querySelectorAll('script')).toHaveLength(1);
+      expect(reparsed.querySelector('p')).not.toBeNull();
+    });
+
+    it.each([
+      ['two comment openers', { a: '<!--', b: '<!--<script>' }],
+      ['a comment opener after a script tag', { a: '<!--<script> x <!-- y' }],
+    ])('escapes a script tag after the first unclosed comment opener with %s', (_, data) => {
+      const elm = doc.createElement('div');
+      const script = doc.createElement('script');
+      script.setAttribute('type', 'application/json');
+      script.textContent = JSON.stringify(data);
+      elm.appendChild(script);
+      elm.appendChild(doc.createElement('p'));
+
+      const html = serializeNodeToHtml(elm);
+      expect(html).not.toMatch(/<!--.*<script/);
+
+      const reparsed = reparse(html);
+      expect(reparsed.querySelectorAll('script')).toHaveLength(1);
+      expect(reparsed.querySelector('p')).not.toBeNull();
+      expect(JSON.parse(reparsed.querySelector('script').textContent)).toEqual(data);
+    });
+
+    it('escapes only the script tags after the last closed comment in script text', () => {
+      const elm = doc.createElement('div');
+      const script = doc.createElement('script');
+      script.textContent = `<!-- a -->\nvar s = "<!--<script>";`;
+      elm.appendChild(script);
+      elm.appendChild(doc.createElement('p'));
+
+      const html = serializeNodeToHtml(elm);
+      expect(html).toBe(`<script><!-- a -->\nvar s = "<!--\\u003Cscript>";</script><p></p>`);
+
+      const reparsed = reparse(html);
+      expect(reparsed.querySelectorAll('script')).toHaveLength(1);
+      expect(reparsed.querySelector('p')).not.toBeNull();
+    });
+
+    it('escapes every script tag after an unclosed comment opener', () => {
+      const elm = doc.createElement('div');
+      const script = doc.createElement('script');
+      script.textContent = `<!--\nvar s = "<script src=a.js>", t = "<script src=b.js>";`;
+      elm.appendChild(script);
+      elm.appendChild(doc.createElement('p'));
+
+      const html = serializeNodeToHtml(elm);
+      expect(html).toBe(
+        `<script><!--\nvar s = "\\u003Cscript src=a.js>", t = "\\u003Cscript src=b.js>";</script><p></p>`,
+      );
+      expect(reparse(html).querySelector('p')).not.toBeNull();
+    });
+
+    it.each([
+      ['a tab', '\t'],
+      ['a line feed', '\n'],
+      ['a form feed', '\f'],
+      ['a carriage return', '\r'],
+      ['a slash', '/'],
+    ])('escapes a script tag followed by %s after a comment opener', (_, delimiter) => {
+      const elm = doc.createElement('div');
+      const script = doc.createElement('script');
+      script.textContent = `<!--\nvar s = "<script${delimiter}>";`;
+      elm.appendChild(script);
+
+      expect(serializeNodeToHtml(elm)).toBe(
+        `<script><!--\nvar s = "\\u003Cscript${delimiter}>";</script>`,
+      );
+    });
+
+    it('escapes a script tag after a comment opener in any letter case', () => {
+      const elm = doc.createElement('div');
+      const script = doc.createElement('script');
+      script.textContent = `var s = "<!--<SCRIPT>";`;
+      elm.appendChild(script);
+
+      expect(serializeNodeToHtml(elm)).toBe(`<script>var s = "<!--\\u003CSCRIPT>";</script>`);
+    });
+
+    it('leaves a comment opener without a later script tag unchanged', () => {
+      const elm = doc.createElement('div');
+      const script = doc.createElement('script');
+      script.textContent = `{"a":"<!--"}`;
+      elm.appendChild(script);
+
+      expect(serializeNodeToHtml(elm)).toBe(`<script>{"a":"<!--"}</script>`);
+    });
+
+    it('keeps a leading comment opener in a classic script', () => {
+      const elm = doc.createElement('div');
+      const script = doc.createElement('script');
+      script.textContent = `<!--\ndocument.write('<script src="a.js"></script>');\n`;
+      elm.appendChild(script);
+      elm.appendChild(doc.createElement('p'));
+
+      const html = serializeNodeToHtml(elm);
+      expect(html).toBe(
+        `<script><!--\ndocument.write('\\u003Cscript src="a.js"><\\/script>');\n</script><p></p>`,
+      );
+
+      const reparsed = reparse(html);
+      expect(reparsed.querySelectorAll('script')).toHaveLength(1);
+      expect(reparsed.querySelector('p')).not.toBeNull();
+    });
+
+    it.each([
+      ['a closed comment at the end', `<!-- a --> var s = "<!--<script>"; //-->`],
+      ['a script tag before the comment opener', `var s = "<script>"; <!-- x`],
+      ['a name that starts with script', `<!--\nif (i<scriptCount) {}`],
+      ['a loop over a scripts list', `var s = "<!--"; for (var i = 0; i<scripts.length; i++) {}`],
+    ])('leaves script text with %s unchanged', (_, text) => {
+      const elm = doc.createElement('div');
+      const script = doc.createElement('script');
+      script.textContent = text;
+      elm.appendChild(script);
+      elm.appendChild(doc.createElement('p'));
+
+      const html = serializeNodeToHtml(elm);
+      expect(html).toBe(`<script>${text}</script><p></p>`);
+      expect(reparse(html).querySelector('p')).not.toBeNull();
+    });
+
+    it('leaves many comment openers in script text unchanged', () => {
+      const text = '<!--'.repeat(50000);
+      const elm = doc.createElement('div');
+      const script = doc.createElement('script');
+      script.textContent = text;
+      elm.appendChild(script);
+
+      const start = performance.now();
+      const html = serializeNodeToHtml(elm);
+      expect(performance.now() - start).toBeLessThan(1000);
+      expect(html).toBe(`<script>${text}</script>`);
+    });
+
+    it('leaves a closed comment around script text unchanged', () => {
+      const text = `<!--\nvar s = '<script><\\/script>';\n//-->`;
+      const elm = doc.createElement('div');
+      const script = doc.createElement('script');
+      script.textContent = text;
+      elm.appendChild(script);
+
+      expect(serializeNodeToHtml(elm)).toBe(`<script>${text}</script>`);
+    });
+
+    it('leaves script innerHTML unescaped like browsers do', () => {
+      const script = doc.createElement('script');
+      script.textContent = 'var s = "</script>";';
+
+      expect(script.innerHTML).toBe('var s = "</script>";');
+    });
+
+    it.each([
+      ['noscript', 'noscript'],
+      ['iframe', 'iframe'],
+      ['noscript', 'NOSCRIPT'],
+      ['iframe', 'IFRAME'],
+    ])('escapes a closing %s tag written as %s inside its text', (tagName, closingTagName) => {
+      const elm = doc.createElement('div');
+      const rawTextElm = doc.createElement(tagName);
+      rawTextElm.appendChild(doc.createTextNode(`</${closingTagName}><b>x</b>`));
+      elm.appendChild(rawTextElm);
+
+      const html = serializeNodeToHtml(elm);
+      expect(html).toBe(`<${tagName}>&lt;/${closingTagName}><b>x</b></${tagName}>`);
+
+      const reparsed = reparse(html);
+      expect(reparsed.querySelectorAll(tagName)).toHaveLength(1);
+      expect(reparsed.querySelector('b')).toBeNull();
+    });
+
+    it('escapes an upper case closing style tag inside style text', () => {
+      const elm = doc.createElement('div');
+      const style = doc.createElement('style');
+      style.textContent = `p::after { content: "</STYLE><b>x</b>"; }`;
+      elm.appendChild(style);
+
+      const html = serializeNodeToHtml(elm);
+      expect(html).toBe(`<style>p::after { content: "<\\/STYLE><b>x</b>"; }</style>`);
+      expect(reparse(html).querySelector('b')).toBeNull();
+    });
+
+    it.each(['textarea', 'title', 'xmp', 'noembed', 'noframes'])(
+      'escapes a closing %s tag in an attribute of a child element',
+      (tagName) => {
+        const elm = doc.createElement('div');
+        const textOnlyElm = doc.createElement(tagName);
+        const span = doc.createElement('span');
+        span.setAttribute('title', `</${tagName}><b>x</b>`);
+        textOnlyElm.appendChild(span);
+        elm.appendChild(textOnlyElm);
+        elm.appendChild(doc.createElement('p'));
+
+        const html = serializeNodeToHtml(elm);
+        expect(html).toBe(
+          `<${tagName}><span title="&lt;/${tagName}><b>x</b>"></span></${tagName}><p></p>`,
+        );
+
+        const reparsed = reparse(html);
+        expect(reparsed.querySelectorAll(tagName)).toHaveLength(1);
+        expect(reparsed.querySelector('b')).toBeNull();
+        expect(reparsed.querySelector('p')).not.toBeNull();
+      },
+    );
+
+    it('leaves the children of an svg title unchanged', () => {
+      const elm = doc.createElement('div');
+      elm.innerHTML = '<svg><title><text data-x="</title>"></text></title></svg>';
+
+      expect(serializeNodeToHtml(elm)).toBe(
+        '<svg><title><text data-x="</title>"></text></title></svg>',
+      );
+    });
+
+    it('escapes a closing script tag in a comment inside a script', () => {
+      const elm = doc.createElement('div');
+      const script = doc.createElement('script');
+      script.appendChild(doc.createComment('</script><b>x</b>'));
+      elm.appendChild(script);
+
+      expect(serializeNodeToHtml(elm)).toBe(`<script><!--<\\/script><b>x</b>--></script>`);
+    });
+
+    it('escapes a closing title tag in a comment inside a title', () => {
+      const elm = doc.createElement('div');
+      const title = doc.createElement('title');
+      title.appendChild(doc.createComment(' </TITLE><b>x</b> '));
+      elm.appendChild(title);
+      elm.appendChild(doc.createElement('p'));
+
+      const html = serializeNodeToHtml(elm);
+      expect(html).toBe(`<title><!-- &lt;/TITLE><b>x</b> --></title><p></p>`);
+
+      const reparsed = reparse(html);
+      expect(reparsed.querySelectorAll('title')).toHaveLength(1);
+      expect(reparsed.querySelector('b')).toBeNull();
+      expect(reparsed.querySelector('p')).not.toBeNull();
+    });
+
+    it('leaves textarea text without element children unchanged', () => {
+      const elm = doc.createElement('div');
+      const textarea = doc.createElement('textarea');
+      textarea.textContent = 'a < b && c > d </textarea>';
+      elm.appendChild(textarea);
+
+      expect(serializeNodeToHtml(elm)).toBe(
+        `<textarea>a &lt; b &amp;&amp; c &gt; d &lt;/textarea&gt;</textarea>`,
+      );
+    });
+
+    it('leaves raw text without its own closing tag unchanged', () => {
+      const elm = doc.createElement('div');
+      const script = doc.createElement('script');
+      script.textContent = `if (a < b && c > d) { x = '</div></style>'; }`;
+      elm.appendChild(script);
+
+      const html = serializeNodeToHtml(elm);
+      expect(html).toBe(`<script>if (a < b && c > d) { x = '</div></style>'; }</script>`);
     });
   });
 });

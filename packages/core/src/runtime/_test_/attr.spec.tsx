@@ -53,6 +53,25 @@ describe('attribute', () => {
     expect(root.customAttr).toBe('some-customName');
   });
 
+  it('spread attribute with an invalid name', async () => {
+    @Component({ tag: 'cmp-a' })
+    class CmpA {
+      render() {
+        const attrs = { 'a"b c>': 'v', 'data-x': '1', '@click': '2', ':p': '3' };
+        return <div {...attrs}></div>;
+      }
+    }
+
+    const { root } = await newSpecPage({
+      components: [CmpA],
+      html: `<cmp-a></cmp-a>`,
+    });
+
+    const div = root.querySelector('div');
+    expect(div.attributes.length).toBe(3);
+    expect(div.outerHTML).toBe('<div data-x="1" @click="2" :p="3"></div>');
+  });
+
   describe('already set', () => {
     it('set boolean, "false" is true per HTML spec', async () => {
       @Component({ tag: 'cmp-a' })

@@ -3,7 +3,7 @@ import { expect, describe, it } from '@stencil/vitest';
 
 import { newSpecPage } from '../../testing';
 
-describe('hydrate style element', () => {
+describe('hydrate raw text element', () => {
   it('style element text', async () => {
     @Component({ tag: 'cmp-a' })
     class CmpA {
@@ -40,5 +40,55 @@ describe('hydrate style element', () => {
         </style>
       </cmp-a>
     `);
+  });
+
+  it('style element text with a closing style tag', async () => {
+    const css = 'p::after { content: "</style><b>x</b>"; }';
+    @Component({ tag: 'cmp-a' })
+    class CmpA {
+      render() {
+        return (h as any)('style', null, css);
+      }
+    }
+    const serverHydrated = await newSpecPage({
+      components: [CmpA],
+      html: `<cmp-a></cmp-a>`,
+      hydrateServerSide: true,
+    });
+    expect(serverHydrated.root.outerHTML).toContain('content: "<\\/style><b>x</b>";');
+
+    const clientHydrated = await newSpecPage({
+      components: [CmpA],
+      html: serverHydrated.root.outerHTML,
+      hydrateClientSide: true,
+    });
+
+    expect(clientHydrated.root.querySelectorAll('style')).toHaveLength(1);
+    expect(clientHydrated.root.querySelector('b')).toBeNull();
+  });
+
+  it('json script element text with a closing script tag', async () => {
+    const data = { a: '</script><b>x</b>' };
+    @Component({ tag: 'cmp-a' })
+    class CmpA {
+      render() {
+        return (h as any)('script', { type: 'application/json' }, JSON.stringify(data));
+      }
+    }
+    const serverHydrated = await newSpecPage({
+      components: [CmpA],
+      html: `<cmp-a></cmp-a>`,
+      hydrateServerSide: true,
+    });
+    expect(serverHydrated.root.outerHTML).toContain('{"a":"<\\/script><b>x</b>"}');
+
+    const clientHydrated = await newSpecPage({
+      components: [CmpA],
+      html: serverHydrated.root.outerHTML,
+      hydrateClientSide: true,
+    });
+
+    expect(clientHydrated.root.querySelectorAll('script')).toHaveLength(1);
+    expect(clientHydrated.root.querySelector('b')).toBeNull();
   });
 });

@@ -103,6 +103,20 @@ function getNamespaceURI(namespaceURI: string | null) {
   return namespaceURI === XLINK_NS ? null : namespaceURI;
 }
 
+const INVALID_ATTR_NAME_REGEX = /^$|[\t\n\f\r \0/>=]/;
+
+/**
+ * Check whether an attribute name passes the DOM standard's "valid attribute local name" rule.
+ * A browser's `setAttribute` throws on a name that fails it; mock-doc drops it instead,
+ * since a throw during an SSR render stalls it until the hydrate timeout.
+ *
+ * @param attrName the attribute name to check
+ * @returns whether browsers accept the name
+ */
+export function isValidAttributeName(attrName: string) {
+  return !INVALID_ATTR_NAME_REGEX.test(String(attrName));
+}
+
 export function cloneAttributes(srcAttrs: MockAttributeMap, sortByName = false) {
   // Use createAttributeProxy to ensure numeric indexing works (e.g., attrs[0])
   const dstAttrs = createAttributeProxy(srcAttrs.caseInsensitive);

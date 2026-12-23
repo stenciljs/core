@@ -1,4 +1,4 @@
-import { cloneAttributes } from './attribute';
+import { cloneAttributes, isValidAttributeName } from './attribute';
 import {
   CONTENT_REF_ID,
   HOST_END_ID,
@@ -190,7 +190,8 @@ function serializeToBuffer(
         const attr = attributes.item(i)!;
         const attrName = attr.name;
 
-        if (attrName === 'style') {
+        // `setAttribute` drops a bad name, but `createAttribute` and the attribute map can still add one
+        if (attrName === 'style' || !isValidAttributeName(attrName)) {
           continue;
         }
 
@@ -242,8 +243,9 @@ function serializeToBuffer(
           out.html += ' xlink:' + attrLocalName;
           output.currentLineWidth += attrLocalName.length + 7;
         } else {
-          out.html += ' ' + attrNamespaceURI + ':' + attrLocalName;
-          output.currentLineWidth += attrNamespaceURI.length + attrLocalName.length + 2;
+          // browsers write the qualified name here, not the namespace URI
+          out.html += ' ' + attrName;
+          output.currentLineWidth += attrName.length + 1;
         }
 
         if (opts.prettyHtml && attrName === 'class') {
@@ -357,6 +359,15 @@ function serializeToBuffer(
               output.indent = output.indent + (opts.indentSpaces ?? 0);
             }
 
+            // escape closing tags over all children at once so one split across nodes is still caught;
+            // a fresh buffer avoids copying the html written so far
+            const isRawText = NON_ESCAPABLE_CONTENT.has(node.nodeName);
+            const isTextOnly = TEXT_ONLY_CONTENT.has(node.nodeName);
+            const htmlBefore = out.html;
+            if (isRawText || isTextOnly) {
+              out.html = '';
+            }
+
             for (let i = 0; i < childNodeLength; i++) {
               /**
                * In cases where a user would pass in a declarative shadow dom of a
@@ -375,6 +386,13 @@ function serializeToBuffer(
               }
 
               serializeToBuffer(childNodes[i], opts, output, out);
+            }
+
+            if (isRawText) {
+              out.html = htmlBefore + escapeRawText(out.html, node.nodeName);
+            } else if (isTextOnly) {
+              // text children are already entity-escaped, but element attributes and comments are not
+              out.html = htmlBefore + replaceClosingTag(out.html, node.nodeName, '&lt;/');
             }
 
             if (ignoreTag === false) {
@@ -471,8 +489,7 @@ function serializeToBuffer(
               ? node.parentNode.nodeName
               : null;
           if (typeof parentTagName === 'string' && NON_ESCAPABLE_CONTENT.has(parentTagName)) {
-            // this text node cannot have its content escaped since it's going
-            // into an element like <style> or <script>
+            // raw text can't be entity-escaped; the parent element runs escapeRawText over all its children
             if (isWithinWhitespaceSensitive(node)) {
               out.html += textContent;
             } else {
@@ -622,6 +639,51 @@ function escapeString(str: string, attrMode: boolean) {
   return str.replace(LT_REGEX, '&lt;').replace(GT_REGEX, '&gt;');
 }
 
+const SCRIPT_OPEN_REGEX = /<(?=script[\t\n\f\r />])/gi;
+
+/**
+ * Keep raw text from ending its element early when the output is parsed again.
+ * Text set through the DOM can hold a closing tag for its element, and so can parsed script text with a `<!--` in it.
+ *
+ * @param str the serialized content of the raw text element
+ * @param parentTagName the upper-case tag name of the raw text element
+ * @returns the text with no closing tag for its parent left in it, and in script text no `<script` start tag
+ * after an unclosed `<!--`
+ */
+function escapeRawText(str: string, parentTagName: string) {
+  if (parentTagName === 'SCRIPT') {
+    // after an unclosed `<!--`, a `<script` makes the parser skip the real closing tag;
+    // `\u003C` is `<` in JS strings, regex literals and JSON
+    const lastCommentClose = str.lastIndexOf('-->');
+    const tailStart = lastCommentClose > -1 ? lastCommentClose + 3 : 0;
+    const commentOpen = str.indexOf('<!--', tailStart);
+    if (commentOpen > -1) {
+      const afterCommentOpen = commentOpen + 4;
+      str =
+        str.slice(0, afterCommentOpen) +
+        str.slice(afterCommentOpen).replace(SCRIPT_OPEN_REGEX, '\\u003C');
+    }
+  }
+  // `<\/` is the same text in JS strings, JSON and CSS strings; other raw text elements take an entity
+  const replacement = parentTagName === 'SCRIPT' || parentTagName === 'STYLE' ? '<\\/' : '&lt;/';
+  return replaceClosingTag(str, parentTagName, replacement);
+}
+
+/**
+ * Replace the `</` of every closing tag for the given element, in any letter case.
+ *
+ * @param str the serialized content of the element
+ * @param tagName the upper-case tag name of the element
+ * @param replacement the text written in place of `</`
+ * @returns the content with no closing tag for its element left in it
+ */
+function replaceClosingTag(str: string, tagName: string, replacement: string) {
+  if (!str.toLowerCase().includes('</' + tagName.toLowerCase())) {
+    return str;
+  }
+  return str.replace(new RegExp('</(?=' + tagName + ')', 'gi'), replacement);
+}
+
 /**
  * Determine whether a given node is within a whitespace-sensitive node by
  * walking the parent chain until either a whitespace-sensitive node is found or
@@ -701,6 +763,17 @@ function getChildNodes(node: Node | MockNode) {
 }
 
 export const NON_ESCAPABLE_CONTENT = new Set(['STYLE', 'SCRIPT', 'IFRAME', 'NOSCRIPT']);
+
+/**
+ * Elements whose content ends at the first matching closing tag, but whose text mock-doc still entity-escapes.
+ */
+const TEXT_ONLY_CONTENT = /*@__PURE__*/ new Set([
+  'TEXTAREA',
+  'TITLE',
+  'XMP',
+  'NOEMBED',
+  'NOFRAMES',
+]);
 
 /**
  * A list of whitespace sensitive tag names, such as `code`, `pre`, etc.

@@ -1,4 +1,9 @@
-import { createAttributeProxy, MockAttr, MockAttributeMap } from './attribute';
+import {
+  createAttributeProxy,
+  isValidAttributeName,
+  MockAttr,
+  MockAttributeMap,
+} from './attribute';
 import { getPrefixForNamespace, NODE_NAMES, NODE_TYPES } from './constants';
 import { createCSSStyleDeclaration, MockCSSStyleDeclaration } from './css-style-declaration';
 import {
@@ -909,6 +914,9 @@ export class MockElement extends MockNode {
   }
 
   setAttribute(attrName: string, value: any) {
+    if (!isValidAttributeName(attrName)) {
+      return;
+    }
     if (attrName === 'style') {
       this.style = value;
     } else {
@@ -942,6 +950,9 @@ export class MockElement extends MockNode {
   }
 
   setAttributeNS(namespaceURI: string | null, attrName: string, value: any) {
+    if (!isValidAttributeName(attrName)) {
+      return;
+    }
     const attributes = this.attributes;
 
     // Parse localName and prefix from attrName
@@ -1029,6 +1040,9 @@ export class MockElement extends MockNode {
   }
 
   toggleAttribute(attrName: string, force?: boolean) {
+    if (!isValidAttributeName(attrName)) {
+      return false;
+    }
     const has = this.hasAttribute(attrName);
     if (force ?? !has) {
       if (!has) {
