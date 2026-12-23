@@ -64,4 +64,49 @@ describe('state', () => {
 
     expect(root.textContent).toBe('true-false-hello-99-10');
   });
+
+  it('keeps a new value when the getter added by a decorator returns undefined', async () => {
+    // stores the state in another field of the component
+    function StoredIn(fieldName: string): any {
+      return () => ({
+        get() {
+          return this[fieldName];
+        },
+        set(newValue: number) {
+          this[fieldName] = newValue;
+        },
+        configurable: true,
+        enumerable: true,
+      });
+    }
+
+    @Component({ tag: 'cmp-a' })
+    class CmpA {
+      inner?: number;
+      @StoredIn('inner')
+      @State()
+      num = 10;
+
+      @Method()
+      async update() {
+        this.inner = undefined;
+        this.num = 5;
+      }
+
+      render() {
+        return `${this.num}`;
+      }
+    }
+
+    const { root, waitForChanges } = await newSpecPage({
+      components: [CmpA],
+      html: `<cmp-a></cmp-a>`,
+    });
+    expect(root).toEqualHtml(`<cmp-a>10</cmp-a>`);
+
+    await root.update();
+    await waitForChanges();
+
+    expect(root).toEqualHtml(`<cmp-a>5</cmp-a>`);
+  });
 });
