@@ -1,5 +1,10 @@
-import { AttrDeserialize, Component, h, Prop } from '@stencil/core';
+import { BUILD } from '@app-data';
+import { win } from '@platform';
+import { AttrDeserialize, Component, Element, h, Method, Prop } from '@stencil/core';
 import { newSpecPage } from '@stencil/core/testing';
+
+import { MEMBER_FLAGS } from '../../utils';
+import { defineCustomElement } from '../bootstrap-custom-element';
 
 function Clamp(lowerBound: number, upperBound: number): any {
   const clamp = (value: number) => Math.max(lowerBound, Math.min(value, upperBound));
@@ -398,5 +403,252 @@ describe('prop', () => {
         <div>test</div>
       </cmp-lazy-prop-null>
     `);
+  });
+
+  describe('getter/setter whose getter returns undefined', () => {
+    @Component({ tag: 'cmp-a' })
+    class CmpA {
+      private inner?: number;
+      @Prop()
+      get value() {
+        return this.inner;
+      }
+      set value(newValue: number | undefined) {
+        this.inner = newValue;
+      }
+
+      // a second prop that is backed by the same field
+      @Prop()
+      get valueAlias() {
+        return this.inner;
+      }
+      set valueAlias(newValue: number | undefined) {
+        this.inner = newValue;
+      }
+
+      @Method()
+      async clear() {
+        this.inner = undefined;
+      }
+
+      render() {
+        return `${this.value}`;
+      }
+    }
+
+    it('keeps the new value', async () => {
+      const { root, waitForChanges } = await newSpecPage({
+        components: [CmpA],
+        html: `<cmp-a></cmp-a>`,
+      });
+
+      root.value = 10;
+      await root.clear();
+      expect(root.value).toBe(undefined);
+
+      root.value = 5;
+      expect(root.value).toBe(5);
+      await waitForChanges();
+      expect(root).toEqualHtml(`<cmp-a>5</cmp-a>`);
+
+      await root.clear();
+      root.setAttribute('value', '3');
+      expect(root.value).toBe(3);
+    });
+
+    it('keeps the new value when the previous one was set before the instance existed', async () => {
+      const { root } = await newSpecPage({
+        components: [CmpA],
+        html: `<cmp-a value="10"></cmp-a>`,
+      });
+
+      expect(root.value).toBe(10);
+      await root.clear();
+
+      root.value = 5;
+      expect(root.value).toBe(5);
+    });
+
+    it.each([undefined, null, 0])('can be set to %p', async (newValue) => {
+      const { root } = await newSpecPage({
+        components: [CmpA],
+        html: `<cmp-a></cmp-a>`,
+      });
+
+      root.value = 10;
+      await root.clear();
+
+      root.value = newValue;
+      expect(root.value).toBe(newValue);
+    });
+
+    it('keeps the new value when another prop cleared the same field', async () => {
+      const { root } = await newSpecPage({
+        components: [CmpA],
+        html: `<cmp-a></cmp-a>`,
+      });
+
+      root.value = 10;
+      root.valueAlias = undefined;
+      root.value = 5;
+
+      expect(root.value).toBe(5);
+      expect(root.valueAlias).toBe(5);
+    });
+
+    it('keeps a value set after the instance is constructed but before the first render', async () => {
+      @Component({ tag: 'cmp-a' })
+      class CmpLoading {
+        @Element() elm: any;
+        private inner?: string;
+        @Prop()
+        get value() {
+          return this.inner;
+        }
+        set value(newValue: string | undefined) {
+          this.inner = newValue;
+        }
+
+        componentWillLoad() {
+          this.inner = undefined;
+          this.elm.value = 'second';
+        }
+
+        render() {
+          return `${this.value}`;
+        }
+      }
+
+      const { root } = await newSpecPage({
+        components: [CmpLoading],
+        html: `<cmp-a value="first"></cmp-a>`,
+      });
+
+      expect(root.value).toBe('second');
+      expect(root).toEqualHtml(`<cmp-a value="first">second</cmp-a>`);
+    });
+
+    it('keeps the new value on a form-associated component', async () => {
+      @Component({ tag: 'cmp-a', formAssociated: true })
+      class CmpForm {
+        private inner?: string;
+        @Prop()
+        get value() {
+          return this.inner;
+        }
+        set value(newValue: string | undefined) {
+          this.inner = newValue;
+        }
+
+        formResetCallback() {
+          this.inner = undefined;
+        }
+
+        render() {
+          return `${this.value}`;
+        }
+      }
+
+      const { root, waitForChanges } = await newSpecPage({
+        components: [CmpForm],
+        html: `<cmp-a value="first"></cmp-a>`,
+      });
+
+      root.formResetCallback();
+      root.value = 'second';
+      await waitForChanges();
+
+      expect(root.value).toBe('second');
+      expect(root).toEqualHtml(`<cmp-a value="first">second</cmp-a>`);
+    });
+
+    it('keeps the new value on a custom element (non-lazy) build', () => {
+      BUILD.lazyLoad = false;
+
+      class CmpNative extends (win as any).HTMLElement {
+        inner?: number;
+        constructor() {
+          super();
+          this.__registerHost();
+        }
+        get value() {
+          return this.inner;
+        }
+        set value(newValue: number | undefined) {
+          this.inner = newValue;
+        }
+      }
+      defineCustomElement(CmpNative, [0, 'cmp-native', { value: [MEMBER_FLAGS.Number] }]);
+
+      const elm: any = win.document.createElement('cmp-native');
+      elm.setAttribute('value', '10');
+      expect(elm.value).toBe(10);
+
+      elm.inner = undefined;
+      elm.value = 5;
+      expect(elm.value).toBe(5);
+
+      elm.inner = undefined;
+      elm.value = null;
+      expect(elm.value).toBe(null);
+    });
+  });
+
+  describe('accessor added at run-time by a decorator', () => {
+    const setterCalls: any[] = [];
+
+    function LogSet(): any {
+      return () => {
+        const key = Symbol();
+        return {
+          get() {
+            return this[key];
+          },
+          set(newValue: any) {
+            setterCalls.push(newValue);
+            this[key] = newValue;
+          },
+          configurable: true,
+          enumerable: true,
+        };
+      };
+    }
+
+    const createElement = async (pendingValue: number) => {
+      @Component({ tag: 'cmp-a' })
+      class CmpA {
+        @LogSet()
+        @Prop()
+        value: number = 5;
+
+        render() {
+          return `${this.value}`;
+        }
+      }
+
+      setterCalls.length = 0;
+      const page = await newSpecPage({ components: [CmpA], html: `` });
+      const elm: any = page.doc.createElement('cmp-a');
+      elm.value = pendingValue;
+      page.body.appendChild(elm);
+      await page.waitForChanges();
+      return elm;
+    };
+
+    it('replaces the class default with a value set before the instance existed', async () => {
+      const elm = await createElement(8);
+
+      expect(elm.value).toBe(8);
+      expect(elm).toEqualHtml(`<cmp-a>8</cmp-a>`);
+      // the setter never gets to see the class default
+      expect(setterCalls).toEqual([8]);
+    });
+
+    it('replaces the class default with a falsy value set before the instance existed', async () => {
+      const elm = await createElement(0);
+
+      expect(elm.value).toBe(0);
+      expect(elm).toEqualHtml(`<cmp-a>0</cmp-a>`);
+    });
   });
 });

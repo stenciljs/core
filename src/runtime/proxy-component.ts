@@ -185,10 +185,15 @@ export const proxyComponent = (
                   ? this[memberName as keyof d.RuntimeRef]
                   : ref.$hostElement$[memberName as keyof d.HostElement];
 
-              if (typeof currentValue === 'undefined' && ref.$instanceValues$.get(memberName)) {
-                // no host value but a value already set on the hostRef,
-                // this means the setter was added at run-time (e.g. via a decorator).
+              if (
+                ref.$flags$ & HOST_FLAGS.isConstructingInstance &&
+                typeof currentValue === 'undefined' &&
+                ref.$instanceValues$.get(memberName)
+              ) {
+                // the lazy instance is being constructed and there's no host value, but a value is already
+                // set on the hostRef: this means the setter was added at run-time (e.g. via a decorator).
                 // We want any value set on the element to override the default class instance value.
+                // Later on, a getter can return `undefined` at any time, and the new value must be kept.
                 newValue = ref.$instanceValues$.get(memberName);
               }
               // this sets the value via the `set()` function which
