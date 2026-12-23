@@ -77,11 +77,13 @@ export function getAppStyleUrl(config: d.ValidatedConfig, browserUrl: string) {
 }
 
 function getAppUrl(config: d.ValidatedConfig, browserUrl: string, appFileName: string) {
+  // `browserUrl` already includes the base path, and the dev server maps everything after
+  // the base path to a file in its root directory, so the url has to be relative to that root
   const wwwOutput = config.outputTargets.find(isOutputTargetWww);
-  if (wwwOutput && isString(wwwOutput.buildDir) && isString(wwwOutput.dir)) {
+  if (wwwOutput && isString(wwwOutput.buildDir)) {
     const appBuildDir = wwwOutput.buildDir;
     const appFilePath = join(appBuildDir, appFileName);
-    const appUrlPath = relative(wwwOutput.dir, appFilePath);
+    const appUrlPath = relative(config.devServer.root, appFilePath);
     const url = new URL(appUrlPath, browserUrl);
     return url.href;
   }
@@ -90,7 +92,7 @@ function getAppUrl(config: d.ValidatedConfig, browserUrl: string, appFileName: s
   if (distOutput && isString(distOutput.esmDir)) {
     const appBuildDir = distOutput.esmDir;
     const appFilePath = join(appBuildDir, appFileName);
-    const appUrlPath = relative(config.rootDir, appFilePath);
+    const appUrlPath = relative(config.devServer.root, appFilePath);
     const url = new URL(appUrlPath, browserUrl);
     return url.href;
   }
