@@ -2,6 +2,7 @@ import { XLINK_NS } from '../../runtime/runtime-constants';
 import { MockAttr, MockAttributeMap } from '../attribute';
 import { MockDocument } from '../document';
 import { MockElement, MockHTMLElement } from '../node';
+import { serializeNodeToHtml } from '../serialize-node';
 
 describe('attributes', () => {
   let doc: MockDocument;
@@ -187,6 +188,13 @@ describe('attributes', () => {
       expect(element.hasAttribute('data-other')).toBe(false);
     });
 
+    it('returns false and sets nothing for an invalid name', () => {
+      const element = new MockHTMLElement(doc, 'div');
+
+      expect(element.toggleAttribute('a b')).toBe(false);
+      expect(element.attributes.length).toBe(0);
+    });
+
     it('lowercases the name on HTML elements', () => {
       const element = new MockHTMLElement(doc, 'div');
 
@@ -210,6 +218,43 @@ describe('attributes', () => {
       const div = doc.createElement('div');
       div.setAttribute('draggable', 'true');
       expect(div.getAttributeNode('test')).toEqual(null);
+    });
+  });
+
+  describe('attribute names', () => {
+    const invalidNames = ['a"b c>', 'a b', 'a\tb', 'a\nb', 'a\fb', 'a\rb', 'a\0b', 'a/b', 'a>b', 'a=b', '=x', ''];
+
+    it.each(invalidNames)('setAttribute drops the invalid name %j', (name) => {
+      const div = doc.createElement('div');
+      div.setAttribute(name, 'v');
+      div.setAttribute('data-x', '1');
+
+      expect(div.hasAttribute(name)).toBe(false);
+      expect(div.attributes.length).toBe(1);
+      expect(serializeNodeToHtml(div, { outerHtml: true })).toBe('<div data-x="1"></div>');
+    });
+
+    it.each(invalidNames)('setAttributeNS drops the invalid name %j', (name) => {
+      const div = doc.createElement('div');
+      div.setAttributeNS(null, name, 'v');
+
+      expect(div.attributes.length).toBe(0);
+      expect(serializeNodeToHtml(div, { outerHtml: true })).toBe('<div></div>');
+    });
+
+    it('keeps valid names that browsers accept', () => {
+      const div = doc.createElement('div');
+      div.setAttribute('data-x', '1');
+      div.setAttribute('@click', '2');
+      div.setAttribute(':p', '3');
+
+      const html = serializeNodeToHtml(div, { outerHtml: true });
+      expect(html).toBe('<div data-x="1" @click="2" :p="3"></div>');
+
+      const container = doc.createElement('div');
+      container.innerHTML = html;
+      expect(container.firstElementChild.attributes.length).toBe(3);
+      expect(serializeNodeToHtml(container)).toBe(html);
     });
   });
 

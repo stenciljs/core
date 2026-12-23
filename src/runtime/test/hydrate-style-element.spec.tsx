@@ -34,4 +34,29 @@ describe('hydrate style element', () => {
       </cmp-a>
     `);
   });
+
+  it('style element text with a closing style tag', async () => {
+    const css = 'p::after { content: "</style><b>x</b>"; }';
+    @Component({ tag: 'cmp-a' })
+    class CmpA {
+      render() {
+        return (h as any)('style', null, css);
+      }
+    }
+    const serverHydrated = await newSpecPage({
+      components: [CmpA],
+      html: `<cmp-a></cmp-a>`,
+      hydrateServerSide: true,
+    });
+    expect(serverHydrated.root.outerHTML).toContain('content: "<\\/style><b>x</b>";');
+
+    const clientHydrated = await newSpecPage({
+      components: [CmpA],
+      html: serverHydrated.root.outerHTML,
+      hydrateClientSide: true,
+    });
+
+    expect(clientHydrated.root.querySelectorAll('style')).toHaveLength(1);
+    expect(clientHydrated.root.querySelector('b')).toBeNull();
+  });
 });

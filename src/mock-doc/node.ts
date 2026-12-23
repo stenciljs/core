@@ -1,4 +1,4 @@
-import { createAttributeProxy, MockAttr, MockAttributeMap } from './attribute';
+import { createAttributeProxy, isValidAttributeName, MockAttr, MockAttributeMap } from './attribute';
 import { NODE_NAMES, NODE_TYPES } from './constants';
 import { createCSSStyleDeclaration, MockCSSStyleDeclaration } from './css-style-declaration';
 import { attributeChanged, checkAttributeChanged, connectNode, disconnectNode } from './custom-element-registry';
@@ -718,6 +718,9 @@ export class MockElement extends MockNode {
   }
 
   setAttribute(attrName: string, value: any) {
+    if (!isValidAttributeName(attrName)) {
+      return;
+    }
     if (attrName === 'style') {
       this.style = value;
     } else {
@@ -751,6 +754,9 @@ export class MockElement extends MockNode {
   }
 
   setAttributeNS(namespaceURI: string | null, attrName: string, value: any) {
+    if (!isValidAttributeName(attrName)) {
+      return;
+    }
     const attributes = this.attributes;
     let attr = attributes.getNamedItemNS(namespaceURI, attrName);
     const checkAttrChanged = checkAttributeChanged(this);
@@ -824,6 +830,9 @@ export class MockElement extends MockNode {
   }
 
   toggleAttribute(attrName: string, force?: boolean) {
+    if (!isValidAttributeName(attrName)) {
+      return false;
+    }
     const has = this.hasAttribute(attrName);
     if (force ?? !has) {
       if (!has) {

@@ -6,7 +6,7 @@ import {
   TEXT_NODE_ID,
   XLINK_NS,
 } from '../runtime/runtime-constants';
-import { cloneAttributes } from './attribute';
+import { cloneAttributes, isValidAttributeName } from './attribute';
 import { NODE_TYPES } from './constants';
 import { type MockDocument } from './document';
 import { type MockNode } from './node';
@@ -160,7 +160,8 @@ function* streamToHtml(
         const attr = attributes.item(i)!;
         const attrName = attr.name;
 
-        if (attrName === 'style') {
+        // a bad name never gets past `setAttribute`, but `createAttribute` and the attribute map can still add one
+        if (attrName === 'style' || !isValidAttributeName(attrName)) {
           continue;
         }
 
@@ -207,8 +208,9 @@ function* streamToHtml(
           yield ' xlink:' + attrName;
           output.currentLineWidth += attrName.length + 7;
         } else {
-          yield ' ' + attrNamespaceURI + ':' + attrName;
-          output.currentLineWidth += attrNamespaceURI.length + attrName.length + 2;
+          // browsers write the qualified name here, not the namespace URI
+          yield ' ' + attrName;
+          output.currentLineWidth += attrName.length + 1;
         }
 
         if (opts.prettyHtml && attrName === 'class') {
@@ -315,6 +317,11 @@ function* streamToHtml(
               output.indent = output.indent + (opts.indentSpaces ?? 0);
             }
 
+            // escape closing tags over all children at once so one split across nodes is still caught
+            const isRawText = NON_ESCAPABLE_CONTENT.has(node.nodeName);
+            const isEscapableRawText = ESCAPABLE_RAW_TEXT.has(node.nodeName);
+            let childHtml = '';
+
             for (let i = 0; i < childNodeLength; i++) {
               /**
                * In cases where a user would pass in a declarative shadow dom of a
@@ -331,7 +338,18 @@ function* streamToHtml(
                 continue;
               }
 
-              yield* streamToHtml(childNodes[i], opts, output);
+              if (isRawText || isEscapableRawText) {
+                childHtml += Array.from(streamToHtml(childNodes[i], opts, output)).join('');
+              } else {
+                yield* streamToHtml(childNodes[i], opts, output);
+              }
+            }
+
+            if (isRawText) {
+              yield escapeRawText(childHtml, node.nodeName);
+            } else if (isEscapableRawText) {
+              // text children are already entity-escaped, but child elements and comments are not
+              yield escapeClosingTag(childHtml, node.nodeName, '&lt;/');
             }
 
             if (ignoreTag === false) {
@@ -426,8 +444,8 @@ function* streamToHtml(
               ? node.parentNode.nodeName
               : null;
           if (typeof parentTagName === 'string' && NON_ESCAPABLE_CONTENT.has(parentTagName)) {
-            // this text node cannot have its content escaped since it's going
-            // into an element like <style> or <script>
+            // raw text can't be entity-escaped, so escapeRawText runs over all the children
+            // when the parent element is serialized too
             if (isWithinWhitespaceSensitive(node)) {
               yield textContent;
             } else {
@@ -517,6 +535,7 @@ const LT_REGEX = /</g;
 const GT_REGEX = />/g;
 const HTML_WHITESPACE_RUN_REGEX = /[ \t\n\f\r]{2,}/g;
 const CAN_REMOVE_ATTR_QUOTES = /^[^ \t\n\f\r"'`=<>\/\\-]+$/;
+const SCRIPT_TAG_OPEN_REGEX = /<(?=script[\t\n\f\r \/>])/gi;
 
 function getTagName(element: Element) {
   if (element.namespaceURI === 'http://www.w3.org/1999/xhtml') {
@@ -556,6 +575,47 @@ function trimHtmlWhitespace(str: string, start = true, end = true) {
     to--;
   }
   return str.slice(from, to);
+}
+
+/**
+ * Keep raw text from ending its element early when the output is parsed again.
+ * Text set through the DOM can hold a closing tag for its element, and so can parsed script text with a `<!--` in it.
+ *
+ * @param str the raw text content
+ * @param parentTagName the upper-case tag name of the raw text element
+ * @returns the text with no closing tag for its parent left in it, and in script text no `<script` start tag after an unclosed `<!--`
+ */
+function escapeRawText(str: string, parentTagName: string) {
+  if (parentTagName === 'SCRIPT') {
+    // an unclosed `<!--` followed by a `<script` tag makes the parser skip the real closing tag,
+    // so that `<` is written as `\u003C`, which is still `<` in JS and JSON strings
+    const lastCommentClose = str.lastIndexOf('-->');
+    const tailStart = lastCommentClose > -1 ? lastCommentClose + 3 : 0;
+    const tail = str.slice(tailStart);
+    const commentOpen = tail.indexOf('<!--');
+    if (commentOpen > -1) {
+      const scriptSearchStart = tailStart + commentOpen + 4;
+      str = str.slice(0, scriptSearchStart) + str.slice(scriptSearchStart).replace(SCRIPT_TAG_OPEN_REGEX, '\\u003C');
+    }
+  }
+  // the `<\/` form is the same text in JS strings, JSON and CSS strings, and other raw text elements take an entity
+  const replacement = parentTagName === 'SCRIPT' || parentTagName === 'STYLE' ? '<\\/' : '&lt;/';
+  return escapeClosingTag(str, parentTagName, replacement);
+}
+
+/**
+ * Replace the `</` of every closing tag for an element in its serialized content, in any letter case.
+ *
+ * @param str the serialized content of the element
+ * @param tagName the upper-case tag name of the element
+ * @param replacement what to write in place of each `</`
+ * @returns the content with no closing tag for the element left in it
+ */
+function escapeClosingTag(str: string, tagName: string, replacement: string) {
+  if (!str.toLowerCase().includes('</' + tagName.toLowerCase())) {
+    return str;
+  }
+  return str.replace(new RegExp('</(?=' + tagName + ')', 'gi'), replacement);
 }
 
 function escapeString(str: string, attrMode: boolean) {
@@ -656,6 +716,11 @@ function getChildNodes(node: Node | MockNode) {
   'NOFRAMES',
   'PLAINTEXT',
 ]);
+
+/**
+ * Elements whose text is entity-escaped but that only end at their own closing tag.
+ */
+/*@__PURE__*/ const ESCAPABLE_RAW_TEXT = new Set(['TEXTAREA', 'TITLE']);
 
 // TODO(STENCIL-1299): Audit this list, remove unsupported/deprecated elements
 /**
