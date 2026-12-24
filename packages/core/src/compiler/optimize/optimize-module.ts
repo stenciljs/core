@@ -261,6 +261,9 @@ export const getOxcMinifyOptions = (
         manualPureFunctions: opts.isCore ? ['getHostRef'] : [],
       },
     };
+    minifyOpts.codegen = {
+      legalComments: 'inline',
+    };
   }
 
   return minifyOpts;

@@ -90,6 +90,17 @@ describe('optimizeModule', () => {
       expect(results.diagnostics).toHaveLength(0);
       expect(results.output).toContain('greet');
     });
+
+    it('preserves legal comments when minifying', async () => {
+      const config = mockValidatedConfig({ jsMinifier });
+      const results = await runOptimize(config, {
+        input: `/*! Demo 1.0.0 */\nconst value = Date.now();\nconsole.log(value);`,
+        minify: true,
+      });
+
+      expect(results.diagnostics).toHaveLength(0);
+      expect(results.output).toContain('/*! Demo 1.0.0 */');
+    });
   });
 });
 
@@ -127,5 +138,16 @@ describe('getOxcMinifyOptions', () => {
     ]);
     expect(opts.mangleProps?.include.test('$lazyInstance$')).toBe(true);
     expect(opts.mangleProps?.include.test('plainProp')).toBe(false);
+  });
+
+  it('preserves legal comments inline for non-debug builds', () => {
+    const config = mockValidatedConfig();
+
+    const opts = getOxcMinifyOptions(config, { input: '' }, false);
+
+    if (typeof opts.codegen !== 'object') {
+      throw new Error('expected codegen to be an options object');
+    }
+    expect(opts.codegen.legalComments).toBe('inline');
   });
 });
