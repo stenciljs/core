@@ -1187,6 +1187,37 @@ render() {
         }
       }
 
+      if (BUILD.slotRelocationSelect) {
+        // Browsers default-select the first `<option>` inserted into an empty
+        // `<select>`, so options destined for the same `<select>`/`<optgroup>`
+        // must be inserted in declared order rather than the reverse order in
+        // which slot content is collected.
+        const optionGroups: Array<{ slotRefNode: d.RenderNode; indices: number[] }> = [];
+        for (let i = 0; i < relocateNodes.length; i++) {
+          const nodeToRelocate = relocateNodes[i].$nodeToRelocate$;
+          const slotRefNode = relocateNodes[i].$slotRefNode$;
+          const parentTag = slotRefNode?.parentNode && (slotRefNode.parentNode as Element).tagName;
+          if (
+            (parentTag === 'SELECT' || parentTag === 'OPTGROUP') &&
+            nodeToRelocate.nodeType === NODE_TYPE.ElementNode &&
+            (nodeToRelocate as Element).tagName === 'OPTION'
+          ) {
+            const group = optionGroups.find((g) => g.slotRefNode === slotRefNode);
+            if (group) {
+              group.indices.push(i);
+            } else {
+              optionGroups.push({ slotRefNode, indices: [i] });
+            }
+          }
+        }
+        for (const group of optionGroups) {
+          if (group.indices.length > 1) {
+            const nodes = group.indices.map((index) => relocateNodes[index]).reverse();
+            group.indices.forEach((index, i) => (relocateNodes[index] = nodes[i]));
+          }
+        }
+      }
+
       for (const relocateData of relocateNodes) {
         const nodeToRelocate = relocateData.$nodeToRelocate$;
         const slotRefNode = relocateData.$slotRefNode$;

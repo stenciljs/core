@@ -72,6 +72,7 @@ export const BUILD: BuildConditionals = {
   lazyLoad: false,
   profile: false,
   slotRelocation: true,
+  slotRelocationSelect: true,
   // TODO(STENCIL-914): remove this option when `experimentalSlotFixes` is the default behavior
   appendChildSlotFix: false,
   // TODO(STENCIL-914): remove this option when `experimentalSlotFixes` is the default behavior

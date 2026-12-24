@@ -24,6 +24,7 @@ export function resetBuildConditionals(b: d.BuildConditionals) {
   b.scoped = true;
   b.shadowDom = true;
   b.slotRelocation = true;
+  b.slotRelocationSelect = true;
   b.asyncLoading = true;
   b.svg = true;
   b.updatable = true;

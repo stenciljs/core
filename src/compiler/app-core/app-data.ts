@@ -55,6 +55,12 @@ export const getBuildFeatures = (cmps: ComponentCompilerMeta[]): BuildFeatures =
     shadowSlotAssignmentManual: shadowDom && cmps.some((c) => c.slotAssignment === 'manual'),
     slot,
     slotRelocation,
+    slotRelocationSelect: cmps.some(
+      (c) =>
+        c.encapsulation !== 'shadow' &&
+        c.htmlTagNames.includes('slot') &&
+        (c.htmlTagNames.includes('select') || c.htmlTagNames.includes('optgroup')),
+    ),
     state: cmps.some((c) => c.hasState),
     style: cmps.some((c) => c.hasStyle),
     svg: cmps.some((c) => c.htmlTagNames.includes('svg')),
