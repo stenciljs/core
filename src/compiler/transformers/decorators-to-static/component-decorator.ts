@@ -106,7 +106,7 @@ const validateComponent = (
   }
 
   // Validate slotAssignment is only used with shadow: true
-  if (typeof componentOptions.shadow === 'object' && componentOptions.shadow.slotAssignment) {
+  if (typeof componentOptions.shadow === 'object' && componentOptions.shadow?.slotAssignment) {
     if (componentOptions.shadow.slotAssignment !== 'manual' && componentOptions.shadow.slotAssignment !== 'named') {
       const err = buildError(diagnostics);
       err.messageText = `The "slotAssignment" option must be either "manual" or "named".`;

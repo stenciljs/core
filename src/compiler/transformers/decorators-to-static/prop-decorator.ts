@@ -140,6 +140,11 @@ const parsePropDecorator = (
     const explicitReflect = getReflect(diagnostics, propDecorator, propOptions);
     // an explicit reflect argument always wins over inferred
     propMeta.reflect = explicitReflect === null ? foundSerializer : explicitReflect;
+
+    // without an attribute there is nothing to reflect to
+    if (propOptions.attribute === null) {
+      propMeta.reflect = false;
+    }
   }
 
   // a `@Prop` is allowed to have an attribute if:

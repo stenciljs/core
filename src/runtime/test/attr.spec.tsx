@@ -46,6 +46,38 @@ describe('attribute', () => {
     expect(root.customAttr).toBe('some-customName');
   });
 
+  it('does not set a multi-word prop from its attribute with attribute: null', async () => {
+    @Component({ tag: 'cmp-a' })
+    class CmpA {
+      @Prop({ attribute: null }) multiWord?: string;
+    }
+
+    const { root } = await newSpecPage({
+      components: [CmpA],
+      html: `<cmp-a multi-word="multi-word"></cmp-a>`,
+    });
+
+    expect(root.multiWord).toBeUndefined();
+
+    root.multiWord = 'from-property';
+    expect(root.multiWord).toBe('from-property');
+  });
+
+  it('does not reflect a prop with attribute: null', async () => {
+    @Component({ tag: 'cmp-a' })
+    class CmpA {
+      @Prop({ attribute: null, reflect: true }) multiWord = 'value';
+    }
+
+    const { root } = await newSpecPage({
+      components: [CmpA],
+      html: `<cmp-a></cmp-a>`,
+    });
+
+    expect(root.multiWord).toBe('value');
+    expect(root).toEqualHtml(`<cmp-a></cmp-a>`);
+  });
+
   it('drop a spread attribute with an invalid name', async () => {
     @Component({ tag: 'cmp-a' })
     class CmpA {
