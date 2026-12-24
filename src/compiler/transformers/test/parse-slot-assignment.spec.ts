@@ -105,6 +105,21 @@ describe('parse slotAssignment', () => {
     expect(t.cmp.slotAssignment).toBe(null);
   });
 
+  it('shadow: null is the same as no shadow', () => {
+    const t = transpileModule(`
+      @Component({
+        tag: 'cmp-a',
+        shadow: null
+      })
+      export class CmpA {}
+    `);
+
+    expect(getStaticGetter(t.outputText, 'slotAssignment')).toEqual(undefined);
+
+    expect(t.cmp.encapsulation).toBe('none');
+    expect(t.cmp.slotAssignment).toBe(null);
+  });
+
   it('should throw error for invalid slotAssignment value', () => {
     let error: Error | undefined;
     try {
