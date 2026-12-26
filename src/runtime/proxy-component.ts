@@ -82,8 +82,10 @@ export const proxyComponent = (
           const hostRef = getHostRef(this);
           const instance: d.ComponentInterface = BUILD.lazyLoad ? hostRef?.$lazyInstance$ : this;
           if (!instance) {
-            hostRef?.$onReadyPromise$?.then((asyncInstance: d.ComponentInterface) => {
-              const cb = asyncInstance[cbName];
+            hostRef?.$onReadyPromise$?.then(() => {
+              // the promise also resolves if the component failed to load, there is still no instance then
+              const asyncInstance = hostRef.$lazyInstance$;
+              const cb = asyncInstance?.[cbName];
               typeof cb === 'function' && cb.call(asyncInstance, ...args);
             });
           } else {
