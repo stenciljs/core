@@ -1,7 +1,7 @@
 import { flushAll, flushLoadModule, getHostRef, registerInstance, registerModule, win } from '@platform';
 
 import { LazyBundlesRuntimeData } from '../../internal';
-import { HOST_FLAGS } from '../../utils';
+import { CMP_FLAGS, HOST_FLAGS } from '../../utils';
 import { bootstrapLazy } from '../bootstrap-lazy';
 import { LAZY_LOAD_RETRY_INTERVAL_MS, MAX_LAZY_LOAD_RETRIES } from '../runtime-constants';
 
@@ -179,5 +179,38 @@ describe('lazy-load failure recovery', () => {
     }
 
     expect(resolved).toBe(true);
+  });
+
+  it('does not call a form callback in an endless loop once retries are exhausted', async () => {
+    bootstrapLazy([[bundleId, [[CMP_FLAGS.formAssociated, 'cmp-retry-form', {}]]]]);
+
+    const elm: any = win.document.createElement('cmp-retry-form');
+    win.document.body.appendChild(elm);
+
+    // An endless loop of microtasks would hang the test run, so the calls passed on are limited.
+    const { formAssociatedCallback } = elm;
+    const callbackSpy = jest.fn((form: HTMLFormElement | null) => {
+      if (callbackSpy.mock.calls.length < 10) {
+        formAssociatedCallback.call(elm, form);
+      }
+    });
+    Object.defineProperty(elm, 'formAssociatedCallback', { value: callbackSpy });
+
+    // The browser calls this before the module has loaded.
+    elm.formAssociatedCallback(null);
+
+    await flushLoadModule(bundleId);
+    await flushAll().catch(() => {});
+
+    for (let attempt = 1; attempt < MAX_LAZY_LOAD_RETRIES; attempt++) {
+      elm.remove();
+      win.document.body.appendChild(elm);
+      await flushLoadModule(bundleId);
+      await flushAll().catch(() => {});
+    }
+
+    await elm.componentOnReady();
+    expect(getHostRef(elm)?.$lazyInstance$).toBeUndefined();
+    expect(callbackSpy).toHaveBeenCalledTimes(1);
   });
 });
