@@ -771,10 +771,7 @@ const addSlottedNodes = (
  * @param type - the type of node to find
  * @returns the first corresponding node of the type
  */
-const findCorrespondingNode = (
-  node: Node,
-  type: typeof NODE_TYPE.CommentNode | typeof NODE_TYPE.TextNode,
-) => {
+const findCorrespondingNode = (node: Node, type: NODE_TYPE.CommentNode | NODE_TYPE.TextNode) => {
   if (type === NODE_TYPE.TextNode) {
     // The server writes a text node's annotation right before it. If the next node isn't text,
     // the text was empty or dropped on the way (e.g. trimmed whitespace): recreate it rather than
