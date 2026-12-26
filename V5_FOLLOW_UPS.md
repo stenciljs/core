@@ -48,7 +48,7 @@ Open work left over from v5. User-facing changes are recorded in [BREAKING_CHANG
 - `generate-types.ts` (`generateLoaderTypes`, `generateStandaloneApiTypes`): no tests that the `.d.ts` matches the JS entry's exports.
 - Export maps: only `./custom-elements.json` / `./package.json` are resolved end to end (`test/build/docs-json`). Resolve `.`, `./loader`, `./standalone`, `./<tag>`, `./ssr` from a consumer.
 - `ssr-wasm.e2e.ts`: `setTagTransformer` only checks the host tag; add a nested tag.
-- Bundle size: `test/build/build-size/*` pin `jsMinifier: 'terser'`, so oxc output isn't budgeted. CodSpeed A/B of oxc vs terser not done.
+- CodSpeed A/B of oxc vs terser not done.
 - `ssr` `external`: no e2e test renders a component with an external through the ESM and CJS outputs (incl. a bundled CJS dependency that `require()`s one).
 - Granular `lightDomPatches`: `test/runtime` is a dev build, so every patch flag is on. Nothing covers a prod build with a single flag (e.g. `{ domMutations: true }` alone, which must also patch the `innerHTML` / `innerText` setters).
 
