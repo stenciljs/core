@@ -67,6 +67,8 @@ export const generateLazyModules = async (
   );
 
   const lazyRuntimeData = formatLazyBundlesRuntimeMeta(bundleModules);
+  // Match Rollup's source maps before writeLazyEntry renames the SystemJS bootstrap.
+  const assets = getAssetsToWrite(results);
   const entryResults = rollupResults.filter((rollupResult) => !rollupResult.isComponent && rollupResult.isEntry);
   await Promise.all(
     entryResults.map((rollupResult) => {
@@ -86,7 +88,7 @@ export const generateLazyModules = async (
   );
 
   await Promise.all(
-    getAssetsToWrite(results).map((r: d.RollupAssetResult) => {
+    assets.map((r: d.RollupAssetResult) => {
       return Promise.all(
         destinations.map((dest) => {
           return compilerCtx.fs.writeFile(join(dest, r.fileName), r.content);
@@ -285,7 +287,7 @@ const writeLazyEntry = async (
     return;
   }
   const inputCode = rollupResult.code.replace(`[/*!__STENCIL_LAZY_DATA__*/]`, `${lazyRuntimeData}`);
-  const { code, sourceMap } = await convertChunk(
+  const chunk = await convertChunk(
     config,
     compilerCtx,
     buildCtx,
@@ -297,6 +299,23 @@ const writeLazyEntry = async (
     rollupResult.map,
   );
 
+  // Rollup hashes the SystemJS bootstrap before Stencil inserts the lazy bundle IDs.
+  if (
+    config.hashFileNames &&
+    rollupResult.moduleFormat === 'system' &&
+    rollupResult.isBrowserLoader &&
+    config.sys.generateContentHash
+  ) {
+    const hash = await config.sys.generateContentHash(inputCode, config.hashedFileNameLength);
+    rollupResult.fileName = `p-${hash}.system.js`;
+    if (chunk.sourceMap) {
+      chunk.sourceMap.file = rollupResult.fileName;
+      // Drop the intermediate Rollup and TypeScript map links before appending the final one.
+      chunk.code = chunk.code.replace(/(?:\n\/\/# sourceMappingURL=.+)+\s*$/, '');
+    }
+  }
+
+  const { code, sourceMap } = chunk;
   await Promise.all(
     destinations.map((dst) => {
       const filePath = join(dst, rollupResult.fileName);
