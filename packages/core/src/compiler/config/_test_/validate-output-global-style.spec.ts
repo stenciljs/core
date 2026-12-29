@@ -306,6 +306,21 @@ describe('validateGlobalStyleOutputTarget', () => {
       expect(globalStyle?.fileName).toBe('my-theme.css');
     });
 
+    it.each([
+      ['./src/theme.scss', 'theme.css'],
+      ['./src/theme.less', 'theme.css'],
+      ['./src/theme.dark.scss', 'theme.dark.css'],
+      ['./src/theme', 'theme.css'],
+    ])('uses a .css extension for the input %s when no fileName is set', (input, expected) => {
+      config.outputTargets = [{ type: GLOBAL_STYLE, input }];
+
+      const { config: validatedConfig } = validateConfig(config, mockLoadConfigInit());
+
+      const globalStyle = validatedConfig.outputTargets.find(isOutputTargetGlobalStyle);
+      expect(globalStyle?.input).toBe(join(rootDir, input));
+      expect(globalStyle?.fileName).toBe(expected);
+    });
+
     it('uses {namespace}.css when globalStyle config used (no explicit input)', () => {
       config.globalStyle = './src/global.css';
       const target: d.OutputTargetGlobalStyle = {

@@ -452,6 +452,121 @@ describe('outputGlobalStyle', () => {
     });
   });
 
+  describe('file name clashes', () => {
+    const globalStyle = (
+      input: string,
+      options: Partial<d.OutputTargetGlobalStyle> = {},
+    ): d.OutputTargetGlobalStyle => ({
+      type: GLOBAL_STYLE,
+      dir: '/dist/assets',
+      fileName: 'theme.css',
+      copyToLoaderBrowser: false,
+      skipInDev: false,
+      ...options,
+      input,
+    });
+    const loaderBundle = { type: LOADER_BUNDLE, buildDir: '/dist/loader-bundle' } as d.OutputTarget;
+    const www = { type: WWW, dir: '/www', buildDir: '/www/build' } as d.OutputTarget;
+
+    beforeEach(() => {
+      config.rootDir = '/';
+    });
+
+    it.each<[string, d.OutputTarget[]]>([
+      ['output dir', [globalStyle('/src/theme.scss'), globalStyle('/src/theme.css')]],
+      [
+        'loader-bundle copy',
+        [
+          loaderBundle,
+          globalStyle('/src/theme.scss', { dir: '/dist/a', copyToLoaderBrowser: true }),
+          globalStyle('/src/theme.css', { dir: '/dist/b', copyToLoaderBrowser: true }),
+        ],
+      ],
+      [
+        'www copy',
+        [
+          www,
+          globalStyle('/src/theme.scss', { dir: '/dist/a' }),
+          globalStyle('/src/theme.css', { dir: '/dist/b' }),
+        ],
+      ],
+    ])('errors when two inputs would overwrite each other in the %s', async (_, outputTargets) => {
+      config.outputTargets = outputTargets;
+
+      await outputGlobalStyle(config, compilerCtx, buildCtx);
+
+      expect(buildCtx.diagnostics).toHaveLength(1);
+      expect(buildCtx.diagnostics[0].level).toBe('error');
+      expect(buildCtx.diagnostics[0].messageText).toContain('src/theme.scss');
+      expect(buildCtx.diagnostics[0].messageText).toContain('src/theme.css');
+      expect(buildCtx.diagnostics[0].messageText).toContain('"fileName"');
+      expect(compilerCtx.fs.writeFile).not.toHaveBeenCalled();
+    });
+
+    it('suggests turning the loader-bundle copy off when only the copies clash', async () => {
+      config.outputTargets = [
+        loaderBundle,
+        globalStyle('/src/a/theme.css', { dir: '/dist/a', copyToLoaderBrowser: true }),
+        globalStyle('/src/b/theme.css', { dir: '/dist/b', copyToLoaderBrowser: true }),
+      ];
+
+      await outputGlobalStyle(config, compilerCtx, buildCtx);
+
+      expect(buildCtx.diagnostics[0].messageText).toContain('"copyToLoaderBrowser: false"');
+    });
+
+    it('does not suggest turning the copy off when the output dir clashes too', async () => {
+      config.outputTargets = [
+        loaderBundle,
+        globalStyle('/src/a/theme.css', { copyToLoaderBrowser: true }),
+        globalStyle('/src/b/theme.css', { copyToLoaderBrowser: true }),
+      ];
+
+      await outputGlobalStyle(config, compilerCtx, buildCtx);
+
+      expect(buildCtx.diagnostics[0].messageText).not.toContain('copyToLoaderBrowser');
+    });
+
+    it.each<[string, d.OutputTarget[]]>([
+      [
+        'different dirs',
+        [
+          loaderBundle,
+          globalStyle('/src/theme.scss', { dir: '/dist/a' }),
+          globalStyle('/src/theme.css', { dir: '/dist/b' }),
+        ],
+      ],
+      [
+        'the same input',
+        [
+          loaderBundle,
+          globalStyle('/src/theme.css', { dir: '/dist/a', copyToLoaderBrowser: true }),
+          globalStyle('/src/theme.css', { dir: '/dist/b', copyToLoaderBrowser: true }),
+        ],
+      ],
+      [
+        'the same input written as another path',
+        [
+          loaderBundle,
+          globalStyle('/src/theme.css', { dir: '/dist/a', copyToLoaderBrowser: true }),
+          globalStyle('\\src\\a\\..\\theme.css', { dir: '/dist/b', copyToLoaderBrowser: true }),
+        ],
+      ],
+    ])('allows a shared file name with %s', async (_, outputTargets) => {
+      config.outputTargets = outputTargets;
+
+      await outputGlobalStyle(config, compilerCtx, buildCtx);
+
+      expect(buildCtx.diagnostics).toHaveLength(0);
+      expect(compilerCtx.fs.writeFile).toHaveBeenCalledWith('/dist/a/theme.css', cssContent, {
+        outputTargetType: GLOBAL_STYLE,
+      });
+      expect(compilerCtx.fs.writeFile).toHaveBeenCalledWith('/dist/b/theme.css', cssContent, {
+        outputTargetType: GLOBAL_STYLE,
+      });
+    });
+  });
+
   describe('combined scenarios', () => {
     it('should handle all output locations together', async () => {
       const assetsDir = '/dist/assets';

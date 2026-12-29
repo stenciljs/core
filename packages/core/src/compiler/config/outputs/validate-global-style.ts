@@ -1,4 +1,4 @@
-import { basename } from 'node:path';
+import { basename, extname } from 'node:path';
 import type * as d from '@stencil/core';
 
 import { isBoolean, isOutputTargetGlobalStyle, isString } from '../../../utils';
@@ -37,7 +37,7 @@ export const validateGlobalStyle = (
       // Use input basename, but only if it's from explicit input (not globalStyle)
       // For globalStyle compat, always use {namespace}.css
       if (isString(outputTarget.input)) {
-        fileName = basename(input);
+        fileName = `${basename(input, extname(input))}.css`;
       } else {
         fileName = `${config.fsNamespace}.css`;
       }

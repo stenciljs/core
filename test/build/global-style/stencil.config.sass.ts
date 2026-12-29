@@ -9,7 +9,6 @@ export const config: Config = {
     {
       type: 'global-style',
       input: './styles/sass/global.scss',
-      fileName: 'global.css',
       copyToLoaderBrowser: false,
     },
     { type: 'loader-bundle' },
