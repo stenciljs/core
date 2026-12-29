@@ -15,6 +15,7 @@ export const devModeRule: MigrationRule = {
   description: 'Remove deprecated devMode config option - use --dev CLI flag instead',
   fromVersion: '4.x',
   toVersion: '5.x',
+  configOnly: true,
 
   detect(sourceFile: ts.SourceFile): MigrationMatch[] {
     const matches: MigrationMatch[] = [];

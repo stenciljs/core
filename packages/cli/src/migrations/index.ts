@@ -99,6 +99,7 @@ export interface MigrationRule {
   fromVersion: string;
   /** Target version (e.g., '5.x') */
   toVersion: string;
+  configOnly?: boolean;
 
   /**
    * Detect if this rule applies to a source file.

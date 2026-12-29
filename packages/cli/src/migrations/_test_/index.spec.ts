@@ -133,6 +133,16 @@ describe('migrations/index', () => {
       expect(rules.length).toBeGreaterThan(0);
     });
 
+    it('should run only the source rules outside the config', () => {
+      const rules = getRulesForVersionUpgrade('4', '5');
+
+      expect(rules.filter((r) => !r.configOnly).map((r) => r.id)).toEqual([
+        'encapsulation-api',
+        'form-associated',
+        'css-import-query-param',
+      ]);
+    });
+
     it('should return encapsulation-api rule before form-associated rule', () => {
       const rules = getRulesForVersionUpgrade('4', '5');
       const encapsulationIndex = rules.findIndex((r) => r.id === 'encapsulation-api');

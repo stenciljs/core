@@ -1,4 +1,4 @@
-import { dirname, isAbsolute, join, relative } from 'path';
+import { isAbsolute, join, relative } from 'path';
 import ts from 'typescript';
 import type * as d from '@stencil/core/compiler';
 
@@ -74,7 +74,7 @@ export const taskMigrate = async (
   }
 
   // Get TypeScript files from tsconfig (same approach as the compiler)
-  const tsFiles = await getTypeScriptFiles(config, sys, logger);
+  const { tsFiles, configFiles } = await getTypeScriptFiles(config, sys, logger);
 
   if (tsFiles.length === 0) {
     logger.info(`No TypeScript files found. Check your tsconfig.json configuration.`);
@@ -94,6 +94,10 @@ export const taskMigrate = async (
 
     // Run each migration rule - re-parse after each transformation to get fresh positions
     for (const rule of rules) {
+      if (rule.configOnly && !configFiles.has(filePath)) {
+        continue;
+      }
+
       const sourceFile = ts.createSourceFile(filePath, content, ts.ScriptTarget.Latest, true);
       const matches = rule.detect(sourceFile);
 
@@ -190,7 +194,7 @@ export const detectMigrations = async (
   }
 
   // Get TypeScript files from tsconfig
-  const tsFiles = await getTypeScriptFiles(config, sys, logger);
+  const { tsFiles, configFiles } = await getTypeScriptFiles(config, sys, logger);
 
   if (tsFiles.length === 0) {
     return {
@@ -214,6 +218,10 @@ export const detectMigrations = async (
     // parsed once per file: rules only read the AST
     const sourceFile = ts.createSourceFile(filePath, content, ts.ScriptTarget.Latest, true);
     for (const rule of rules) {
+      if (rule.configOnly && !configFiles.has(filePath)) {
+        continue;
+      }
+
       const matches = rule.detect(sourceFile);
 
       if (matches.length > 0) {
@@ -241,13 +249,13 @@ export const detectMigrations = async (
  * @param config the validated Stencil config
  * @param sys the compiler system for file operations
  * @param logger the logger for output
- * @returns array of absolute paths to TypeScript files
+ * @returns absolute paths to the TypeScript files, and to those that make up the Stencil config
  */
 async function getTypeScriptFiles(
   config: d.ValidatedConfig,
   sys: d.CompilerSystem,
   logger: d.Logger,
-): Promise<string[]> {
+): Promise<{ tsFiles: string[]; configFiles: Set<string> }> {
   // Determine tsconfig path - check stencil config first, fall back to default
   let tsconfigPath: string;
   if (config.tsconfig) {
@@ -264,7 +272,7 @@ async function getTypeScriptFiles(
   const tsconfigContent = await sys.readFile(tsconfigPath);
   if (!tsconfigContent) {
     logger.error(`tsconfig not found: ${tsconfigPath}`);
-    return [];
+    return { tsFiles: [], configFiles: new Set() };
   }
 
   // Parse the tsconfig using TypeScript's native parser
@@ -286,7 +294,7 @@ async function getTypeScriptFiles(
 
   if (!results) {
     logger.error(`Failed to parse tsconfig: ${tsconfigPath}`);
-    return [];
+    return { tsFiles: [], configFiles: new Set() };
   }
 
   if (results.errors && results.errors.length > 0) {
@@ -296,58 +304,68 @@ async function getTypeScriptFiles(
   }
 
   // Filter to only .ts and .tsx files (excluding .d.ts)
-  const files = results.fileNames.filter(
+  const tsFiles = results.fileNames.filter(
     (f) => (f.endsWith('.ts') || f.endsWith('.tsx')) && !f.endsWith('.d.ts'),
   );
 
   // Also include the stencil config file - it's typically not in tsconfig includes
   // but it can contain deprecated config options that need migration
-  const configFile = config.configPath;
-  if (configFile && (configFile.endsWith('.ts') || configFile.endsWith('.mts'))) {
-    if (!files.includes(configFile)) {
-      files.push(configFile);
-    }
+  const { configPath } = config;
+  const configFiles = new Set<string>(configPath ? [configPath] : []);
+  const isTypeScriptConfig = !!configPath && /\.m?ts$/.test(configPath);
+  if (isTypeScriptConfig && !tsFiles.includes(configPath)) {
+    tsFiles.push(configPath);
+  }
 
-    // Follow relative imports from the config file one level deep.
-    // Handles the pattern where a build config re-exports from a base config
-    // (e.g. stencil.build.config.ts imports from stencil.config.ts).
-    const configContent = await sys.readFile(configFile);
-    if (configContent) {
-      const configSourceFile = ts.createSourceFile(
+  // Follow local imports from the config file.
+  // Handles the pattern where a build config re-exports from a base config
+  // (e.g. stencil.build.config.ts imports from stencil.config.ts).
+  const options = {
+    ...results.options,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+  };
+  for (const configFile of configFiles) {
+    const content = await sys.readFile(configFile);
+    if (!content) continue;
+
+    const sourceFile = ts.createSourceFile(configFile, content, ts.ScriptTarget.Latest, true);
+    for (const statement of sourceFile.statements) {
+      const isTypeOnly =
+        (ts.isImportDeclaration(statement) && statement.importClause?.isTypeOnly) ||
+        (ts.isExportDeclaration(statement) && statement.isTypeOnly);
+      if (
+        isTypeOnly ||
+        !(ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) ||
+        !statement.moduleSpecifier ||
+        !ts.isStringLiteral(statement.moduleSpecifier)
+      ) {
+        continue;
+      }
+
+      const { resolvedModule } = ts.resolveModuleName(
+        statement.moduleSpecifier.text,
         configFile,
-        configContent,
-        ts.ScriptTarget.Latest,
-        true,
+        options,
+        host,
       );
-      const configDir = dirname(configFile);
-      for (const statement of configSourceFile.statements) {
-        if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
-          const specifier = statement.moduleSpecifier.text;
-          if (!specifier.startsWith('./') && !specifier.startsWith('../')) continue;
+      if (!resolvedModule || /\.d\.m?ts$/.test(resolvedModule.resolvedFileName)) continue;
 
-          const basePath = join(configDir, specifier);
-          const candidates =
-            basePath.endsWith('.ts') || basePath.endsWith('.tsx')
-              ? [basePath]
-              : [`${basePath}.ts`, `${basePath}.tsx`];
+      const importedFile = resolvedModule.resolvedFileName;
+      if (!tsFiles.includes(importedFile)) {
+        if (resolvedModule.isExternalLibraryImport) continue;
 
-          for (const candidate of candidates) {
-            if (
-              !candidate.endsWith('.d.ts') &&
-              !files.includes(candidate) &&
-              candidate.startsWith(config.rootDir)
-            ) {
-              const content = await sys.readFile(candidate);
-              if (content) {
-                files.push(candidate);
-                break;
-              }
-            }
-          }
+        if (
+          isTypeScriptConfig &&
+          configFile === configPath &&
+          /\.m?tsx?$/.test(importedFile) &&
+          importedFile.startsWith(config.rootDir)
+        ) {
+          tsFiles.push(importedFile);
         }
       }
+      configFiles.add(importedFile);
     }
   }
 
-  return files;
+  return { tsFiles, configFiles };
 }

@@ -16,6 +16,7 @@ export const enableImportInjectionDefaultRule: MigrationRule = {
 
   fromVersion: '4.x',
   toVersion: '5.x',
+  configOnly: true,
 
   detect(sourceFile: ts.SourceFile): MigrationMatch[] {
     const matches: MigrationMatch[] = [];

@@ -52,6 +52,7 @@ export const rolldownConfigRule: MigrationRule = {
   description: 'Migrate rollup/rolldown config options to v5 rolldown-native API',
   fromVersion: '4.x',
   toVersion: '5.x',
+  configOnly: true,
 
   detect(sourceFile: ts.SourceFile): MigrationMatch[] {
     const matches: MigrationMatch[] = [];
