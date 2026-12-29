@@ -15,6 +15,7 @@ export const serviceWorkerDefaultRule: MigrationRule = {
     "Remove redundant 'serviceWorker: null' / 'serviceWorker: false' from www output targets - null is now the default",
   fromVersion: '4.x',
   toVersion: '5.x',
+  configOnly: true,
 
   detect(sourceFile: ts.SourceFile): MigrationMatch[] {
     const matches: MigrationMatch[] = [];

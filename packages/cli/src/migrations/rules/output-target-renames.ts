@@ -23,6 +23,7 @@ export const outputTargetRenamesRule: MigrationRule = {
   description: 'Rename output targets to new v5 names',
   fromVersion: '4.x',
   toVersion: '5.x',
+  configOnly: true,
 
   detect(sourceFile: ts.SourceFile): MigrationMatch[] {
     const matches: MigrationMatch[] = [];

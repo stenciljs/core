@@ -17,6 +17,7 @@ export const buildDistDocsRule: MigrationRule = {
   description: 'Remove deprecated buildDist and buildDocs config options',
   fromVersion: '4.x',
   toVersion: '5.x',
+  configOnly: true,
 
   detect(sourceFile: ts.SourceFile): MigrationMatch[] {
     const matches: MigrationMatch[] = [];

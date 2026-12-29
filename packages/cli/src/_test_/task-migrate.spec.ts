@@ -1,8 +1,10 @@
 import { mockCompilerSystem, mockValidatedConfig } from '@stencil/core/testing';
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type * as d from '@stencil/core/compiler';
 
 import { createConfigFlags } from '../config-flags';
+import { getRulesForVersionUpgrade } from '../migrations';
+import { extrasToCompatRule } from '../migrations/rules/extras-to-compat';
 import { detectMigrations, taskMigrate } from '../task-migrate';
 
 // Mock migration rules module
@@ -270,6 +272,193 @@ describe('task-migrate', () => {
         call[0].endsWith('.tsx'),
       );
       expect(writeFileCalls).toHaveLength(0);
+    });
+  });
+
+  describe('config rules', () => {
+    const component = `const suggestion = { value: 'Groningen', extras: ['municipality'] };`;
+    const stencilConfig = `export const config: Config = { extras: { initializeNextTick: true } };`;
+    const migratedConfig = `export const config: Config = { compat: { initializeNextTick: true } };`;
+
+    const setupFiles = async (
+      files: Record<string, string>,
+      { configPath = '/test/stencil.config.ts', tsconfigFiles = Object.keys(files) } = {},
+    ) => {
+      const { default: ts } = await import('typescript');
+      vi.mocked(ts.getParsedCommandLineOfConfigFile).mockReturnValueOnce({
+        fileNames: tsconfigFiles,
+        errors: [],
+        options: {
+          moduleResolution: ts.ModuleResolutionKind.Classic,
+          paths: { '@config/*': ['/test/config/*'] },
+        },
+      } as any);
+      vi.spyOn(ts.sys, 'fileExists').mockImplementation((path) => path in files);
+      vi.spyOn(ts.sys, 'directoryExists').mockImplementation((path) =>
+        Object.keys(files).some((file) => file.startsWith(`${path}/`)),
+      );
+      vi.spyOn(ts.sys, 'realpath').mockImplementation((path) =>
+        path.replace('/test/node_modules/@acme/linked/', '/test/linked/'),
+      );
+
+      const result = await setup();
+      const { sys } = result.config;
+      const contents: Record<string, string> = { '/test/tsconfig.json': '{}', ...files };
+      result.config.configPath = configPath;
+      vi.mocked(sys.readFile).mockImplementation(async (path: string) => contents[path]);
+      vi.mocked(getRulesForVersionUpgrade).mockReturnValueOnce([extrasToCompatRule]);
+      return result;
+    };
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('should migrate the config without touching the same option name in a component', async () => {
+      const { config, flags, sys } = await setupFiles({
+        '/test/src/components/my-component.tsx': component,
+        '/test/stencil.config.ts': stencilConfig,
+      });
+
+      await taskMigrate(mockCoreCompiler, config, flags);
+
+      expect(sys.writeFile).toHaveBeenCalledTimes(1);
+      expect(sys.writeFile).toHaveBeenCalledWith('/test/stencil.config.ts', migratedConfig);
+    });
+
+    it('should not detect a config option name in a component', async () => {
+      const { config } = await setupFiles({
+        '/test/src/components/my-component.tsx': component,
+        '/test/stencil.config.ts': migratedConfig,
+      });
+
+      const result = await detectMigrations(mockCoreCompiler, config);
+
+      expect(result.hasMigrations).toBe(false);
+    });
+
+    it.each([
+      [`import { config as base } from './config/base';`, '/test/config/base.ts'],
+      [`import { config as base } from './config/base.js';`, '/test/config/base.ts'],
+      [`import { config as base } from './config';`, '/test/config/index.ts'],
+      [`import { config as base } from '@config/base';`, '/test/config/base.ts'],
+      [`export { config } from './config/base';`, '/test/config/base.ts'],
+    ])('should migrate a config file reached through: %s', async (entry, basePath) => {
+      const files = { '/test/stencil.config.ts': entry, [basePath]: stencilConfig };
+
+      for (const tsconfigFiles of [[], Object.keys(files)]) {
+        const { config, flags, sys } = await setupFiles(files, { tsconfigFiles });
+
+        await taskMigrate(mockCoreCompiler, config, flags);
+
+        expect(sys.writeFile).toHaveBeenCalledTimes(1);
+        expect(sys.writeFile).toHaveBeenCalledWith(basePath, migratedConfig);
+      }
+    });
+
+    it('should follow nested and circular config imports', async () => {
+      const { config, flags, sys } = await setupFiles({
+        '/test/stencil.config.ts': `import './config/base';`,
+        '/test/config/base.ts': `import './compat';`,
+        '/test/config/compat.ts': `import './base';\n${stencilConfig}`,
+      });
+
+      await taskMigrate(mockCoreCompiler, config, flags);
+
+      expect(sys.writeFile).toHaveBeenCalledTimes(1);
+      expect(sys.writeFile).toHaveBeenCalledWith(
+        '/test/config/compat.ts',
+        `import './base';\n${migratedConfig}`,
+      );
+    });
+
+    it('should migrate a TypeScript file imported by a JavaScript config', async () => {
+      const { config, flags, sys } = await setupFiles(
+        {
+          '/test/stencil.config.js': `import './config/base';\nexport const config = { extras: {} };`,
+          '/test/config/base.ts': stencilConfig,
+        },
+        { configPath: '/test/stencil.config.js', tsconfigFiles: ['/test/config/base.ts'] },
+      );
+
+      await taskMigrate(mockCoreCompiler, config, flags);
+
+      expect(sys.writeFile).toHaveBeenCalledTimes(1);
+      expect(sys.writeFile).toHaveBeenCalledWith('/test/config/base.ts', migratedConfig);
+    });
+
+    it('should migrate an imported file outside the root only when tsconfig includes it', async () => {
+      const files = {
+        '/test/stencil.config.ts': `import '../shared/base';`,
+        '/shared/base.ts': stencilConfig,
+      };
+      const excluded = await setupFiles(files, { tsconfigFiles: [] });
+      await taskMigrate(mockCoreCompiler, excluded.config, excluded.flags);
+      expect(excluded.sys.writeFile).not.toHaveBeenCalled();
+
+      const included = await setupFiles(files);
+      await taskMigrate(mockCoreCompiler, included.config, included.flags);
+      expect(included.sys.writeFile).toHaveBeenCalledWith('/shared/base.ts', migratedConfig);
+    });
+
+    it.each([
+      ['/test/stencil.config.ts', `import './scripts/plugin';\nimport './scripts/helper.js';`],
+      ['/test/stencil.config.js', `import './scripts/menu';`],
+    ])('should not add helper files that tsconfig leaves out: %s', async (configPath, entry) => {
+      const { config, flags, sys } = await setupFiles(
+        {
+          [configPath]: entry,
+          '/test/scripts/plugin.ts': `import './menu';`,
+          '/test/scripts/menu.ts': component,
+          '/test/scripts/helper.js': component,
+        },
+        { configPath, tsconfigFiles: [] },
+      );
+
+      await taskMigrate(mockCoreCompiler, config, flags);
+
+      expect(sys.writeFile).not.toHaveBeenCalled();
+    });
+
+    it('should migrate a linked package only when tsconfig includes it', async () => {
+      const files = {
+        '/test/stencil.config.ts': `import '@acme/linked';\nimport '@acme/installed';`,
+        '/test/node_modules/@acme/linked/index.ts': stencilConfig,
+        '/test/linked/index.ts': stencilConfig,
+        '/test/node_modules/@acme/installed/index.ts': stencilConfig,
+      };
+      const excluded = await setupFiles(files, { tsconfigFiles: [] });
+      await taskMigrate(mockCoreCompiler, excluded.config, excluded.flags);
+      expect(excluded.sys.writeFile).not.toHaveBeenCalled();
+
+      const included = await setupFiles(files, { tsconfigFiles: ['/test/linked/index.ts'] });
+      await taskMigrate(mockCoreCompiler, included.config, included.flags);
+      expect(included.sys.writeFile).toHaveBeenCalledTimes(1);
+      expect(included.sys.writeFile).toHaveBeenCalledWith('/test/linked/index.ts', migratedConfig);
+    });
+
+    it('should not follow imports from a declaration file', async () => {
+      const { config, flags, sys } = await setupFiles({
+        '/test/stencil.config.ts': `import './config/base';`,
+        '/test/config/base.d.ts': `export * from '../src/a';`,
+        '/test/src/a.ts': component,
+      });
+
+      await taskMigrate(mockCoreCompiler, config, flags);
+
+      expect(sys.writeFile).not.toHaveBeenCalled();
+    });
+
+    it('should not treat files the config only imports types from as config', async () => {
+      const { config, flags, sys } = await setupFiles({
+        '/test/stencil.config.ts': `import type { Suggestion } from './src/a';\nexport type { Other } from './src/b';`,
+        '/test/src/a.ts': component,
+        '/test/src/b.ts': component,
+      });
+
+      await taskMigrate(mockCoreCompiler, config, flags);
+
+      expect(sys.writeFile).not.toHaveBeenCalled();
     });
   });
 

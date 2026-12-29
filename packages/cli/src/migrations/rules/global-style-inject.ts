@@ -37,6 +37,7 @@ export const globalStyleInjectRule: MigrationRule = {
     'Migrate extras.addGlobalStyleToComponents to global-style output target inject option',
   fromVersion: '4.x',
   toVersion: '5.x',
+  configOnly: true,
 
   detect(sourceFile: ts.SourceFile): MigrationMatch[] {
     const matches: MigrationMatch[] = [];

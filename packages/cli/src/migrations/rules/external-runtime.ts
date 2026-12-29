@@ -15,6 +15,7 @@ export const externalRuntimeRule: MigrationRule = {
     "Remove redundant 'externalRuntime: false' from standalone output targets - false is now the default",
   fromVersion: '4.x',
   toVersion: '5.x',
+  configOnly: true,
 
   detect(sourceFile: ts.SourceFile): MigrationMatch[] {
     const matches: MigrationMatch[] = [];
