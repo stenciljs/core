@@ -2216,7 +2216,7 @@ export interface OutputTargetGlobalStyle extends OutputTargetBaseNext {
 
   /**
    * Output filename for the compiled CSS.
-   * @default '{namespace}.css' when using globalStyle config, or basename of input file
+   * @default '{namespace}.css' when using globalStyle config, or basename of input file with a `.css` extension
    */
   fileName?: string;
 
