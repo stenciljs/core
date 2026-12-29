@@ -97,6 +97,8 @@ const createElm = (oldParentVNode: d.VNode, newParentVNode: d.VNode, childIndex:
       updateElement(null, newVNode, isSvgMode);
     }
   } else {
+    const wasSvgMode = isSvgMode;
+
     // Only create element if we have a valid tag name
     if (BUILD.svg && !isSvgMode) {
       isSvgMode = newVNode.$tag$ === 'svg';
@@ -158,13 +160,8 @@ const createElm = (oldParentVNode: d.VNode, newParentVNode: d.VNode, childIndex:
     }
 
     if (BUILD.svg) {
-      if (newVNode.$tag$ === 'svg') {
-        // Only reset the SVG context when we're exiting <svg> element
-        isSvgMode = false;
-      } else if (elm.tagName === 'foreignObject') {
-        // Reenter SVG context when we're exiting <foreignObject> element
-        isSvgMode = true;
-      }
+      // go back to the mode from before this element
+      isSvgMode = wasSvgMode;
     }
   }
 
@@ -708,6 +705,7 @@ export const patch = (oldVNode: d.VNode, newVNode: d.VNode, isInitialRender = fa
   const newChildren = newVNode.$children$;
   const tag = newVNode.$tag$;
   const text = newVNode.$text$;
+  const wasSvgMode = isSvgMode;
   let defaultHolder: Comment;
 
   // Use loose equality to handle both null and undefined
@@ -774,14 +772,8 @@ export const patch = (oldVNode: d.VNode, newVNode: d.VNode, isInitialRender = fa
     }
 
     if (BUILD.svg) {
-      if (isSvgMode && tag === 'svg') {
-        // Only reset the SVG context when we're exiting <svg> element
-        isSvgMode = false;
-      } else if (tag === 'foreignObject') {
-        // Reenter SVG context when we're exiting <foreignObject> element so
-        // that its following siblings are still treated as SVG elements
-        isSvgMode = true;
-      }
+      // go back to the mode from before this element
+      isSvgMode = wasSvgMode;
     }
   } else if (BUILD.vdomText && BUILD.slotRelocation && (defaultHolder = elm['s-cr'] as any)) {
     // this element has slotted content
@@ -1155,8 +1147,18 @@ render() {
     checkSlotFallbackVisibility = false;
   }
 
+  // an earlier render may have thrown inside an <svg>, or this one runs inside another render
+  const wasSvgMode = isSvgMode;
+  if (BUILD.svg) {
+    isSvgMode = false;
+  }
+
   // synchronous patch
   patch(oldVNode, rootVnode, isInitialLoad);
+
+  if (BUILD.svg) {
+    isSvgMode = wasSvgMode;
+  }
 
   if (BUILD.slotRelocation) {
     // while we're moving nodes around existing nodes, temporarily disable

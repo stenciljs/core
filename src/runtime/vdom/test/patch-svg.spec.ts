@@ -84,6 +84,27 @@ describe('renderer', () => {
     });
   });
 
+  describe('nested svg', () => {
+    it('should create the elements after it in the svg namespace', () => {
+      patch(vnode0, h('div', null, h('svg', null, h('svg', null, h('path', null)), h('circle', null)), h('p', null)));
+
+      const svg = hostElm.firstElementChild;
+      expect(svg.children[0].children[0].namespaceURI).toEqual(SVG_NS);
+      expect(svg.children[1].namespaceURI).toEqual(SVG_NS);
+      expect(hostElm.children[1].namespaceURI).not.toEqual(SVG_NS);
+    });
+
+    it('should create elements added after it on update in the svg namespace', () => {
+      const vnode1 = h('div', null, h('svg', null, h('svg', null, h('path', null))));
+      patch(vnode0, vnode1);
+      patch(vnode1, h('div', null, h('svg', null, h('svg', null, h('path', null)), h('circle', null)), h('p', null)));
+
+      const svg = hostElm.firstElementChild;
+      expect(svg.children[1].namespaceURI).toEqual(SVG_NS);
+      expect(hostElm.children[1].namespaceURI).not.toEqual(SVG_NS);
+    });
+  });
+
   describe('created trailing svg element', () => {
     it('should not affect subsequent created element', () => {
       patch(vnode0, h('div', null, h('div', null, h('svg', null))));
