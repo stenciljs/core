@@ -40,10 +40,10 @@ export const generateLoader = async (
         );
       }
 
-      // Types: loader/index.d.ts -> ../../types/loader.d.ts
+      // Types: loader/index.d.ts -> ../../types/loader.js, as TS rejects a `.d.ts` specifier (TS2846)
       const loaderIndexDts = join(o.loaderDir, 'index.d.ts');
-      const loaderDtsPath = join(o.typesDir, 'loader.d.ts');
-      const relativeDtsPath = relativeImport(loaderIndexDts, loaderDtsPath);
+      const loaderTypesPath = join(o.typesDir, 'loader.js');
+      const relativeDtsPath = relativeImport(loaderIndexDts, loaderTypesPath);
       await compilerCtx.fs.writeFile(loaderIndexDts, `export * from '${relativeDtsPath}';\n`, {
         outputTargetType: o.type,
       });

@@ -51,6 +51,7 @@ export const generateAppTypes = async (
     ],
     config,
     areTypesInternal,
+    (path) => compilerCtx.fs.statSync(path).isFile,
   );
 
   // immediately write the components.d.ts file to disk and put it into fs memory
@@ -99,16 +100,34 @@ export type ComponentTypesConfig = Pick<d.ValidatedConfig, 'srcDir'> &
   >;
 
 /**
+ * Published types need file extensions on relative imports for `nodenext` consumers.
+ * @param filePath absolute path of an imported module, with or without its source extension
+ * @param isFile checks whether a source file exists
+ * @returns the path ending in `.js`, or `filePath` if no source file is found for it
+ */
+const withJsExtension = (filePath: string, isFile: (path: string) => boolean) => {
+  const sourcePath = /\.tsx?$/.test(filePath)
+    ? filePath
+    : // the order TypeScript resolves in
+      ['.ts', '.tsx', '.d.ts', '/index.ts', '/index.tsx', '/index.d.ts']
+        .map((suffix) => filePath + suffix)
+        .find(isFile);
+  return sourcePath?.replace(/(\.d)?\.tsx?$/, '.js') ?? filePath;
+};
+
+/**
  * Generates a `components.d.ts` file's contents, which contains the typings for all components in a Stencil project
  * @param components every component to type - JS-backed and CSS-only alike
  * @param config the config fields that affect the output - see {@link ComponentTypesConfig}
  * @param areTypesInternal determines if non-exported type definitions are being generated or not
+ * @param isFile checks whether a source file exists, to find the one behind an extensionless import
  * @returns the contents of the `components.d.ts` file
  */
 export const generateComponentTypesFile = (
   components: d.ComponentCompilerMeta[],
   config: ComponentTypesConfig,
   areTypesInternal = true,
+  isFile: (path: string) => boolean = () => false,
 ): string => {
   let typeImportData: d.TypesImportData = {};
   const c: string[] = [];
@@ -154,10 +173,10 @@ export const generateComponentTypesFile = (
 
     let importFilePath = filePath;
     if (isAbsolute(filePath)) {
-      importFilePath = normalizePath('./' + relative(config.srcDir, filePath)).replace(
-        /\.(tsx|ts)$/,
-        '',
-      );
+      const modulePath = areTypesInternal
+        ? filePath.replace(/\.(tsx|ts)$/, '')
+        : withJsExtension(filePath, isFile);
+      importFilePath = normalizePath('./' + relative(config.srcDir, modulePath));
     }
 
     // A module may have multiple local aliases for its default export.

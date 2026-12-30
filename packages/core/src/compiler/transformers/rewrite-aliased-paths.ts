@@ -23,7 +23,7 @@ export function rewriteAliasedDTSImportPaths(
 
     return ts.visitEachChild(
       tsBundleOrSourceFile,
-      visit(compilerHost, transformCtx, fileName),
+      visit(compilerHost, transformCtx, fileName, '.js'),
       transformCtx,
     );
   };
@@ -57,18 +57,26 @@ export function rewriteAliasedSourceFileImportPaths(
  * @param compilerHost a TS compiler host
  * @param transformCtx a TS transformation context
  * @param sourceFilePath the path to the source file being visited
+ * @param extensionReplacement what a rewritten path ends in instead of a TS or JS source extension
  * @returns a visitor which takes a node and optionally transforms imports
  */
 function visit(
   compilerHost: ts.CompilerHost,
   transformCtx: ts.TransformationContext,
   sourceFilePath: string,
+  extensionReplacement = '',
 ) {
   return (node: ts.Node): ts.VisitResult<ts.Node> => {
     if (!ts.isImportDeclaration(node)) {
       return node;
     }
-    return rewriteAliasedImport(compilerHost, transformCtx, sourceFilePath, node);
+    return rewriteAliasedImport(
+      compilerHost,
+      transformCtx,
+      sourceFilePath,
+      node,
+      extensionReplacement,
+    );
   };
 }
 
@@ -131,6 +139,7 @@ function visit(
  * @param transformCtx a TS transformation context
  * @param sourceFilePath the path to the source file being visited
  * @param node a TypeScript import declaration node
+ * @param extensionReplacement what a rewritten path ends in instead of a TS or JS source extension
  * @returns a visitor which takes a node and optionally transforms imports
  */
 function rewriteAliasedImport(
@@ -138,6 +147,7 @@ function rewriteAliasedImport(
   transformCtx: ts.TransformationContext,
   sourceFilePath: string,
   node: ts.ImportDeclaration,
+  extensionReplacement: string,
 ): ts.ImportDeclaration {
   // this most likely won't be the case, but we'll leave it to TypeScript to
   // error in the case that the user does something like `import foo from 3;`
@@ -185,7 +195,9 @@ function rewriteAliasedImport(
   const resolvePathInDestination = module.resolvedModule.resolvedFileName;
   // get the normalized relative path from the importer to the importee
   importPath = normalizePath(
-    relative(dirname(sourceFilePath), resolvePathInDestination).replace(extensionRegex, ''),
+    relative(dirname(sourceFilePath), resolvePathInDestination).replace(extensionRegex, (ext) =>
+      /\.[jt]sx?$/.test(ext) ? extensionReplacement : '',
+    ),
   );
 
   return transformCtx.factory.updateImportDeclaration(

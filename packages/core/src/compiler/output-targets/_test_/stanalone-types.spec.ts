@@ -71,13 +71,13 @@ describe('Custom Elements Typedef generation', () => {
 
       const expectedTypedefOutput = [
         '/* TestApp custom elements */',
-        `export { StubCmp as MyComponent } from '../types_dir/components/my-component/my-component';`,
-        `export { defineCustomElement as defineCustomElementMyComponent } from './my-component';`,
-        `export { MyBestComponent as MyBestComponent } from '../types_dir/components/the-other-component/my-real-best-component';`,
-        `export { defineCustomElement as defineCustomElementMyBestComponent } from './my-best-component';`,
+        `export { StubCmp as MyComponent } from '../types_dir/components/my-component/my-component.js';`,
+        `export { defineCustomElement as defineCustomElementMyComponent } from './my-component.js';`,
+        `export { MyBestComponent as MyBestComponent } from '../types_dir/components/the-other-component/my-real-best-component.js';`,
+        `export { defineCustomElement as defineCustomElementMyBestComponent } from './my-best-component.js';`,
         '',
-        `export * from '../types_dir/standalone';`,
-        "export * from '../types_dir/components';",
+        `export * from '../types_dir/standalone.js';`,
+        "export * from '../types_dir/components.js';",
         '',
       ].join('\n');
 
@@ -97,13 +97,13 @@ describe('Custom Elements Typedef generation', () => {
 
       const expectedTypedefOutput = [
         '/* TestApp custom elements */',
-        `export { StubCmp as MyComponent } from './types_dir/components/my-component/my-component';`,
-        `export { defineCustomElement as defineCustomElementMyComponent } from './my-component';`,
-        `export { MyBestComponent as MyBestComponent } from './types_dir/components/the-other-component/my-real-best-component';`,
-        `export { defineCustomElement as defineCustomElementMyBestComponent } from './my-best-component';`,
+        `export { StubCmp as MyComponent } from './types_dir/components/my-component/my-component.js';`,
+        `export { defineCustomElement as defineCustomElementMyComponent } from './my-component.js';`,
+        `export { MyBestComponent as MyBestComponent } from './types_dir/components/the-other-component/my-real-best-component.js';`,
+        `export { defineCustomElement as defineCustomElementMyBestComponent } from './my-best-component.js';`,
         '',
-        `export * from './types_dir/standalone';`,
-        "export * from './types_dir/components';",
+        `export * from './types_dir/standalone.js';`,
+        "export * from './types_dir/components.js';",
         '',
       ].join('\n');
 
@@ -138,7 +138,7 @@ describe('Custom Elements Typedef generation', () => {
 
     await generateStandaloneTypes(config, compilerCtx, buildCtx, 'types_dir');
 
-    const expectedTypedefOutput = [`export * from '../types_dir/standalone';`, ''].join('\n');
+    const expectedTypedefOutput = [`export * from '../types_dir/standalone.js';`, ''].join('\n');
 
     expect(compilerCtx.fs.writeFile).toHaveBeenCalledWith(
       'my-best-dir/index.d.ts',
@@ -170,7 +170,7 @@ describe('Custom Elements Typedef generation', () => {
     await generateStandaloneTypes(config, compilerCtx, buildCtx, 'types_dir');
 
     const expectedTypedefOutput = [
-      `export * from '../types_dir/standalone';`,
+      `export * from '../types_dir/standalone.js';`,
       '',
       '/**',
       ` * Utility to define all custom elements within this package using the tag name provided in the component's source.`,
