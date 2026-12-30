@@ -688,6 +688,7 @@ export interface StencilDevServerConfig {
   reloadStrategy?: PageReloadStrategy;
   /**
    * Local path to a NodeJs file with a dev server request listener as the default export.
+   * A relative path starts with `./` or `../` and is resolved from the project's root directory.
    * The user's request listener is given the first chance to handle every request the dev server
    * receives, and can choose to handle it or instead pass it on to the default dev server
    * by calling `next()`.
