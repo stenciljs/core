@@ -22,7 +22,7 @@ export const updateStencilTypesImports = (
   // in '.' if they are the same
   const relPath = relative(dir, typesDir);
 
-  let coreDtsPath = join(relPath, CORE_FILENAME);
+  let coreDtsPath = join(relPath, `${CORE_FILENAME}.js`);
   if (!coreDtsPath.startsWith('.')) {
     coreDtsPath = `./${coreDtsPath}`;
   }

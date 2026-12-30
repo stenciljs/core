@@ -7,10 +7,10 @@ describe('generateCustomElementType', () => {
   it('extends HTMLStencilElement so componentOnReady() is typed', () => {
     const cmpMeta = stubComponentCompilerMeta({ tagName: 'my-button' });
 
-    const result = generateCustomElementType('../types/components', cmpMeta);
+    const result = generateCustomElementType('../types/components.js', cmpMeta);
 
     expect(result).toContain(
-      'import type { HTMLStencilElement } from "../types/stencil-public-runtime";',
+      'import type { HTMLStencilElement } from "../types/stencil-public-runtime.js";',
     );
     // types must resolve without `@stencil/core` installed (e.g. when it's a devDependency)
     expect(result).not.toContain('@stencil/core');

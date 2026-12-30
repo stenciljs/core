@@ -349,7 +349,7 @@ describe('stencil-types', () => {
     ])('rewrites `%s` (%s quotes) to the copied public runtime', (specifier, _label, q) => {
       const dts = `import { HTMLStencilElement, JSXBase } from ${q}${specifier}${q};`;
       expect(updateStencilTypesImports('/dist/types', '/dist/types/components.d.ts', dts)).toBe(
-        `import { HTMLStencilElement, JSXBase } from ${q}./stencil-public-runtime${q};`,
+        `import { HTMLStencilElement, JSXBase } from ${q}./stencil-public-runtime.js${q};`,
       );
     });
 
@@ -357,7 +357,7 @@ describe('stencil-types', () => {
       const dts = `import { type ComponentInterface } from '@stencil/core';`;
       expect(
         updateStencilTypesImports('/dist/types', '/dist/types/components/my-cmp/my-cmp.d.ts', dts),
-      ).toBe(`import { type ComponentInterface } from '../../stencil-public-runtime';`);
+      ).toBe(`import { type ComponentInterface } from '../../stencil-public-runtime.js';`);
     });
 
     it('leaves other `@stencil/core` subpaths untouched', () => {

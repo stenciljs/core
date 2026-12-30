@@ -118,7 +118,7 @@ describe('rewrite alias module paths transform', () => {
 
     expect(await formatCode(t.declarationOutputText)).toBe(
       await formatCode(
-        'import { Foo } from "./name/space";export declare class CmpA { field: Foo; render(): any;}',
+        'import { Foo } from "./name/space.js";export declare class CmpA { field: Foo; render(): any;}',
       ),
     );
   });
@@ -134,7 +134,7 @@ describe('rewrite alias module paths transform', () => {
 
     expect(await formatCode(t.declarationOutputText)).toBe(
       await formatCode(
-        'import { Foo } from "./name/space/subdir";export declare function fooUtil(foo: Foo): Foo;',
+        'import { Foo } from "./name/space/subdir.js";export declare function fooUtil(foo: Foo): Foo;',
       ),
     );
   });
@@ -151,7 +151,7 @@ describe('rewrite alias module paths transform', () => {
 
     expect(await formatCode(t.declarationOutputText)).toBe(
       await formatCode(
-        'import { Foo } from "./name/space/subdir";import { Bar } from "./name/space";export declare function fooUtil(foo: Foo): Bar;',
+        'import { Foo } from "./name/space/subdir.js";import { Bar } from "./name/space.js";export declare function fooUtil(foo: Foo): Bar;',
       ),
     );
   });
@@ -168,7 +168,7 @@ describe('rewrite alias module paths transform', () => {
 
     expect(await formatCode(t.declarationOutputText)).toBe(
       await formatCode(
-        'import { Foo } from "./name/space/subdir";import { Bar } from "./name/space";export declare function fooUtil(foo: Foo): Bar;',
+        'import { Foo } from "./name/space/subdir.js";import { Bar } from "./name/space";export declare function fooUtil(foo: Foo): Bar;',
       ),
     );
   });

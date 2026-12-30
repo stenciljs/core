@@ -726,6 +726,88 @@ describe('generateAppTypes', () => {
 });
 
 describe('generateComponentTypesFile', () => {
+  it.each([
+    { areTypesInternal: true, extension: '' },
+    { areTypesInternal: false, extension: '.js' },
+  ])(
+    'ends type imports from source files in "$extension" when areTypesInternal is $areTypesInternal',
+    ({ areTypesInternal, extension }) => {
+      const cmp = stubComponentCompilerMeta({
+        sourceFilePath: '/src/my-cmp/my-cmp.tsx',
+        properties: [
+          stubComponentCompilerProperty({
+            complexType: {
+              original: 'Size',
+              resolved: '"small"',
+              references: { Size: { location: 'local', path: '/src/my-cmp/my-cmp.tsx', id: '' } },
+            },
+          }),
+        ],
+      });
+
+      const output = generateComponentTypesFile([cmp], { srcDir: '/src' }, areTypesInternal);
+
+      expect(output).toContain(`import { Size } from "./my-cmp/my-cmp${extension}";`);
+      expect(output).toContain(`export { Size } from "./my-cmp/my-cmp${extension}";`);
+    },
+  );
+
+  it.each([
+    { path: '../shapes', sourceFile: '/src/shapes.ts', expected: './shapes.js' },
+    { path: '../shapes', sourceFile: '/src/shapes.tsx', expected: './shapes.js' },
+    { path: '../shapes', sourceFile: '/src/shapes/index.ts', expected: './shapes/index.js' },
+    { path: '../shapes.types', sourceFile: '/src/shapes.types.ts', expected: './shapes.types.js' },
+    { path: '../shapes.js', sourceFile: '/src/shapes.ts', expected: './shapes.js' },
+    { path: '../shapes', sourceFile: '/src/shapes.d.ts', expected: './shapes.js' },
+    { path: '../unknown', sourceFile: '/src/shapes.ts', expected: './unknown' },
+  ])(
+    'publishes an import of "$path" as "$expected" when the source is $sourceFile',
+    ({ path, sourceFile, expected }) => {
+      const cmp = stubComponentCompilerMeta({
+        sourceFilePath: '/src/my-cmp/my-cmp.tsx',
+        properties: [
+          stubComponentCompilerProperty({
+            complexType: {
+              original: 'Shape',
+              resolved: '{}',
+              references: { Shape: { location: 'import', path, id: '' } },
+            },
+          }),
+        ],
+      });
+      const output = generateComponentTypesFile(
+        [cmp],
+        { srcDir: '/src' },
+        false,
+        (filePath) => filePath === sourceFile,
+      );
+
+      expect(output).toContain(`import { Shape } from "${expected}";`);
+    },
+  );
+
+  it('prefers a declaration file to a directory of the same name, as TypeScript does', () => {
+    const cmp = stubComponentCompilerMeta({
+      sourceFilePath: '/src/my-cmp/my-cmp.tsx',
+      properties: [
+        stubComponentCompilerProperty({
+          complexType: {
+            original: 'Shape',
+            resolved: '{}',
+            references: { Shape: { location: 'import', path: '../shapes', id: '' } },
+          },
+        }),
+      ],
+    });
+    const files = ['/src/shapes/index.ts', '/src/shapes.d.ts'];
+
+    const output = generateComponentTypesFile([cmp], { srcDir: '/src' }, false, (filePath) =>
+      files.includes(filePath),
+    );
+
+    expect(output).toContain(`import { Shape } from "./shapes.js";`);
+  });
+
   it('generates the same file as generateAppTypes from just components and a config subset', async () => {
     const config = mockValidatedConfig({ srcDir: '/' });
     const compilerCtx = mockCompilerCtx(config);

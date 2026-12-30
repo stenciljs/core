@@ -90,7 +90,7 @@ const generateStandaloneTypesOutput = async (
             const componentSourceRelPath = relative(
               config.srcDir,
               component.sourceFilePath,
-            ).replace(/\.tsx$/, '');
+            ).replace(/\.tsx?$/, '.js');
             const componentDTSPath = join(componentsTypeDirectoryRelPath, componentSourceRelPath);
 
             const defineFunctionExportName = `defineCustomElement${exportName}`;
@@ -98,7 +98,7 @@ const generateStandaloneTypesOutput = async (
             // When we bundle the code to generate the component JS files it generates
             // the JS and typedef files based on the component tag name. So, we can
             // just use the tagname to create the relative path
-            const localComponentTypeDefFilePath = `./${component.tagName}`;
+            const localComponentTypeDefFilePath = `./${component.tagName}.js`;
 
             return [
               `export { ${importName} as ${exportName} } from '${
@@ -115,7 +115,7 @@ const generateStandaloneTypesOutput = async (
     // Re-export standalone API types from the centralized types directory
     `export * from '${standaloneTypesRelPath}';`,
     // Always export user's index.ts types if it exists (matching JS behavior)
-    ...(userIndexRelPath ? [``, `export * from '${userIndexRelPath}';`] : []),
+    ...(userIndexRelPath ? [``, `export * from '${userIndexRelPath}/index.js';`] : []),
     ...(isBundleExport
       ? [
           ``,
@@ -221,7 +221,7 @@ export const generateCustomElementType = (
   const tagNameAsPascal = dashToPascalCase(cmp.tagName);
   const o: string[] = [
     `import type { Components, JSX } from "${componentsDtsRelPath}";`,
-    `import type { HTMLStencilElement } from "${dirname(componentsDtsRelPath)}/stencil-public-runtime";`,
+    `import type { HTMLStencilElement } from "${dirname(componentsDtsRelPath)}/stencil-public-runtime.js";`,
     ``,
     `interface ${tagNameAsPascal} extends Components.${tagNameAsPascal}, HTMLStencilElement {}`,
     `export const ${tagNameAsPascal}: {`,
@@ -240,7 +240,7 @@ export const generateCustomElementType = (
 
 /**
  * Determines the relative path between two provided paths. If a type declaration file extension is present on
- * `dtsPath`, it will be removed from the computed relative path.
+ * `dtsPath`, it is replaced with `.js`, as `nodenext` consumers need an extension.
  * @param fromPath the path from which to start at
  * @param dtsPath the destination path
  * @returns the relative path from the provided `fromPath` to the `dtsPath`
@@ -248,5 +248,5 @@ export const generateCustomElementType = (
 const relDts = (fromPath: string, dtsPath: string): string => {
   dtsPath = relative(fromPath, dtsPath);
 
-  return normalizePath(dtsPath.replace('.d.ts', ''), true);
+  return normalizePath(dtsPath.replace(/\.d\.ts$/, '.js'), true);
 };

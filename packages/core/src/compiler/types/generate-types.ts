@@ -108,7 +108,7 @@ const generateLoaderTypes = async (
   typesDir: string,
   hasAssets: boolean,
 ): Promise<void> => {
-  const loaderDtsContent = `export * from './components';
+  const loaderDtsContent = `export * from './components.js';
 export interface CustomElementsDefineOptions {
   exclude?: string[];
   syncQueue?: boolean;
@@ -189,7 +189,7 @@ const generateStandaloneApiTypes = async (
   typesDir: string,
   hasAssets: boolean,
 ): Promise<void> => {
-  const standaloneDtsContent = `export * from './components';
+  const standaloneDtsContent = `export * from './components.js';
 /**
  * Used to specify a nonce value that corresponds with an application's CSP.
  * When set, the nonce will be added to all dynamically created style tags at runtime.
