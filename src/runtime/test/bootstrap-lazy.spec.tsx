@@ -17,7 +17,7 @@ describe('bootstrap lazy', () => {
           cssRules: [
             expect.objectContaining({
               // This html is not valid since it does not start with a selector for the visibility hidden block
-              cssText: '{visibility:hidden}.hydrated{visibility:inherit}',
+              cssText: '{visibility:hidden}.hydrated{visibility:unset}',
             }),
           ],
         }),
@@ -39,7 +39,7 @@ describe('bootstrap lazy', () => {
         sheet: expect.objectContaining({
           cssRules: [
             expect.objectContaining({
-              cssText: 'my-component{visibility:hidden}.hydrated{visibility:inherit}',
+              cssText: 'my-component{visibility:hidden}.hydrated{visibility:unset}',
             }),
           ],
         }),
@@ -54,7 +54,7 @@ describe('bootstrap lazy', () => {
           cssRules: [
             expect.objectContaining({
               // This html is not valid since it does not start with a selector for the visibility hidden block
-              cssText: '{visibility:hidden}.hydrated{visibility:inherit}',
+              cssText: '{visibility:hidden}.hydrated{visibility:unset}',
             }),
           ],
         }),

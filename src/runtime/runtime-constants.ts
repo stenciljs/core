@@ -59,7 +59,7 @@ export const COMMENT_NODE_ID = 'c';
 export const HYDRATE_ID = 's-id';
 export const HYDRATED_STYLE_ID = 'sty-id';
 export const HYDRATE_CHILD_ID = 'c-id';
-export const HYDRATED_CSS = '{visibility:hidden}.hydrated{visibility:inherit}';
+export const HYDRATED_CSS = '{visibility:hidden}.hydrated{visibility:unset}';
 
 export const STENCIL_DOC_DATA = '_stencilDocData';
 export const DEFAULT_DOC_DATA = {

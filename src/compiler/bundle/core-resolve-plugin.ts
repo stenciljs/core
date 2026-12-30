@@ -171,7 +171,7 @@ export const getStencilInternalModule = (config: d.ValidatedConfig, compilerExe:
 };
 
 export const getHydratedFlagHead = (h: d.HydratedFlag) => {
-  // {visibility:hidden}.hydrated{visibility:inherit}
+  // {visibility:hidden}.hydrated{visibility:unset}
 
   let initial: string;
   let hydrated: string;
