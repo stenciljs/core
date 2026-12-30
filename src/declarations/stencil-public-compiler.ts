@@ -624,7 +624,8 @@ export interface HydratedFlag {
   initialValue?: string;
   /**
    * This is the CSS value to assign once a component has finished hydrating.
-   * This is the CSS value that'll allow the component to show. Defaults to `inherit`.
+   * This is the CSS value that'll allow the component to show. Defaults to `unset`
+   * when the `property` is `visibility`, and to `inherit` for other properties.
    */
   hydratedValue?: string;
 }

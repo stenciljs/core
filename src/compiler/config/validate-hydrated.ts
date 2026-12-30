@@ -45,7 +45,13 @@ export const validateHydrated = (config: UnvalidatedConfig): HydratedFlag | null
   }
 
   if (!isString(hydratedFlag.hydratedValue) && hydratedFlag.initialValue !== null) {
-    hydratedFlag.hydratedValue = `inherit`;
+    // `visibility` is an inherited property, so `unset` resolves to the inherited
+    // value, the same as `inherit` in browsers. Some DOM implementations used in
+    // component tests (happy-dom) do not apply an inherited `inherit` declaration
+    // over the initial `hidden` value, which left hydrated components invisible.
+    // Other properties keep `inherit`, since `unset` would resolve to their
+    // initial value instead.
+    hydratedFlag.hydratedValue = hydratedFlag.property === `visibility` ? `unset` : `inherit`;
   }
 
   return hydratedFlag;

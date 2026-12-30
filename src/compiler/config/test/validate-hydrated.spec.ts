@@ -26,12 +26,27 @@ describe('validate-hydrated', () => {
       (inputConfig.hydratedFlag as any) = badValue;
       const actual = validateHydrated(inputConfig);
       expect(actual).toEqual<d.HydratedFlag>({
-        hydratedValue: 'inherit',
+        hydratedValue: 'unset',
         initialValue: 'hidden',
         name: 'hydrated',
         property: 'visibility',
         selector: 'class',
       });
+    });
+
+    it('defaults hydratedValue to unset for the visibility property', () => {
+      const actual = validateHydrated({ hydratedFlag: { property: 'visibility' } });
+      expect(actual?.hydratedValue).toBe('unset');
+    });
+
+    it('defaults hydratedValue to inherit for other properties', () => {
+      const actual = validateHydrated({ hydratedFlag: { property: 'display', initialValue: 'none' } });
+      expect(actual?.hydratedValue).toBe('inherit');
+    });
+
+    it('keeps an explicitly configured hydratedValue', () => {
+      const actual = validateHydrated({ hydratedFlag: { hydratedValue: 'inherit' } });
+      expect(actual?.hydratedValue).toBe('inherit');
     });
   });
 });

@@ -22,7 +22,7 @@ cmp-a - componentDidLoad
 
 By default, components are assigned `visibility: hidden` using their tag name as the css selector. Therefore, before the components and their descendants have finished hydrating, each component is hidden by default. This is done to prevent janky flickering as components hydrate asynchronously. As each component fully loads the `hydrated` css class is then added.
 
-The `hydrated` css class that's added to the component assigns `visibility: inherit` style to the element. If any parent component is still hydrating then this component will not show until the top most component has added the `hydrated` css class.
+The `hydrated` css class that's added to the component assigns `visibility: unset` style to the element. If any parent component is still hydrating then this component will not show until the top most component has added the `hydrated` css class.
 
 
 
