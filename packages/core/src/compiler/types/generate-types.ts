@@ -132,7 +132,7 @@ export declare function setNonce(nonce: string): void;
  * Pre-configure the scoped CustomElementRegistry used by the lazy loader.
  * Call this before the bundle executes (i.e. before defineCustomElements()).
  */
-export declare function setRegistry(registry: CustomElementRegistry, root?: Node): void;
+export declare function setRegistry(registry: CustomElementRegistry): void;
 
 /** A function that transforms a custom-element tag name before it is registered or looked up. */
 export type TagTransformer = (tag: string) => string;
@@ -204,7 +204,7 @@ export declare const setNonce: (nonce: string) => void;
  * Call this before any component modules are imported. Components subsequently defined
  * via defineCustomElement() will use this registry.
  */
-export declare const setRegistry: (registry: CustomElementRegistry, root?: Node) => void;
+export declare const setRegistry: (registry: CustomElementRegistry) => void;
 
 /** A function that transforms a custom-element tag name before it is registered or looked up. */
 export type TagTransformer = (tag: string) => string;
