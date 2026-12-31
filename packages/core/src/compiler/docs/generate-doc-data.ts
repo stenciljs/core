@@ -322,9 +322,36 @@ const getVirtualProperties = (
   );
 };
 
+/**
+ * Split a type at its top-level `|`s, ignoring those inside brackets, quotes and return types.
+ *
+ * @param type the type to split
+ * @returns the members of the union
+ */
+const splitUnion = (type: string) => {
+  const members = [''];
+  let depth = 0;
+  for (const [token] of type.matchAll(/(["'`])(?:\\[^]|(?!\1)[^\\])*\1|=>|[^]/g)) {
+    if (token === '|' && depth === 0) {
+      members.push('');
+      continue;
+    }
+    if (token === '=>') {
+      // the return type takes the rest
+      if (depth === 0) depth = Infinity;
+    } else if ('([{<'.includes(token)) {
+      depth++;
+    } else if (')]}>'.includes(token)) {
+      depth--;
+    }
+    members[members.length - 1] += token;
+  }
+  return members.map((m) => m.trim());
+};
+
 const parseTypeIntoValues = (type: string): d.JsonDocsValue[] => {
   if (typeof type === 'string') {
-    const unions = type.split('|').map((u) => u.trim());
+    const unions = splitUnion(type);
     const parsedUnions: JsonDocsValue[] = [];
     unions.forEach((u) => {
       if (u === 'true') {
