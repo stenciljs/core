@@ -17,12 +17,12 @@ type OutputPathConfig = Pick<d.ValidatedConfig, 'srcDir'> &
  *
  * @param dir the candidate parent directory
  * @param filePath the path to test
- * @returns `filePath` relative to `dir`, or `undefined` when it isn't inside `dir`
+ * @returns `filePath` relative to `dir` (`''` for `dir` itself), or `undefined` when it isn't inside `dir`
  */
 const childPath = (dir: string, filePath: string) => {
   const parent = normalizePath(dir, false).replace(/\/$/, '') + '/';
   const child = normalizePath(filePath, false);
-  return child.startsWith(parent) ? child.slice(parent.length) : undefined;
+  return `${child}/`.startsWith(parent) ? child.slice(parent.length) : undefined;
 };
 
 /**
