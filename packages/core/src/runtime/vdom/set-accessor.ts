@@ -326,8 +326,23 @@ export const setAccessor = (
         elm.getAttribute(memberName) === '' ||
         (flags & VNODE_FLAGS.isHost && !isEnumeratedAttribute(memberName))
       ) {
+        const hostRef =
+          BUILD.reflect &&
+          isComplex &&
+          newValue !== null &&
+          flags & VNODE_FLAGS.isHost &&
+          getHostRef(elm);
         if (BUILD.vdomXlink && xlink) {
           elm.removeAttributeNS(XLINK_NS, memberName);
+        } else if (hostRef) {
+          // lets `attributeChangedCallback()` recognize the runtime's own removal
+          const outerAttr = hostRef.$removingAttr$;
+          hostRef.$removingAttr$ = memberName;
+          try {
+            elm.removeAttribute(memberName);
+          } finally {
+            hostRef.$removingAttr$ = outerAttr;
+          }
         } else {
           elm.removeAttribute(memberName);
         }
