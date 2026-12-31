@@ -798,5 +798,55 @@ describe('transform-utils', () => {
         expect(parts.has('"inactive"')).toBe(true);
       });
     });
+
+    describe('array element types', () => {
+      const resolve = (annotation: string) => {
+        const sourceFile = ts.createSourceFile(
+          'test.ts',
+          `interface Array<T> { [n: number]: T }
+          interface Date {}
+          type Fn = () => void;
+          let value: ${annotation};`,
+          ts.ScriptTarget.ES2015,
+          true,
+        );
+        const program = ts.createProgram(['test.ts'], {}, createTestCompilerHost(sourceFile));
+        const checker = program.getTypeChecker();
+        const { type } = (sourceFile.statements[3] as ts.VariableStatement).declarationList
+          .declarations[0];
+        return resolveType(checker, checker.getTypeFromTypeNode(type), type);
+      };
+
+      it.each([
+        [`Array<() => 'a' | 'b'>`, `(() => "a" | "b")[]`],
+        [`(() => void)[]`, `(() => void)[]`],
+        [`Fn[]`, `(() => void)[]`],
+        [`Array<() => void> | string`, `((() => void)[]) | string`],
+        [`(() => void)[] | string`, `((() => void)[]) | string`],
+        [`Array<Array<() => void>>`, `(() => void)[][]`],
+        [`(() => void)[][]`, `(() => void)[][]`],
+        [`(new () => Date)[]`, `(new () => Date)[]`],
+        [`Array<new () => Date>`, `(new () => Date)[]`],
+        [`Array<(() => void) | string>`, `((() => void) | string)[]`],
+        [`({ a: 1 } & { b: 2 })[]`, `({ a: 1; } & { b: 2; })[]`],
+        [`Array<{ a: 1 } & { b: 2 }>`, `({ a: 1; } & { b: 2; })[]`],
+      ])('should put parentheses around the element type of %s', (annotation, expected) => {
+        expect(resolve(annotation)).toBe(expected);
+      });
+
+      it.each([
+        [`string[]`, `string[]`],
+        [`Array<number> | string`, `number[] | string`],
+        [`Array<boolean>`, `boolean[]`],
+        [`('a' | 'b')[]`, `("a" | "b")[]`],
+        [`Array<'a' | 'b'>`, `("a" | "b")[]`],
+        [`((() => void) | string)[]`, `((() => void) | string)[]`],
+        [`{ cb: () => void }[]`, `{ cb: () => void; }[]`],
+        [`Array<{ kind: 'a' | 'b' }>`, `{ kind: "a" | "b"; }[]`],
+        [`{ kind: 'a' | 'b' }[]`, `({ kind: "a" | "b"; })[]`],
+      ])('should not add parentheses to %s', (annotation, expected) => {
+        expect(resolve(annotation)).toBe(expected);
+      });
+    });
   });
 });

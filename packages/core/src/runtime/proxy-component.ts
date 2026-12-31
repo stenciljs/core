@@ -289,6 +289,19 @@ export const proxyComponent = (
 
           if (isSerializedReflection(hostRef, propName, newValue)) return;
 
+          // The runtime removed the attribute because the prop now holds a complex value: keep it.
+          // `<Host>` writes props by attribute name, so with another name only a reflected prop holds it.
+          if (
+            newValue === null &&
+            hostRef?.$removingAttr$ === attrName &&
+            (propName === attrName ||
+              (BUILD.reflect && cmpMeta.$members$?.[propName]?.[0] & MEMBER_FLAGS.ReflectAttr))
+          ) {
+            // only this removal: later ones in the same callback are external
+            hostRef.$removingAttr$ = undefined;
+            return;
+          }
+
           //  In a web component lifecycle the attributeChangedCallback runs prior to connectedCallback
           //  in the case where an attribute was set inline.
           //  ```html

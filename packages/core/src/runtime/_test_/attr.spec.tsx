@@ -1,8 +1,12 @@
-import { Component, Element, h, Host, Prop, Watch } from '@stencil/core';
+import { AttrDeserialize, Component, Element, h, Host, Prop, Watch } from '@stencil/core';
 import { expect, describe, it } from '@stencil/vitest';
 
 import { newSpecPage } from '../../testing';
+import { win } from '../../testing/platform';
 import { withSilentWarn } from '../../testing/testing-utils';
+import { MEMBER_FLAGS } from '../../utils/constants';
+import { proxyCustomElement } from '../bootstrap-standalone';
+import { setAccessor } from '../vdom/set-accessor';
 
 describe('attribute', () => {
   it('multi-word attribute', async () => {
@@ -805,6 +809,396 @@ describe('attribute', () => {
       root.anyProp = { id: 1 };
       await waitForChanges();
       expect(root.getAttribute('any-prop')).toBe(null);
+    });
+
+    describe.each([
+      ['lazy', { signalBacking: false, vdomSignals: false }],
+      ['lazy with signalBacking', { signalBacking: true, vdomSignals: true }],
+      ['standalone', { lazyLoad: false, signalBacking: false, vdomSignals: false }],
+    ])('complex values without a serializer (%s)', (_, buildFlags) => {
+      const setup = async (attrs: Record<string, string> = {}, props: Record<string, any> = {}) => {
+        const watched: any[][] = [];
+
+        @Component({ tag: 'cmp-reflect-complex' })
+        class CmpReflectComplex {
+          @Prop({ reflect: true }) value: any;
+          @Prop({ reflect: true }) other: any;
+          @Prop({ reflect: true }) flag: boolean;
+          @Prop() plain: any;
+
+          @Watch('value')
+          @Watch('other')
+          @Watch('data-x')
+          onChange(newValue: any, oldValue: any, name: string) {
+            watched.push([name, oldValue, newValue]);
+          }
+        }
+
+        const { body, waitForChanges } = await newSpecPage({
+          components: [CmpReflectComplex],
+          buildFlags,
+        });
+
+        let tag = 'cmp-reflect-complex';
+        if ('lazyLoad' in buildFlags) {
+          tag = 'cmp-reflect-complex-standalone';
+          const reflectedAny = MEMBER_FLAGS.Any | MEMBER_FLAGS.ReflectAttr;
+          class Standalone extends win.document.defaultView.HTMLElement {
+            static $watchers$ = {
+              value: [{ onChange: 0 }],
+              other: [{ onChange: 0 }],
+              'data-x': [{ onChange: 0 }],
+            };
+            declare __registerHost: () => void;
+            constructor() {
+              super();
+              this.__registerHost();
+            }
+            onChange(newValue: any, oldValue: any, name: string) {
+              watched.push([name, oldValue, newValue]);
+            }
+          }
+          win.customElements.define(
+            tag,
+            proxyCustomElement(Standalone, [
+              0,
+              tag,
+              {
+                value: [reflectedAny],
+                other: [reflectedAny],
+                flag: [MEMBER_FLAGS.Boolean | MEMBER_FLAGS.ReflectAttr],
+                plain: [MEMBER_FLAGS.Any],
+              },
+            ]),
+          );
+        }
+
+        const el: any = win.document.createElement(tag);
+        Object.entries(attrs).forEach(([name, value]) => el.setAttribute(name, value));
+        Object.assign(el, props);
+        const connect = async () => {
+          body.appendChild(el);
+          await waitForChanges();
+        };
+        return { el, watched, waitForChanges, connect };
+      };
+
+      /** Runs `before` ahead of the runtime's own callback, which is skipped if it returns false. */
+      const override = (el: any, before: (name: string, newValue: string | null) => unknown) => {
+        const original = el.attributeChangedCallback;
+        el.attributeChangedCallback = function (name: string, old: string, newValue: string) {
+          if (before(name, newValue) !== false) original.call(this, name, old, newValue);
+        };
+      };
+
+      it.each([
+        ['string', 'array', 'a', ['x']],
+        ['string', 'object', 'a', { a: 1 }],
+        ['number', 'array', 5, ['x']],
+        ['boolean', 'array', true, ['x']],
+      ])('should keep the value from %s to %s', async (_from, _to, from, to) => {
+        const { el, watched, waitForChanges, connect } = await setup();
+        await connect();
+        el.value = from;
+        await waitForChanges();
+        expect(el.hasAttribute('value')).toBe(true);
+        watched.length = 0;
+
+        el.value = to;
+        expect(el.value).toBe(to);
+        await waitForChanges();
+        expect(el.value).toBe(to);
+        expect(el.hasAttribute('value')).toBe(false);
+        expect(watched).toEqual([['value', from, to]]);
+      });
+
+      it('should keep a value set before the first render over the attribute', async () => {
+        const value = ['x'];
+        const { el, connect } = await setup({ value: 'a' }, { value });
+        await connect();
+        expect(el.value).toBe(value);
+        expect(el.hasAttribute('value')).toBe(false);
+      });
+
+      it('should still set a boolean prop to false when it changes to null', async () => {
+        const { el, waitForChanges, connect } = await setup({}, { flag: true });
+        await connect();
+        expect(el.hasAttribute('flag')).toBe(true);
+        el.flag = null;
+        await waitForChanges();
+        expect(el.flag).toBe(false);
+        expect(el.hasAttribute('flag')).toBe(false);
+      });
+
+      it('should apply an external removal before the first render', async () => {
+        const { el, connect } = await setup({ value: 'a' }, { value: ['x'] });
+        el.removeAttribute('value');
+        expect(el.value).toBe(null);
+        await connect();
+        expect(el.value).toBe(null);
+      });
+
+      it('should apply external changes after the value was kept', async () => {
+        const { el, waitForChanges, connect } = await setup({}, { value: 'a' });
+        await connect();
+        const value = ['x'];
+        el.value = value;
+        await waitForChanges();
+
+        // there is no attribute left to remove
+        el.removeAttribute('value');
+        expect(el.value).toBe(value);
+
+        el.setAttribute('value', 'b');
+        expect(el.value).toBe('b');
+        el.removeAttribute('value');
+        expect(el.value).toBe(null);
+      });
+
+      it('should apply changes nested in the removal', async () => {
+        const { el, watched, connect } = await setup(
+          { 'data-x': '1', plain: 'p' },
+          { value: 'a', other: 'b', flag: true },
+        );
+        await connect();
+        watched.length = 0;
+        const other = ['y'];
+        override(el, (name, newValue) => {
+          if (name === 'value' && newValue === null) {
+            el.other = other;
+            el.removeAttribute('data-x');
+            el.removeAttribute('plain');
+            el.removeAttribute('flag');
+          }
+        });
+
+        const value = ['x'];
+        el.value = value;
+        expect(el.value).toBe(value);
+        expect(el.other).toBe(other);
+        expect(el.hasAttribute('other')).toBe(false);
+        expect(el.plain).toBe(null);
+        expect(el.flag).toBe(false);
+        expect(watched).toContainEqual(['data-x', '1', null]);
+
+        el.setAttribute('other', 'c');
+        el.removeAttribute('other');
+        expect(el.other).toBe(null);
+      });
+
+      it('should apply an external removal made after the runtime handled its own', async () => {
+        const { el, connect } = await setup({}, { value: 'a' });
+        await connect();
+        const original = el.attributeChangedCallback;
+        let nested = false;
+        el.attributeChangedCallback = function (...args: any[]) {
+          original.apply(this, args);
+          if (!nested) {
+            nested = true;
+            el.setAttribute('value', 'b');
+            el.removeAttribute('value');
+          }
+        };
+
+        el.value = ['x'];
+        expect(el.value).toBe(null);
+      });
+
+      it('should apply a later external removal when an override skipped the callback', async () => {
+        const { el, connect } = await setup({}, { value: 'a' });
+        await connect();
+        let skip = true;
+        override(el, () => !skip);
+
+        const value = ['x'];
+        el.value = value;
+        el.setAttribute('value', 'b');
+        expect(el.value).toBe(value);
+
+        skip = false;
+        el.removeAttribute('value');
+        expect(el.value).toBe(null);
+      });
+
+      it('should apply a later external removal when removing the attribute threw', async () => {
+        const { el, connect } = await setup({}, { value: 'a' });
+        await connect();
+        el.removeAttribute = () => {
+          throw new Error('removeAttribute');
+        };
+        const value = ['x'];
+        expect(() => (el.value = value)).toThrow('removeAttribute');
+        expect(el.value).toBe(value);
+
+        delete el.removeAttribute;
+        el.removeAttribute('value');
+        expect(el.value).toBe(null);
+      });
+    });
+
+    describe('complex values set by the vdom', () => {
+      it.each([
+        ['re-render', 'a'],
+        ['first render', ['x']],
+      ])('should keep a value a parent sets on a child on %s', async (_, first) => {
+        @Component({ tag: 'cmp-vdom-child' })
+        class CmpVdomChild {
+          @Prop() plain: any;
+          @Prop({ reflect: true }) mirrored: any;
+        }
+        @Component({ tag: 'cmp-vdom-parent' })
+        class CmpVdomParent {
+          @Prop() value: any = first;
+          render() {
+            return (
+              <cmp-vdom-child
+                attr:plain='p'
+                attr:mirrored='p'
+                plain={this.value}
+                mirrored={this.value}
+              />
+            );
+          }
+        }
+
+        const { root, waitForChanges } = await newSpecPage({
+          components: [CmpVdomChild, CmpVdomParent],
+          html: `<cmp-vdom-parent></cmp-vdom-parent>`,
+        });
+        const child: any = root.querySelector('cmp-vdom-child');
+        const value = first === 'a' ? ['x'] : first;
+        root.value = value;
+        await waitForChanges();
+
+        expect(child.plain).toBe(value);
+        expect(child.mirrored).toBe(value);
+        // only a reflecting child removes the attribute, from its own host
+        expect(child.getAttribute('plain')).toBe('p');
+        expect(child.hasAttribute('mirrored')).toBe(false);
+      });
+
+      it('should keep a value set on a standalone child with an attribute from before it was defined', async () => {
+        const define = (tag: string, render?: (cmp: any) => any) => {
+          class Standalone extends win.document.defaultView.HTMLElement {
+            declare __registerHost: () => void;
+            constructor() {
+              super();
+              this.__registerHost();
+            }
+            render() {
+              return render?.(this);
+            }
+          }
+          win.customElements.define(
+            tag,
+            proxyCustomElement(Standalone, [0, tag, { value: [MEMBER_FLAGS.Any] }]),
+          );
+        };
+        const { body, waitForChanges } = await newSpecPage({
+          components: [],
+          buildFlags: { lazyLoad: false, signalBacking: false, vdomSignals: false },
+        });
+        define('cmp-late-child');
+        define('cmp-late-parent', (cmp) => <cmp-late-child value={cmp.value} />);
+        const parent: any = win.document.createElement('cmp-late-parent');
+        parent.value = 'a';
+        body.appendChild(parent);
+        await waitForChanges();
+
+        // mock-doc can't upgrade elements, so add what rendering an undefined child leaves behind
+        const child: any = parent.querySelector('cmp-late-child');
+        child.setAttribute('value', 'a');
+
+        const value = ['x'];
+        parent.value = value;
+        await waitForChanges();
+        expect(child.value).toBe(value);
+      });
+
+      it('should only write the prop of a child from another build or that is not extensible', async () => {
+        const { doc } = await newSpecPage({ components: [] });
+        class Foreign extends win.document.defaultView.HTMLElement {
+          static observedAttributes = ['value'];
+          #value: any;
+          // private `$...$` fields have other names in another build
+          __s_ghr = () => ({});
+          get value() {
+            return this.#value;
+          }
+          set value(newValue) {
+            this.#value = newValue;
+          }
+          attributeChangedCallback(_name: string, _old: string, newValue: string) {
+            this.value = newValue;
+          }
+        }
+        win.customElements.define('cmp-foreign', Foreign);
+        const child: any = doc.createElement('cmp-foreign');
+        child.setAttribute('value', 'a');
+        Object.preventExtensions(child);
+
+        const value = ['x'];
+        setAccessor(child, 'value', 'a', value, false, 0);
+        expect(child.value).toBe(value);
+      });
+
+      it('should keep the attribute a native element reflects', async () => {
+        const { doc } = await newSpecPage({ components: [] });
+        const link: any = doc.createElement('a');
+        setAccessor(link, 'title', undefined, { toString: () => 'x' }, false, 0);
+        expect(link.getAttribute('title')).toBe('x');
+      });
+
+      it('should keep a value set on <Host> for a prop that does not reflect', async () => {
+        @Component({ tag: 'cmp-vdom-host' })
+        class CmpVdomHost {
+          @Prop() value: any;
+          @Prop() myValue: any;
+          @Prop() attrs = {};
+          render() {
+            return <Host {...this.attrs}></Host>;
+          }
+        }
+
+        const { root, waitForChanges } = await newSpecPage({
+          components: [CmpVdomHost],
+          html: `<cmp-vdom-host value="a" my-value="a"></cmp-vdom-host>`,
+        });
+        const value = ['x'];
+        root.attrs = { value, 'my-value': value };
+        await waitForChanges();
+        expect(root.value).toBe(value);
+        expect(root.hasAttribute('value')).toBe(false);
+        // `my-value` only names the attribute, so nothing was written to the prop
+        expect(root.myValue).toBe(null);
+      });
+    });
+
+    it('should not deserialize its own removal of the attribute for a complex value', async () => {
+      const deserialized: any[] = [];
+
+      @Component({ tag: 'cmp-reflect-complex-deserialize' })
+      class CmpReflectComplexDeserialize {
+        @Prop({ reflect: true }) value: any = 'a';
+
+        @AttrDeserialize('value')
+        deserialize(newValue: any) {
+          deserialized.push(newValue);
+          return newValue;
+        }
+      }
+
+      const { root } = await newSpecPage({
+        components: [CmpReflectComplexDeserialize],
+        html: `<cmp-reflect-complex-deserialize></cmp-reflect-complex-deserialize>`,
+      });
+      deserialized.length = 0;
+
+      const value = ['x'];
+      root.value = value;
+      expect(root.value).toBe(value);
+      expect(root.hasAttribute('value')).toBe(false);
+      expect(deserialized).toEqual([]);
     });
   });
 });

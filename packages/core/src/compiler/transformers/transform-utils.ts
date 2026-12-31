@@ -964,7 +964,9 @@ export const resolveType = (
   if (typeNode && ts.isArrayTypeNode(typeNode)) {
     const elementType = checker.getTypeFromTypeNode(typeNode.elementType);
     const elementResolved = resolveType(checker, elementType, typeNode.elementType);
-    return elementResolved.includes(' | ') ? `(${elementResolved})[]` : `${elementResolved}[]`;
+    return elementResolved.includes(' | ')
+      ? `(${elementResolved})[]`
+      : toArrayType(elementResolved);
   }
 
   const set = new Set<string>();
@@ -982,6 +984,20 @@ export const resolveType = (
     parts = parts.map((p) => (p.indexOf('=>') >= 0 ? `(${p})` : p));
   }
   return parts.join(' | ');
+};
+
+/**
+ * Append `[]` to an element type, in parentheses if it would otherwise bind to a part of it,
+ * e.g. the return type of a function.
+ *
+ * @param element the element type
+ * @returns the array type
+ */
+const toArrayType = (element: string) => {
+  const { statements } = ts.createSourceFile('', `type T = ${element}[]`, ts.ScriptTarget.Latest);
+  return ts.isArrayTypeNode((statements[0] as ts.TypeAliasDeclaration).type)
+    ? `${element}[]`
+    : `(${element})[]`;
 };
 
 /**
@@ -1023,14 +1039,7 @@ export const parseDocsType = (checker: ts.TypeChecker, type: ts.Type, parts: Set
   } else if (checker.isArrayType(type)) {
     const typeArgs = checker.getTypeArguments(type as ts.TypeReference);
     if (typeArgs.length > 0) {
-      const elementParts = new Set<string>();
-      parseDocsType(checker, typeArgs[0], elementParts);
-      const hasTrue = elementParts.delete('true');
-      const hasFalse = elementParts.delete('false');
-      if (hasTrue || hasFalse) elementParts.add('boolean');
-      const sortedParts = Array.from(elementParts).sort();
-      const elemStr = sortedParts.join(' | ');
-      parts.add(sortedParts.length > 1 ? `(${elemStr})[]` : `${elemStr}[]`);
+      parts.add(toArrayType(resolveType(checker, typeArgs[0])));
     } else {
       parts.add(typeToString(checker, type));
     }

@@ -5,6 +5,7 @@ import { mockModule, mockValidatedConfig } from '../../../testing';
 import { mockBuildCtx, mockCompilerCtx } from '../../../testing/compiler';
 import { DEFAULT_STYLE_MODE, getComponentsFromModules } from '../../../utils';
 import { stubComponentCompilerMeta } from '../../types/_tests_/ComponentCompilerMeta.stub';
+import { stubComponentCompilerProperty } from '../../types/_tests_/ComponentCompilerProperty.stub';
 import { AUTO_GENERATE_COMMENT } from '../constants';
 import {
   cmpMetaToDocsComponent,
@@ -591,6 +592,73 @@ auto-generated content
       expect(docs.docs).toBe('Component [Example](https://example.com)');
       expect(docs.deprecation).toBe('Use [Example](https://example.com)');
       expect(docs.customStates[0].docs).toBe('State [Example](https://example.com)');
+    });
+  });
+
+  describe('prop values', () => {
+    const getValues = (resolved: string) =>
+      cmpMetaToDocsComponent(
+        stubComponentCompilerMeta({
+          properties: [
+            stubComponentCompilerProperty({
+              complexType: { original: resolved, resolved, references: {} },
+              docs: { text: '', tags: [] },
+            }),
+          ],
+        }),
+        '/src/my-cmp.tsx',
+        '/',
+      ).props[0].values;
+
+    it.each([
+      `(value: "open" | "closed") => void`,
+      `() => 'a' | 'b'`,
+      `(cb: () => void) => 'a' | 'b'`,
+      `{ kind: 'a' | 'b'; }`,
+      `{ kind: 'a' | 'b'; }[]`,
+      `('a' | 'b')[]`,
+      `['a' | 'b', number]`,
+      `Map<string, 'a' | 'b'>`,
+      `Map<() => void, 'a' | 'b'>`,
+      '`a|${string}`',
+    ])('does not split the nested union in %s', (type) => {
+      expect(getValues(type)).toEqual([{ type }]);
+    });
+
+    it('splits only the top-level union around a function type', () => {
+      expect(getValues(`((value: 'a' | 'b') => void) | string`)).toEqual([
+        { type: `((value: 'a' | 'b') => void)` },
+        { type: 'string' },
+      ]);
+    });
+
+    it('does not split inside string literals', () => {
+      expect(getValues(`'a|b' | 'c'`)).toEqual([
+        { value: 'a|b', type: 'string' },
+        { value: 'c', type: 'string' },
+      ]);
+    });
+
+    it('ignores brackets and escaped quotes in string literals', () => {
+      expect(getValues(String.raw`"a\"|(" | 'b\'|<' | "c\\" | 'd'`)).toEqual([
+        { value: String.raw`a\"|(`, type: 'string' },
+        { value: String.raw`b\'|<`, type: 'string' },
+        { value: String.raw`c\\`, type: 'string' },
+        { value: 'd', type: 'string' },
+      ]);
+    });
+
+    it('splits plain unions', () => {
+      expect(getValues(`"a" | 'b' | 1 | -2.5 | false | true | string | undefined`)).toEqual([
+        { value: 'a', type: 'string' },
+        { value: 'b', type: 'string' },
+        { value: '1', type: 'number' },
+        { value: '-2.5', type: 'number' },
+        { value: 'false', type: 'boolean' },
+        { value: 'true', type: 'boolean' },
+        { type: 'string' },
+        { type: 'undefined' },
+      ]);
     });
   });
 });
