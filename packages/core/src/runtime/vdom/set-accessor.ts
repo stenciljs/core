@@ -312,6 +312,7 @@ export const setAccessor = (
      * - if we are rendering the host element in order to reflect attribute
      * - if it's a SVG, since properties might not work in <svg>
      * - if the newValue is null/undefined or 'false'.
+     * - if a complex value is set on the host element, so a reflected attribute doesn't go stale
      */
     let xlink = false;
     if (BUILD.vdomXlink) {
@@ -320,18 +321,14 @@ export const setAccessor = (
         xlink = true;
       }
     }
-    if (newValue == null || newValue === false || isComplex) {
+    if (newValue == null || newValue === false || (isComplex && flags & VNODE_FLAGS.isHost)) {
       if (
         newValue !== false ||
         elm.getAttribute(memberName) === '' ||
         (flags & VNODE_FLAGS.isHost && !isEnumeratedAttribute(memberName))
       ) {
         const hostRef =
-          BUILD.reflect &&
-          isComplex &&
-          newValue !== null &&
-          flags & VNODE_FLAGS.isHost &&
-          getHostRef(elm);
+          isComplex && newValue !== null && flags & VNODE_FLAGS.isHost && getHostRef(elm);
         if (BUILD.vdomXlink && xlink) {
           elm.removeAttributeNS(XLINK_NS, memberName);
         } else if (hostRef) {

@@ -6,6 +6,7 @@ import { win } from '../../testing/platform';
 import { withSilentWarn } from '../../testing/testing-utils';
 import { MEMBER_FLAGS } from '../../utils/constants';
 import { proxyCustomElement } from '../bootstrap-standalone';
+import { setAccessor } from '../vdom/set-accessor';
 
 describe('attribute', () => {
   it('multi-word attribute', async () => {
@@ -1032,6 +1033,144 @@ describe('attribute', () => {
         delete el.removeAttribute;
         el.removeAttribute('value');
         expect(el.value).toBe(null);
+      });
+    });
+
+    describe('complex values set by the vdom', () => {
+      it.each([
+        ['re-render', 'a'],
+        ['first render', ['x']],
+      ])('should keep a value a parent sets on a child on %s', async (_, first) => {
+        @Component({ tag: 'cmp-vdom-child' })
+        class CmpVdomChild {
+          @Prop() plain: any;
+          @Prop({ reflect: true }) mirrored: any;
+        }
+        @Component({ tag: 'cmp-vdom-parent' })
+        class CmpVdomParent {
+          @Prop() value: any = first;
+          render() {
+            return (
+              <cmp-vdom-child
+                attr:plain='p'
+                attr:mirrored='p'
+                plain={this.value}
+                mirrored={this.value}
+              />
+            );
+          }
+        }
+
+        const { root, waitForChanges } = await newSpecPage({
+          components: [CmpVdomChild, CmpVdomParent],
+          html: `<cmp-vdom-parent></cmp-vdom-parent>`,
+        });
+        const child: any = root.querySelector('cmp-vdom-child');
+        const value = first === 'a' ? ['x'] : first;
+        root.value = value;
+        await waitForChanges();
+
+        expect(child.plain).toBe(value);
+        expect(child.mirrored).toBe(value);
+        // only a reflecting child removes the attribute, from its own host
+        expect(child.getAttribute('plain')).toBe('p');
+        expect(child.hasAttribute('mirrored')).toBe(false);
+      });
+
+      it('should keep a value set on a standalone child with an attribute from before it was defined', async () => {
+        const define = (tag: string, render?: (cmp: any) => any) => {
+          class Standalone extends win.document.defaultView.HTMLElement {
+            declare __registerHost: () => void;
+            constructor() {
+              super();
+              this.__registerHost();
+            }
+            render() {
+              return render?.(this);
+            }
+          }
+          win.customElements.define(
+            tag,
+            proxyCustomElement(Standalone, [0, tag, { value: [MEMBER_FLAGS.Any] }]),
+          );
+        };
+        const { body, waitForChanges } = await newSpecPage({
+          components: [],
+          buildFlags: { lazyLoad: false, signalBacking: false, vdomSignals: false },
+        });
+        define('cmp-late-child');
+        define('cmp-late-parent', (cmp) => <cmp-late-child value={cmp.value} />);
+        const parent: any = win.document.createElement('cmp-late-parent');
+        parent.value = 'a';
+        body.appendChild(parent);
+        await waitForChanges();
+
+        // mock-doc can't upgrade elements, so add what rendering an undefined child leaves behind
+        const child: any = parent.querySelector('cmp-late-child');
+        child.setAttribute('value', 'a');
+
+        const value = ['x'];
+        parent.value = value;
+        await waitForChanges();
+        expect(child.value).toBe(value);
+      });
+
+      it('should only write the prop of a child from another build or that is not extensible', async () => {
+        const { doc } = await newSpecPage({ components: [] });
+        class Foreign extends win.document.defaultView.HTMLElement {
+          static observedAttributes = ['value'];
+          #value: any;
+          // private `$...$` fields have other names in another build
+          __s_ghr = () => ({});
+          get value() {
+            return this.#value;
+          }
+          set value(newValue) {
+            this.#value = newValue;
+          }
+          attributeChangedCallback(_name: string, _old: string, newValue: string) {
+            this.value = newValue;
+          }
+        }
+        win.customElements.define('cmp-foreign', Foreign);
+        const child: any = doc.createElement('cmp-foreign');
+        child.setAttribute('value', 'a');
+        Object.preventExtensions(child);
+
+        const value = ['x'];
+        setAccessor(child, 'value', 'a', value, false, 0);
+        expect(child.value).toBe(value);
+      });
+
+      it('should keep the attribute a native element reflects', async () => {
+        const { doc } = await newSpecPage({ components: [] });
+        const link: any = doc.createElement('a');
+        setAccessor(link, 'title', undefined, { toString: () => 'x' }, false, 0);
+        expect(link.getAttribute('title')).toBe('x');
+      });
+
+      it('should keep a value set on <Host> for a prop that does not reflect', async () => {
+        @Component({ tag: 'cmp-vdom-host' })
+        class CmpVdomHost {
+          @Prop() value: any;
+          @Prop() myValue: any;
+          @Prop() attrs = {};
+          render() {
+            return <Host {...this.attrs}></Host>;
+          }
+        }
+
+        const { root, waitForChanges } = await newSpecPage({
+          components: [CmpVdomHost],
+          html: `<cmp-vdom-host value="a" my-value="a"></cmp-vdom-host>`,
+        });
+        const value = ['x'];
+        root.attrs = { value, 'my-value': value };
+        await waitForChanges();
+        expect(root.value).toBe(value);
+        expect(root.hasAttribute('value')).toBe(false);
+        // `my-value` only names the attribute, so nothing was written to the prop
+        expect(root.myValue).toBe(null);
       });
     });
 

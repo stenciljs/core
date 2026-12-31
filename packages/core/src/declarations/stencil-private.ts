@@ -1786,7 +1786,7 @@ export interface HostRef {
   /** Dispose function that tears down all signal effects for this component. */
   $signalCleanup$?: () => void;
   $serializerValues$?: Map<string, string>;
-  /** Attribute the runtime is removing because its reflected prop holds a complex value. */
+  /** Attribute the runtime is removing because its prop holds a complex value. */
   $removingAttr$?: string;
   $lazyInstance$?: ComponentInterface;
   /**
