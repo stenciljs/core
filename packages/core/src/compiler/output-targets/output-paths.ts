@@ -99,7 +99,7 @@ export const rewriteExternalImports = (
   let last = 0;
 
   for (const { fileName, pos } of ts.preProcessFile(code, true, true).importedFiles) {
-    if (!fileName.startsWith('./') && !fileName.startsWith('../')) continue;
+    if (!/^\.\.?(\/|$)/.test(fileName)) continue;
 
     const spec = rewriteRelativePath(config, sourceFilePath, fileName);
     if (spec === fileName) continue;

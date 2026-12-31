@@ -105,6 +105,38 @@ describe('rewriteExternalImports', () => {
     );
   });
 
+  it('rewrites the bare specifier of the directory above srcDir', () => {
+    const code = [
+      `import { x } from './x..';`,
+      `import { a } from '..';`,
+      `export declare const b: import("..").B; // '..'`,
+    ].join('\n');
+    const expected = (dir: string) =>
+      [
+        `import { x } from './x..';`,
+        `import { a } from '${dir}';`,
+        `export declare const b: import("${dir}").B; // '..'`,
+      ].join('\n');
+    expect(rewriteExternalImports(config, '/repo/pkg/src/x.tsx', code)).toBe(
+      expected('./_external/pkg'),
+    );
+    const pkgRoot = { ...config, tsCompilerOptions: { rootDir: '/repo/pkg' } };
+    expect(rewriteExternalImports(pkgRoot, '/repo/pkg/src/x.tsx', code)).toBe(
+      expected('./_external'),
+    );
+  });
+
+  it.each([
+    ['/repo/pkg/src/components/a.tsx', '..'],
+    ['/repo/pkg/src/components/a.tsx', '.'],
+    ['/repo/pkg/src/x.tsx', '.'],
+    ['/repo/shared/a/a.ts', '..'],
+    ['/repo/pkg/a.ts', '.'],
+  ])('leaves a bare specifier that does not cross untouched (%s: %s)', (filePath, spec) => {
+    const code = `import { x } from '${spec}';`;
+    expect(rewriteExternalImports(config, filePath, code)).toBe(code);
+  });
+
   it('rewrites from a srcDir root file', () => {
     const code = `import { Greeting } from "../../shared/format";`;
     expect(rewriteExternalImports(config, '/repo/pkg/src/components.d.ts', code)).toBe(
