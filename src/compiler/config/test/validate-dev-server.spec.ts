@@ -97,6 +97,26 @@ describe('validateDevServer', () => {
     expect(config.devServer.root).toBe(normalizePath(path.join(root, 'some', 'path', 'my-abs-root')));
   });
 
+  it.each(['./scripts/listener.js', '../path/scripts/listener.js'])(
+    'should resolve relative requestListenerPath %p from the root dir',
+    (requestListenerPath) => {
+      inputConfig.devServer = { ...inputDevServerConfig, requestListenerPath };
+      const { config } = validateConfig(inputConfig, mockLoadConfigInit());
+      expect(config.devServer.requestListenerPath).toBe(
+        normalizePath(path.join(root, 'some', 'path', 'scripts', 'listener.js')),
+      );
+    },
+  );
+
+  it.each([path.join(root, 'some', 'path', 'listener.js'), 'my-listener', '@scope/my-listener', undefined])(
+    'should not change requestListenerPath %p',
+    (requestListenerPath) => {
+      inputConfig.devServer = { ...inputDevServerConfig, requestListenerPath };
+      const { config } = validateConfig(inputConfig, mockLoadConfigInit());
+      expect(config.devServer.requestListenerPath).toBe(requestListenerPath);
+    },
+  );
+
   it('should default gzip', () => {
     const { config } = validateConfig(inputConfig, mockLoadConfigInit());
     expect(config.devServer.gzip).toBe(true);

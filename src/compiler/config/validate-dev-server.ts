@@ -2,6 +2,7 @@ import { buildError, isBoolean, isNumber, isOutputTargetWww, isString, join, nor
 import { isAbsolute } from 'path';
 
 import type * as d from '../../declarations';
+import { isLocalModule } from '../sys/resolve/resolve-utils';
 
 export const validateDevServer = (config: d.ValidatedConfig, diagnostics: d.Diagnostic[]): d.DevServerConfig => {
   if ((config.devServer === null || (config.devServer as any)) === false) {
@@ -178,6 +179,14 @@ export const validateDevServer = (config: d.ValidatedConfig, diagnostics: d.Diag
     devServer.root = join(config.rootDir as string, devServer.root);
   }
   devServer.root = normalizePath(devServer.root);
+
+  if (
+    isString(devServer.requestListenerPath) &&
+    !isAbsolute(devServer.requestListenerPath) &&
+    isLocalModule(devServer.requestListenerPath)
+  ) {
+    devServer.requestListenerPath = join(config.rootDir as string, devServer.requestListenerPath);
+  }
 
   if (devServer.excludeHmr) {
     if (!Array.isArray(devServer.excludeHmr)) {
